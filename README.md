@@ -47,6 +47,11 @@ Fehlt Arbeitsspeicher, legt es Auslagerungsspeicher an. Nötig sind mindestens 3
 Zum Beispiel: Google Cloud `e2-highmem-8` (8 vCPUs, 64 GB, im kostenlosen Testguthaben möglich), Hetzner `CPX62` (16 vCPUs, 32 GB, 640 GB),
 DigitalOcean CPU-Optimized (48 vCPUs, 96 GB, 600 GB).
 
+Für Oracle Cloud (Testguthaben 300 $ für 30 Tage) genügt `scripts/oracle-start.sh` in der Cloud Shell der Heimatregion (`link`, `retry`,
+`delete` als Argument). Der Server holt den Quellcode selbst von GitHub, ist aus dem Internet nicht erreichbar und legt Stand und Protokoll
+unter einer Adresse ab, die das Skript ausgibt. Weil das Testkonto nur 200 GB Festplatte je Verfügbarkeitszone erlaubt, liegt der Quellbaum
+auf File Storage. Das ist langsamer als eine lokale SSD. Bisher nur mit nachgebildeten Diensten getestet.
+
 Für Google Cloud erledigt `scripts/google-start.sh` in der Cloud Shell alle Schritte (`status`, `logs`, `delete` als Argument). Bei anderen Anbietern:
 
 1. Server mit SSH-Schlüssel anlegen und den Inhalt von `scripts/server-setup.sh` bei „User data“ (Startskript) einfügen.
