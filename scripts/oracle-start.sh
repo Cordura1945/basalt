@@ -281,6 +281,7 @@ mkdir -p "$STATE"
 chmod 700 "$STATE"
 case ${1:-start} in
 start | delete)
+    # shellcheck disable=SC2016
     mapfile -t DOMAINS < <(oci iam availability-domain list --compartment-id "$TENANCY" \
         --query 'data[].name | join(`\n`, @)' --raw-output)
     [[ ${#DOMAINS[@]} -gt 0 && -n ${DOMAINS[0]} ]] || fail "Oracle antwortet nicht."
