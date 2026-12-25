@@ -80,9 +80,8 @@ create_network() {
 }
 
 create_bucket() {
-    local namespace expires type file
+    local expires type file
     [[ ! -s $STATE/read || ! -s $STATE/write ]] || return 0
-    namespace=$(get data os ns get)
     [[ -n $(get data.name os bucket get --name "$NAME" 2> /dev/null || true) ]] ||
         get data.name os bucket create --compartment-id "$TENANCY" --name "$NAME" > /dev/null
     expires=$(date -u -d '+60 days' '+%Y-%m-%dT%H:%M:%SZ')
@@ -216,7 +215,7 @@ create_server() {
 }
 
 create_storage() { # <availability domain>
-    local target system set export
+    local target system exports export_id
     system=$(find_id fs file-system list --availability-domain "$1")
     [[ -n $system ]] || system=$(get data.id fs file-system create --compartment-id "$TENANCY" \
         --availability-domain "$1" --display-name "$NAME" --wait-for-state ACTIVE)
@@ -224,15 +223,15 @@ create_storage() { # <availability domain>
     [[ -n $target ]] || target=$(get data.id fs mount-target create --compartment-id "$TENANCY" \
         --availability-domain "$1" --display-name "$NAME" --subnet-id "$SUBNET" \
         --ip-address "$STORAGE_IP" --wait-for-state ACTIVE)
-    set=$(get 'data."export-set-id"' fs mount-target get --mount-target-id "$target")
-    export=$(get "data[?\"lifecycle-state\"=='ACTIVE'].id | [0]" fs export list \
-        --export-set-id "$set" --all)
-    [[ -n $export ]] || get data.id fs export create --export-set-id "$set" \
+    exports=$(get 'data."export-set-id"' fs mount-target get --mount-target-id "$target")
+    export_id=$(get "data[?\"lifecycle-state\"=='ACTIVE'].id | [0]" fs export list \
+        --export-set-id "$exports" --all)
+    [[ -n $export_id ]] || get data.id fs export create --export-set-id "$exports" \
         --file-system-id "$system" --path "/$NAME" --wait-for-state ACTIVE > /dev/null
 }
 
 delete_all() {
-    local server vcn domain id set export table
+    local server vcn domain id exports export_id table
     server=$(find_server)
     if [[ -n $server ]]; then
         echo "Server löschen (dauert ein paar Minuten)"
@@ -247,10 +246,10 @@ delete_all() {
     for domain in "${DOMAINS[@]}"; do
         id=$(find_id fs mount-target list --availability-domain "$domain")
         if [[ -n $id ]]; then
-            set=$(get 'data."export-set-id"' fs mount-target get --mount-target-id "$id")
-            export=$(get "data[?\"lifecycle-state\"=='ACTIVE'].id | [0]" fs export list \
-                --export-set-id "$set" --all)
-            [[ -z $export ]] || oci fs export delete --export-id "$export" --force \
+            exports=$(get 'data."export-set-id"' fs mount-target get --mount-target-id "$id")
+            export_id=$(get "data[?\"lifecycle-state\"=='ACTIVE'].id | [0]" fs export list \
+                --export-set-id "$exports" --all)
+            [[ -z $export_id ]] || oci fs export delete --export-id "$export_id" --force \
                 --wait-for-state DELETED > /dev/null
             oci fs mount-target delete --mount-target-id "$id" --force --wait-for-state DELETED > /dev/null
         fi
