@@ -1,0 +1,167 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 15:10:47 +0000
+Subject: [PATCH] nabu: use as part of the Basalt product
+
+Remove the LineageOS product and its Settings overlay. The product is defined in
+device/basalt/nabu.
+---
+ AndroidProducts.mk                            |  7 -----
+ BoardConfig.mk                                |  3 +++
+ device.mk                                     |  1 -
+ lineage.dependencies                          |  6 -----
+ lineage_nabu.mk                               | 26 -------------------
+ .../LineageSettingsOverlayDevice/Android.bp   |  9 -------
+ .../AndroidManifest.xml                       | 14 ----------
+ .../res/values/config.xml                     | 22 ----------------
+ 8 files changed, 3 insertions(+), 85 deletions(-)
+ delete mode 100644 AndroidProducts.mk
+ delete mode 100644 lineage.dependencies
+ delete mode 100644 lineage_nabu.mk
+ delete mode 100644 rro_overlays/LineageSettingsOverlayDevice/Android.bp
+ delete mode 100644 rro_overlays/LineageSettingsOverlayDevice/AndroidManifest.xml
+ delete mode 100644 rro_overlays/LineageSettingsOverlayDevice/res/values/config.xml
+
+diff --git a/AndroidProducts.mk b/AndroidProducts.mk
+deleted file mode 100644
+index c8a8fab..0000000
+--- a/AndroidProducts.mk
++++ /dev/null
+@@ -1,7 +0,0 @@
+-#
+-# SPDX-FileCopyrightText: The LineageOS Project
+-# SPDX-License-Identifier: Apache-2.0
+-#
+-
+-PRODUCT_MAKEFILES := \
+-    $(LOCAL_DIR)/lineage_nabu.mk
+diff --git a/BoardConfig.mk b/BoardConfig.mk
+index c5356b6..7c66989 100644
+--- a/BoardConfig.mk
++++ b/BoardConfig.mk
+@@ -19,3 +19,6 @@ TARGET_VENDOR_PROP += $(DEVICE_PATH)/vendor.prop
+ 
+ # Inherit from the proprietary version
+ include vendor/xiaomi/nabu/BoardConfigVendor.mk
++
++# Inherit from Basalt
++include device/basalt/nabu/board.mk
+diff --git a/device.mk b/device.mk
+index ec378d3..7813c6f 100644
+--- a/device.mk
++++ b/device.mk
+@@ -30,7 +30,6 @@ PRODUCT_PACKAGES += \
+ # Overlays
+ PRODUCT_PACKAGES += \
+     FrameworkResOverlayDevice \
+-    LineageSettingsOverlayDevice \
+     SettingsOverlayDevice \
+     SettingsProviderOverlayDevice
+ 
+diff --git a/lineage.dependencies b/lineage.dependencies
+deleted file mode 100644
+index eb248cb..0000000
+--- a/lineage.dependencies
++++ /dev/null
+@@ -1,6 +0,0 @@
+-[
+-  {
+-    "repository": "android_device_xiaomi_sm8150-common",
+-    "target_path": "device/xiaomi/sm8150-common"
+-  }
+-]
+diff --git a/lineage_nabu.mk b/lineage_nabu.mk
+deleted file mode 100644
+index f6231e3..0000000
+--- a/lineage_nabu.mk
++++ /dev/null
+@@ -1,26 +0,0 @@
+-#
+-# SPDX-FileCopyrightText: The LineageOS Project
+-# SPDX-License-Identifier: Apache-2.0
+-#
+-
+-# Inherit from those products. Most specific first.
+-$(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
+-$(call inherit-product, $(SRC_TARGET_DIR)/product/full_base.mk)
+-
+-# Inherit some common Lineage stuff.
+-$(call inherit-product, vendor/lineage/config/common_full_tablet_wifionly.mk)
+-
+-# Inherit from nabu device
+-$(call inherit-product, device/xiaomi/nabu/device.mk)
+-
+-PRODUCT_NAME := lineage_nabu
+-PRODUCT_DEVICE := nabu
+-PRODUCT_MANUFACTURER := Xiaomi
+-PRODUCT_BRAND := Xiaomi
+-PRODUCT_MODEL := 21051182G
+-
+-PRODUCT_GMS_CLIENTID_BASE := android-xiaomi
+-
+-PRODUCT_BUILD_PROP_OVERRIDES += \
+-    BuildDesc="nabu_global-user 13 RKQ1.200826.002 V816.0.6.0.TKXMIXM release-keys" \
+-    BuildFingerprint=Xiaomi/nabu_global/nabu:13/RKQ1.200826.002/V816.0.6.0.TKXMIXM:user/release-keys
+diff --git a/rro_overlays/LineageSettingsOverlayDevice/Android.bp b/rro_overlays/LineageSettingsOverlayDevice/Android.bp
+deleted file mode 100644
+index ec75032..0000000
+--- a/rro_overlays/LineageSettingsOverlayDevice/Android.bp
++++ /dev/null
+@@ -1,9 +0,0 @@
+-//
+-// SPDX-FileCopyrightText: The LineageOS Project
+-// SPDX-License-Identifier: Apache-2.0
+-//
+-
+-runtime_resource_overlay {
+-    name: "LineageSettingsOverlayDevice",
+-    vendor: true,
+-}
+diff --git a/rro_overlays/LineageSettingsOverlayDevice/AndroidManifest.xml b/rro_overlays/LineageSettingsOverlayDevice/AndroidManifest.xml
+deleted file mode 100644
+index b8f34d3..0000000
+--- a/rro_overlays/LineageSettingsOverlayDevice/AndroidManifest.xml
++++ /dev/null
+@@ -1,14 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!--
+-     SPDX-FileCopyrightText: The LineageOS Project
+-     SPDX-License-Identifier: Apache-2.0
+--->
+-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+-    package="com.android.settings.overlay.lineage.device">
+-
+-    <overlay
+-        android:isStatic="true"
+-        android:priority="250"
+-        android:targetPackage="com.android.settings" />
+-
+-</manifest>
+diff --git a/rro_overlays/LineageSettingsOverlayDevice/res/values/config.xml b/rro_overlays/LineageSettingsOverlayDevice/res/values/config.xml
+deleted file mode 100644
+index 74a5852..0000000
+--- a/rro_overlays/LineageSettingsOverlayDevice/res/values/config.xml
++++ /dev/null
+@@ -1,22 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!--
+-     Copyright (C) 2016 The CyanogenMod Project
+-     Copyright (C) The LineageOS Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+-    <!-- Whether to show min refresh rate in display settings -->
+-    <bool name="config_show_min_refresh_rate_switch">true</bool>
+-</resources>

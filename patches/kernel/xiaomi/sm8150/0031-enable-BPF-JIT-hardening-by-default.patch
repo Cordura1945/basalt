@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt build <build@invalid>
+Date: Fri, 25 Dec 2026 14:51:51 +0000
+Subject: [PATCH 31/48] enable BPF JIT hardening by default
+
+Ported to the 4.14 nabu tree from GrapheneOS-Archive/kernel_msm-coral
+commit(s): 65f68fd04f
+---
+ kernel/bpf/core.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/kernel/bpf/core.c b/kernel/bpf/core.c
+index 2532341da..cb14477e1 100644
+--- a/kernel/bpf/core.c
++++ b/kernel/bpf/core.c
+@@ -533,7 +533,7 @@ void bpf_prog_kallsyms_del_all(struct bpf_prog *fp)
+ /* All BPF JIT sysctl knobs here. */
+ int bpf_jit_enable   __read_mostly = IS_BUILTIN(CONFIG_BPF_JIT_DEFAULT_ON);
+ int bpf_jit_kallsyms __read_mostly = IS_BUILTIN(CONFIG_BPF_JIT_DEFAULT_ON);
+-int bpf_jit_harden   __read_mostly;
++int bpf_jit_harden   __read_mostly = 2;
+ long bpf_jit_limit   __read_mostly;
+ long bpf_jit_limit_max __read_mostly;
+ 

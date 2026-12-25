@@ -1,0 +1,109 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dmitry Muhomor <muhomor.dmitry@gmail.com>
+Date: Fri, 25 Dec 2026 14:52:21 +0000
+Subject: [PATCH 37/48] selinux: add function for auditing tsec_flags-related
+ denials
+
+Ported from GrapheneOS/kernel_common-6.1 commit c40e2b38.
+---
+ include/linux/lsm_audit.h  |  3 +++
+ include/uapi/linux/audit.h |  1 +
+ security/lsm_audit.c       |  2 +-
+ security/selinux/hooks.c   | 45 ++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 50 insertions(+), 1 deletion(-)
+
+diff --git a/include/linux/lsm_audit.h b/include/linux/lsm_audit.h
+index 915330abf..de54533f6 100644
+--- a/include/linux/lsm_audit.h
++++ b/include/linux/lsm_audit.h
+@@ -117,6 +117,9 @@ int ipv4_skb_to_auditdata(struct sk_buff *skb,
+ int ipv6_skb_to_auditdata(struct sk_buff *skb,
+ 		struct common_audit_data *ad, u8 *proto);
+ 
++void dump_common_audit_data(struct audit_buffer *ab,
++				   struct common_audit_data *a);
++
+ void common_lsm_audit(struct common_audit_data *a,
+ 	void (*pre_audit)(struct audit_buffer *, void *),
+ 	void (*post_audit)(struct audit_buffer *, void *));
+diff --git a/include/uapi/linux/audit.h b/include/uapi/linux/audit.h
+index 2b3ee1a7d..a97827d11 100644
+--- a/include/uapi/linux/audit.h
++++ b/include/uapi/linux/audit.h
+@@ -136,6 +136,7 @@
+ #define AUDIT_MAC_UNLBL_STCDEL	1417	/* NetLabel: del a static label */
+ #define AUDIT_MAC_CALIPSO_ADD	1418	/* NetLabel: add CALIPSO DOI entry */
+ #define AUDIT_MAC_CALIPSO_DEL	1419	/* NetLabel: del CALIPSO DOI entry */
++#define AUDIT_SELINUX_TSEC_FLAG_DENIAL	1499
+ 
+ #define AUDIT_FIRST_KERN_ANOM_MSG   1700
+ #define AUDIT_LAST_KERN_ANOM_MSG    1799
+diff --git a/security/lsm_audit.c b/security/lsm_audit.c
+index d6fea68d2..d8b33f94b 100644
+--- a/security/lsm_audit.c
++++ b/security/lsm_audit.c
+@@ -208,7 +208,7 @@ static inline void print_ipv4_addr(struct audit_buffer *ab, __be32 addr,
+  * @a : common audit data
+  *
+  */
+-static void dump_common_audit_data(struct audit_buffer *ab,
++void dump_common_audit_data(struct audit_buffer *ab,
+ 				   struct common_audit_data *a)
+ {
+ 	char comm[sizeof(current->comm)];
+diff --git a/security/selinux/hooks.c b/security/selinux/hooks.c
+index 517e0ec7c..7f2a0d401 100644
+--- a/security/selinux/hooks.c
++++ b/security/selinux/hooks.c
+@@ -234,6 +234,51 @@ static int get_type_from_sid(u32 sid, u32 *out)
+ 	return security_sid_to_context_type(&selinux_state, sid, out);
+ }
+ 
++static void audit_log_tsec_flag_denial_inner(const char *prefix, struct common_audit_data *adp)
++{
++	kuid_t uid;
++	pid_t tgid;
++	// Apps are allowed to fork() their processes. If process parent is an isolated process, there's no good way to
++	// determine after child process death which app UID it belonged to, since isolated process UID is separate from
++	// app UID.
++	// Adding tgid of the top-most process with the same uid as current process to audit message allows to attribute
++	// such processes to their apps, since top-most processes are always spawned and managed by the OS (see difference
++	// between ProcessRecord and PhantomProcessRecord in Android system_server code).
++	pid_t top_tgid_with_same_uid;
++	struct task_struct *cur;
++	struct task_struct *parent;
++	struct audit_buffer *ab;
++
++	rcu_read_lock();
++	cur = current;
++	uid = __task_cred(cur)->uid;
++	tgid = task_tgid_nr(cur);
++	top_tgid_with_same_uid = tgid;
++	parent = cur->parent;
++	while (parent != NULL && uid_eq(__task_cred(parent)->uid, uid)) {
++		top_tgid_with_same_uid = task_tgid_nr(parent);
++		parent = parent->parent;
++	}
++	rcu_read_unlock();
++
++	ab = audit_log_start(audit_context(), GFP_ATOMIC | __GFP_NOWARN, AUDIT_SELINUX_TSEC_FLAG_DENIAL);
++
++	if (ab == NULL) {
++		return;
++	}
++
++	audit_log_format(ab, "%s: op denied, uid %u, pid %i, top_pid_with_same_uid %i,", prefix, __kuid_val(uid),
++		tgid, top_tgid_with_same_uid);
++
++	if (adp) {
++		dump_common_audit_data(ab, adp);
++	}
++
++	audit_log_end(ab);
++}
++
++#define audit_log_tsec_flag_denial(f, adp) audit_log_tsec_flag_denial_inner(#f, adp)
++
+ /*
+  * get the objective security ID of a task
+  */

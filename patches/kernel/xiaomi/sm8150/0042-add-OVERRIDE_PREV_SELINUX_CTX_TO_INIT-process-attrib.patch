@@ -1,0 +1,79 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dmitry Muhomor <muhomor.dmitry@gmail.com>
+Date: Fri, 25 Dec 2026 14:52:43 +0000
+Subject: [PATCH 42/48] add OVERRIDE_PREV_SELINUX_CTX_TO_INIT process attribute
+ flag
+
+Ported from GrapheneOS/kernel_common-6.1 commit 055addba.
+---
+ security/selinux/hooks.c          | 19 +++++++++++++++++--
+ security/selinux/include/objsec.h |  4 +++-
+ 2 files changed, 20 insertions(+), 3 deletions(-)
+
+diff --git a/security/selinux/hooks.c b/security/selinux/hooks.c
+index 5d8629eb7..d318e4713 100644
+--- a/security/selinux/hooks.c
++++ b/security/selinux/hooks.c
+@@ -6287,6 +6287,7 @@ static int selinux_getprocattr(struct task_struct *p,
+ {
+ 	const struct task_security_struct *__tsec;
+ 	u32 sid;
++	u32 context_type;
+ 	u64 flags;
+ 	int error;
+ 	unsigned len;
+@@ -6304,9 +6305,10 @@ static int selinux_getprocattr(struct task_struct *p,
+ 
+ 	if (!strcmp(name, "current"))
+ 		sid = __tsec->sid;
+-	else if (!strcmp(name, "prev"))
++	else if (!strcmp(name, "prev")) {
+ 		sid = __tsec->osid;
+-	else if (!strcmp(name, "exec"))
++		flags = __tsec->flags;
++	} else if (!strcmp(name, "exec"))
+ 		sid = __tsec->exec_sid;
+ 	else if (!strcmp(name, "fscreate"))
+ 		sid = __tsec->create_sid;
+@@ -6322,6 +6324,19 @@ static int selinux_getprocattr(struct task_struct *p,
+ 	}
+ 	rcu_read_unlock();
+ 
++	if (!strcmp(name, "prev") &&
++	    flags & TSEC_FLAG_OVERRIDE_PREV_SELINUX_CTX_TO_INIT &&
++	    get_type_from_sid(sid, &context_type) == 0 &&
++	    context_type == selinux_state.types.zygote)
++	{
++		char *res = kstrdup("u:r:init:s0", GFP_KERNEL);
++		if (!res) {
++			return -ENOMEM;
++		}
++		*value = res;
++		return strlen(res) + 1; // NUL terminator is intentionally included
++	}
++
+ 	if (!strcmp(name, "grapheneos_flags")) {
+ 		size_t len = 16 + 1;
+ 		// freed by the caller
+diff --git a/security/selinux/include/objsec.h b/security/selinux/include/objsec.h
+index 96a949a2c..458b05522 100644
+--- a/security/selinux/include/objsec.h
++++ b/security/selinux/include/objsec.h
+@@ -50,6 +50,7 @@ struct task_security_struct {
+ #define TSEC_FLAG_DENY_EXECUTE_ASHMEM_LIBCUTILS_DEVICE (1 << 6)
+ #define TSEC_FLAG_DENY_EXECUTE_PRIVAPP_DATA_FILE (1 << 7)
+ #define TSEC_FLAG_DENY_PROCESS_PTRACE (1 << 8)
++#define TSEC_FLAG_OVERRIDE_PREV_SELINUX_CTX_TO_INIT (1 << 9)
+ 
+ #define TSEC_ALL_DENY_EXECUTE_FLAGS (\
+ 	TSEC_FLAG_DENY_EXECUTE_APPDOMAIN_TMPFS | \
+@@ -64,7 +65,8 @@ struct task_security_struct {
+ 	TSEC_FLAG_DENY_EXECMEM | \
+ 	TSEC_FLAG_DENY_EXECMOD | \
+ 	TSEC_ALL_DENY_EXECUTE_FLAGS | \
+-    TSEC_FLAG_DENY_PROCESS_PTRACE | \
++	TSEC_FLAG_DENY_PROCESS_PTRACE | \
++	TSEC_FLAG_OVERRIDE_PREV_SELINUX_CTX_TO_INIT | \
+ 0)
+ 
+ enum label_initialized {

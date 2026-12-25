@@ -1,0 +1,135 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt build <build@invalid>
+Date: Fri, 25 Dec 2026 14:53:37 +0000
+Subject: [PATCH 45/48] usb: dwc3-msm: add port_security_mode for GrapheneOS
+ USB port control
+
+Not tested on hardware.
+---
+ drivers/usb/dwc3/dwc3-msm.c | 78 +++++++++++++++++++++++++++++++++++++
+ 1 file changed, 78 insertions(+)
+
+diff --git a/drivers/usb/dwc3/dwc3-msm.c b/drivers/usb/dwc3/dwc3-msm.c
+index 102aaf99f..2c4b7cbae 100644
+--- a/drivers/usb/dwc3/dwc3-msm.c
++++ b/drivers/usb/dwc3/dwc3-msm.c
+@@ -344,6 +344,8 @@ struct dwc3_msm {
+ 	struct property *num_gsi_eps;
+ 	bool			dual_port;
+ 	bool			usb_data_enabled;
++	/* ignore new connections, but keep the existing one, if any */
++	bool			usb_deny_new;
+ };
+ 
+ #define USB_HSPHY_3P3_VOL_MIN		3050000 /* uV */
+@@ -3451,6 +3453,12 @@ static int dwc3_msm_id_notifier(struct notifier_block *nb,
+ 	if (!mdwc->usb_data_enabled)
+ 		return NOTIFY_DONE;
+ 
++	if (READ_ONCE(mdwc->usb_deny_new) && event &&
++	    mdwc->id_state != DWC3_ID_GROUND) {
++		dev_info(mdwc->dev, "blocked new USB host connection\n");
++		return NOTIFY_DONE;
++	}
++
+ 	dwc = platform_get_drvdata(mdwc->dwc3);
+ 
+ 	dbg_event(0xFF, "extcon idx", enb->idx);
+@@ -3518,6 +3526,12 @@ static int dwc3_msm_vbus_notifier(struct notifier_block *nb,
+ 		return NOTIFY_DONE;
+ 	}
+ 
++	if (READ_ONCE(mdwc->usb_deny_new) && event && !mdwc->vbus_active) {
++		dev_info(mdwc->dev, "blocked new USB peripheral connection\n");
++		dwc3_msm_gadget_vbus_draw(mdwc, 500);
++		return NOTIFY_DONE;
++	}
++
+ 	dwc = platform_get_drvdata(mdwc->dwc3);
+ 
+ 	dbg_event(0xFF, "extcon idx", enb->idx);
+@@ -3867,6 +3881,68 @@ static ssize_t usb_data_enabled_store(struct device *dev,
+ }
+ static DEVICE_ATTR_RW(usb_data_enabled);
+ 
++/*
++ * Backend for the sys.port_security_mode property of GrapheneOS userspace:
++ *
++ * ports_enabled            allow data connections, pick up a cable that was
++ *                          plugged in while data was blocked
++ * charging-only            keep the current data connection, block new ones
++ * charging-only_immediate  tear down the data connection and block new ones
++ * ports_disabled           same as charging-only_immediate. The PMIC keeps
++ *                          charging, there's no known safe way to turn off
++ *                          VBUS input on this device.
++ *
++ * This gates the controller role. The Type-C and PD state machines in the PMIC
++ * drivers keep running, they're needed for charging.
++ */
++static ssize_t port_security_mode_show(struct device *dev,
++				       struct device_attribute *attr, char *buf)
++{
++	struct dwc3_msm *mdwc = dev_get_drvdata(dev);
++
++	return sysfs_emit(buf, "%s\n",
++			  !mdwc->usb_data_enabled ? "charging-only_immediate" :
++			  mdwc->usb_deny_new ? "charging-only" :
++			  "ports_enabled");
++}
++
++static ssize_t port_security_mode_store(struct device *dev,
++					struct device_attribute *attr,
++					const char *buf, size_t count)
++{
++	struct dwc3_msm *mdwc = dev_get_drvdata(dev);
++	struct extcon_dev *edev;
++
++	if (sysfs_streq(buf, "charging-only_immediate") ||
++	    sysfs_streq(buf, "ports_disabled")) {
++		WRITE_ONCE(mdwc->usb_deny_new, true);
++		mdwc->usb_data_enabled = false;
++		mdwc->vbus_active = false;
++		mdwc->id_state = DWC3_ID_FLOAT;
++		dwc3_ext_event_notify(mdwc);
++	} else if (sysfs_streq(buf, "charging-only")) {
++		/* don't reenable data if it's already fully disabled */
++		WRITE_ONCE(mdwc->usb_deny_new, true);
++	} else if (sysfs_streq(buf, "ports_enabled")) {
++		WRITE_ONCE(mdwc->usb_deny_new, false);
++		mdwc->usb_data_enabled = true;
++
++		/* replay the cable state, its notification was dropped */
++		edev = mdwc->extcon ? mdwc->extcon[mdwc->ext_idx].edev : NULL;
++		if (edev && extcon_get_state(edev, EXTCON_USB) > 0)
++			dwc3_msm_vbus_notifier(
++				&mdwc->extcon[mdwc->ext_idx].vbus_nb, 1, edev);
++		else if (edev && extcon_get_state(edev, EXTCON_USB_HOST) > 0)
++			dwc3_msm_id_notifier(
++				&mdwc->extcon[mdwc->ext_idx].id_nb, 1, edev);
++	} else {
++		return -EINVAL;
++	}
++
++	return count;
++}
++static DEVICE_ATTR_RW(port_security_mode);
++
+ static int dwc_dpdm_cb(struct notifier_block *nb, unsigned long evt, void *p)
+ {
+ 	struct dwc3_msm *mdwc = container_of(nb, struct dwc3_msm, dpdm_nb);
+@@ -4349,6 +4425,7 @@ static int dwc3_msm_probe(struct platform_device *pdev)
+ 	device_create_file(&pdev->dev, &dev_attr_usb_compliance_mode);
+ 	device_create_file(&pdev->dev, &dev_attr_bus_vote);
+ 	device_create_file(&pdev->dev, &dev_attr_usb_data_enabled);
++	device_create_file(&pdev->dev, &dev_attr_port_security_mode);
+ 
+ 	return 0;
+ 
+@@ -4385,6 +4462,7 @@ static int dwc3_msm_remove(struct platform_device *pdev)
+ 	int ret_pm;
+ 
+ 	device_remove_file(&pdev->dev, &dev_attr_mode);
++	device_remove_file(&pdev->dev, &dev_attr_port_security_mode);
+ 	device_remove_file(&pdev->dev, &dev_attr_usb_data_enabled);
+ 
+ 	if (mdwc->dpdm_nb.notifier_call) {

@@ -1,0 +1,128 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dmitry Muhomor <muhomor.dmitry@gmail.com>
+Date: Fri, 25 Dec 2026 14:52:41 +0000
+Subject: [PATCH 39/48] selinux: support blocking ptrace access via tsec_flags
+
+Ported from GrapheneOS/kernel_common-6.1 commit e03342fc.
+---
+ security/selinux/hooks.c            | 47 +++++++++++++++++++++++++----
+ security/selinux/include/objsec.h   |  2 ++
+ security/selinux/include/security.h |  1 +
+ security/selinux/ss/services.c      |  1 +
+ 4 files changed, 45 insertions(+), 6 deletions(-)
+
+diff --git a/security/selinux/hooks.c b/security/selinux/hooks.c
+index 44e279f33..87f566a2f 100644
+--- a/security/selinux/hooks.c
++++ b/security/selinux/hooks.c
+@@ -2299,25 +2299,60 @@ static int selinux_binder_transfer_file(const struct cred *from,
+ 			    &ad);
+ }
+ 
++static bool is_crash_dump_sid(u32 sid)
++{
++	u32 type;
++
++	if (get_type_from_sid(sid, &type))
++		return false;
++
++	return type == selinux_state.types.crash_dump;
++}
++
+ static int selinux_ptrace_access_check(struct task_struct *child,
+ 				     unsigned int mode)
+ {
+-	u32 sid = current_sid();
++	const struct cred *cred = current_cred();
++	u32 sid = cred_sid(cred);
+ 	u32 csid = task_sid(child);
++	int rc;
+ 
+ 	if (mode & PTRACE_MODE_READ)
+ 		return avc_has_perm(&selinux_state,
+ 				    sid, csid, SECCLASS_FILE, FILE__READ, NULL);
+ 
+-	return avc_has_perm(&selinux_state,
+-			    sid, csid, SECCLASS_PROCESS, PROCESS__PTRACE, NULL);
++	rc = avc_has_perm(&selinux_state,
++			  sid, csid, SECCLASS_PROCESS, PROCESS__PTRACE, NULL);
++
++	/*
++	 * crash_dump is spawned as a child of the crashed process and needs
++	 * ptrace access to collect the stack trace of its parent. The flags are
++	 * inherited across fork(), so it has to be exempted.
++	 */
++	if (!rc && (cred_tsec_flags(cred) & TSEC_FLAG_DENY_PROCESS_PTRACE) &&
++	    !is_crash_dump_sid(sid)) {
++		audit_log_tsec_flag_denial(TSEC_FLAG_DENY_PROCESS_PTRACE, NULL);
++		return -EPERM;
++	}
++
++	return rc;
+ }
+ 
+ static int selinux_ptrace_traceme(struct task_struct *parent)
+ {
+-	return avc_has_perm(&selinux_state,
+-			    task_sid(parent), current_sid(), SECCLASS_PROCESS,
+-			    PROCESS__PTRACE, NULL);
++	const struct cred *cred = current_cred();
++	int rc;
++
++	rc = avc_has_perm(&selinux_state,
++			  task_sid(parent), cred_sid(cred), SECCLASS_PROCESS,
++			  PROCESS__PTRACE, NULL);
++
++	if (!rc && (cred_tsec_flags(cred) & TSEC_FLAG_DENY_PROCESS_PTRACE)) {
++		audit_log_tsec_flag_denial_inner("TSEC_FLAG_DENY_PROCESS_PTRACE (ptrace_traceme)", NULL);
++		return -EPERM;
++	}
++
++	return rc;
+ }
+ 
+ static int selinux_capget(struct task_struct *target, kernel_cap_t *effective,
+diff --git a/security/selinux/include/objsec.h b/security/selinux/include/objsec.h
+index 221068054..96a949a2c 100644
+--- a/security/selinux/include/objsec.h
++++ b/security/selinux/include/objsec.h
+@@ -49,6 +49,7 @@ struct task_security_struct {
+ #define TSEC_FLAG_DENY_EXECUTE_ASHMEM_DEVICE (1 << 5)
+ #define TSEC_FLAG_DENY_EXECUTE_ASHMEM_LIBCUTILS_DEVICE (1 << 6)
+ #define TSEC_FLAG_DENY_EXECUTE_PRIVAPP_DATA_FILE (1 << 7)
++#define TSEC_FLAG_DENY_PROCESS_PTRACE (1 << 8)
+ 
+ #define TSEC_ALL_DENY_EXECUTE_FLAGS (\
+ 	TSEC_FLAG_DENY_EXECUTE_APPDOMAIN_TMPFS | \
+@@ -63,6 +64,7 @@ struct task_security_struct {
+ 	TSEC_FLAG_DENY_EXECMEM | \
+ 	TSEC_FLAG_DENY_EXECMOD | \
+ 	TSEC_ALL_DENY_EXECUTE_FLAGS | \
++    TSEC_FLAG_DENY_PROCESS_PTRACE | \
+ 0)
+ 
+ enum label_initialized {
+diff --git a/security/selinux/include/security.h b/security/selinux/include/security.h
+index e1888dff3..6f5b7939a 100644
+--- a/security/selinux/include/security.h
++++ b/security/selinux/include/security.h
+@@ -101,6 +101,7 @@ struct context_types {
+ 	u32 appdomain_tmpfs;
+ 	u32 ashmem_device;
+ 	u32 ashmem_libcutils_device;
++	u32 crash_dump;
+ 	u32 privapp_data_file;
+ 	u32 webview_zygote;
+ 	u32 zygote;
+diff --git a/security/selinux/ss/services.c b/security/selinux/ss/services.c
+index f886d7ace..d95b95910 100644
+--- a/security/selinux/ss/services.c
++++ b/security/selinux/ss/services.c
+@@ -2171,6 +2171,7 @@ static int resolve_context_types(struct policydb *p, struct context_types *types
+ 	RESOLVE_TYPE(appdomain_tmpfs);
+ 	RESOLVE_TYPE(ashmem_device);
+ 	RESOLVE_TYPE(ashmem_libcutils_device);
++	RESOLVE_TYPE(crash_dump);
+ 	RESOLVE_TYPE(privapp_data_file);
+ 	RESOLVE_TYPE(webview_zygote);
+ 	RESOLVE_TYPE(zygote);

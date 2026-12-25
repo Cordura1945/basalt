@@ -1,0 +1,63 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dmitry Muhomor <muhomor.dmitry@gmail.com>
+Date: Fri, 25 Dec 2026 14:52:20 +0000
+Subject: [PATCH 34/48] selinux: add security_sid_to_context_type() function
+
+security_sid_to_context() returns context type in the stringified form.
+
+Adapted to the 4.14 policy_rwlock based SID table.
+
+Ported from GrapheneOS/kernel_common-6.1 commit 8ba73dcd.
+---
+ security/selinux/include/security.h |  2 ++
+ security/selinux/ss/services.c      | 24 ++++++++++++++++++++++++
+ 2 files changed, 26 insertions(+)
+
+diff --git a/security/selinux/include/security.h b/security/selinux/include/security.h
+index 6ad75e3c3..b112186b4 100644
+--- a/security/selinux/include/security.h
++++ b/security/selinux/include/security.h
+@@ -300,6 +300,8 @@ int security_change_sid(struct selinux_state *state, u32 ssid, u32 tsid,
+ int security_sid_to_context(struct selinux_state *state, u32 sid,
+ 			    char **scontext, u32 *scontext_len);
+ 
++int security_sid_to_context_type(struct selinux_state *state, u32 sid, u32 *out);
++
+ int security_sid_to_context_force(struct selinux_state *state,
+ 				  u32 sid, char **scontext, u32 *scontext_len);
+ 
+diff --git a/security/selinux/ss/services.c b/security/selinux/ss/services.c
+index 73be3a471..0d7897bd5 100644
+--- a/security/selinux/ss/services.c
++++ b/security/selinux/ss/services.c
+@@ -1351,6 +1351,30 @@ static int security_sid_to_context_core(struct selinux_state *state,
+ 
+ }
+ 
++// based on security_sid_to_context_core() above
++int security_sid_to_context_type(struct selinux_state *state, u32 sid, u32 *out)
++{
++	struct context *context;
++	int rc = 0;
++
++	if (!selinux_initialized(state))
++		return -EINVAL;
++
++	read_lock(&state->ss->policy_rwlock);
++	context = sidtab_search(state->ss->sidtab, sid);
++	if (!context) {
++		pr_err("SELinux: %s:  unrecognized SID %d\n", __func__, sid);
++		rc = -EINVAL;
++		goto out_unlock;
++	}
++
++	*out = context->type;
++
++out_unlock:
++	read_unlock(&state->ss->policy_rwlock);
++	return rc;
++}
++
+ /**
+  * security_sid_to_context - Obtain a context for a given SID.
+  * @sid: security identifier, SID

@@ -1,0 +1,85 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Micay <danielmicay@gmail.com>
+Date: Thu, 22 Apr 2021 08:17:24 -0400
+Subject: [PATCH 25/48] Revert "ANDROID: Remove Android paranoid check for
+ socket creation"
+
+This reverts commit 317336de579f9ffd608709728732b064e78df403.
+
+Signed-off-by: anupritaisno1 <www.anuprita804@gmail.com>
+Signed-off-by: randomhydrosol <randomhydrosol@glassrom.org>
+---
+ net/ipv4/af_inet.c  | 17 +++++++++++++++++
+ net/ipv6/af_inet6.c | 17 +++++++++++++++++
+ 2 files changed, 34 insertions(+)
+
+diff --git a/net/ipv4/af_inet.c b/net/ipv4/af_inet.c
+index e67812e01..3d6d7c5b8 100644
+--- a/net/ipv4/af_inet.c
++++ b/net/ipv4/af_inet.c
+@@ -123,6 +123,20 @@
+ 
+ int sysctl_reserved_port_bind __read_mostly = 1;
+ 
++#ifdef CONFIG_ANDROID_PARANOID_NETWORK
++#include <linux/android_aid.h>
++
++static inline int current_has_network(void)
++{
++	return in_egroup_p(AID_INET) || capable(CAP_NET_RAW);
++}
++#else
++static inline int current_has_network(void)
++{
++	return 1;
++}
++#endif
++
+ /* The inetsw table contains everything that inet_create needs to
+  * build a new socket.
+  */
+@@ -258,6 +272,9 @@ static int inet_create(struct net *net, struct socket *sock, int protocol,
+ 	if (protocol < 0 || protocol >= IPPROTO_MAX)
+ 		return -EINVAL;
+ 
++	if (!current_has_network())
++		return -EACCES;
++
+ 	sock->state = SS_UNCONNECTED;
+ 
+ 	/* Look for the requested type/protocol pair. */
+diff --git a/net/ipv6/af_inet6.c b/net/ipv6/af_inet6.c
+index 35f2b89cc..89db92f9b 100644
+--- a/net/ipv6/af_inet6.c
++++ b/net/ipv6/af_inet6.c
+@@ -67,6 +67,20 @@
+ #include <linux/uaccess.h>
+ #include <linux/mroute6.h>
+ 
++#ifdef CONFIG_ANDROID_PARANOID_NETWORK
++#include <linux/android_aid.h>
++
++static inline int current_has_network(void)
++{
++	return in_egroup_p(AID_INET) || capable(CAP_NET_RAW);
++}
++#else
++static inline int current_has_network(void)
++{
++	return 1;
++}
++#endif
++
+ #include "ip6_offload.h"
+ 
+ MODULE_AUTHOR("Cast of dozens");
+@@ -130,6 +144,9 @@ static int inet6_create(struct net *net, struct socket *sock, int protocol,
+ 	if (protocol < 0 || protocol >= IPPROTO_MAX)
+ 		return -EINVAL;
+ 
++	if (!current_has_network())
++		return -EACCES;
++
+ 	/* Look for the requested type/protocol pair. */
+ lookup_protocol:
+ 	err = -ESOCKTNOSUPPORT;

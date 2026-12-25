@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copied to .repo/local_manifests/ by scripts/sync.sh. Every revision is a commit, the
+     branch it was taken from is in "upstream". -->
+<manifest>
+  <remote name="lineage" fetch="https://github.com/LineageOS/"/>
+  <remote name="muppets" fetch="https://github.com/TheMuppets/"/>
+
+  <project path="device/lineage/sepolicy" name="android_device_lineage_sepolicy" remote="lineage" revision="d6071a6cf321eb14fbab96b9c2910ea5eccb5baa" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="device/qcom/sepolicy" name="android_device_qcom_sepolicy" remote="lineage" revision="a8385f33b31aac5ba7f001413f4d67c7c9bf632e" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="device/qcom/sepolicy_vndr/legacy-um" name="android_device_qcom_sepolicy_vndr" remote="lineage" revision="a505e31fda81ac3c619f18595d0d2ccc97657b58" upstream="refs/heads/lineage-24.0-legacy-um" dest-branch="refs/heads/lineage-24.0-legacy-um"/>
+  <project path="device/xiaomi/nabu" name="android_device_xiaomi_nabu" remote="lineage" revision="8a496ab361d39457f4e3b9be94256814fad14267" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="device/xiaomi/sm8150-common" name="android_device_xiaomi_sm8150-common" remote="lineage" revision="6b986a27ccaa4df584825d3de974fe49a85cab2c" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="external/json-c" name="android_external_json-c" remote="lineage" revision="53b84fa96d174d7debafa3ac560dc36271872637" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="hardware/google/pixel" name="android_hardware_google_pixel" remote="lineage" revision="8bd3c71cf2be40cfbe8f5a4b9bf5574ee9fbc624" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="hardware/lineage/compat" name="android_hardware_lineage_compat" remote="lineage" revision="f94b92825fe40b51ad03cc000abea3405ed148f4" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="hardware/lineage/interfaces" name="android_hardware_lineage_interfaces" remote="lineage" revision="17defbdde35213d2fe2cb64815b128b0b690b10f" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="hardware/qcom-caf/bootctrl" name="android_hardware_qcom_bootctrl" remote="lineage" revision="25092672e644459db328b43fd1c7c57cbff65c91" upstream="refs/heads/lineage-24.0-caf" dest-branch="refs/heads/lineage-24.0-caf"/>
+  <project path="hardware/qcom-caf/common" name="android_hardware_qcom-caf_common" remote="lineage" revision="9ef87ff96333c013cd9376e43477685397e926f6" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0">
+    <linkfile src="os_pickup_aosp.mk" dest="hardware/qcom/Android.mk"/>
+    <linkfile src="os_pickup_sepolicy_vndr.mk" dest="device/qcom/sepolicy_vndr/SEPolicy.mk"/>
+    <linkfile src="os_pickup_qssi.bp" dest="hardware/qcom-caf/sm8150/Android.bp"/>
+  </project>
+  <project path="hardware/qcom-caf/sm8150/audio" name="android_hardware_qcom_audio" remote="lineage" revision="3ac0f60c063abd720724c6ee2734eed8c0910faa" upstream="refs/heads/lineage-24.0-caf-sm8150" dest-branch="refs/heads/lineage-24.0-caf-sm8150"/>
+  <project path="hardware/qcom-caf/sm8150/display" name="android_hardware_qcom_display" remote="lineage" revision="85bf95a3ab2774ba3314a07fe43e09b34c0d074f" upstream="refs/heads/lineage-24.0-caf-sm8150" dest-branch="refs/heads/lineage-24.0-caf-sm8150"/>
+  <project path="hardware/qcom-caf/sm8150/media" name="android_hardware_qcom_media" remote="lineage" revision="67641d710ec876fa922fcd10f6f65f7632e5ca08" upstream="refs/heads/lineage-24.0-caf-sm8150" dest-branch="refs/heads/lineage-24.0-caf-sm8150"/>
+  <project path="hardware/qcom-caf/thermal-legacy-um" name="android_hardware_qcom_thermal" remote="lineage" revision="07a34951c4a85be57bacf6041d6e84f65f22b866" upstream="refs/heads/lineage-24.0-legacy-um" dest-branch="refs/heads/lineage-24.0-legacy-um"/>
+  <project path="hardware/qcom-caf/wlan" name="android_hardware_qcom_wlan" remote="lineage" revision="fdffc7b6c9bf385f529182f61be3fa46c5304731" upstream="refs/heads/lineage-24.0-caf" dest-branch="refs/heads/lineage-24.0-caf"/>
+  <project path="hardware/xiaomi" name="android_hardware_xiaomi" remote="lineage" revision="defced87ce33a314b035b9a9c9dc34c089955d7a" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="kernel/xiaomi/sm8150" name="android_kernel_xiaomi_sm8150" remote="lineage" revision="2f6fa004a57d671c7975fbbc8858aeba4ab78486" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0" clone-depth="1"/>
+  <project path="prebuilts/clang/kernel/linux-x86/clang-r416183b" name="android_prebuilts_clang_kernel_linux-x86_clang-r416183b" remote="lineage" revision="54220fd601050b350b2af7adc913089ebf0e7aed" upstream="refs/heads/lineage-20.0" dest-branch="refs/heads/lineage-20.0" clone-depth="1"/>
+  <project path="vendor/qcom/opensource/audio-hal/st-hal" name="android_vendor_qcom_opensource_audio-hal_st-hal" remote="lineage" revision="943789d6972cc2e05b9e26afbb21cd53253784d7" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="vendor/qcom/opensource/commonsys-intf/audio" name="android_vendor_qcom_opensource_audio-commonsys-intf" remote="lineage" revision="50598b206c44cf5366dc6b00cb7173c616f233ec" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="vendor/qcom/opensource/commonsys-intf/display" name="android_vendor_qcom_opensource_display-commonsys-intf" remote="lineage" revision="d5c4ba6c949d63981f898f76dc17eb9390a036f9" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="vendor/qcom/opensource/commonsys/audio" name="android_vendor_qcom_opensource_audio" remote="lineage" revision="d73c0cdc4877aea38e4f159fde9991022c8740d9" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="vendor/qcom/opensource/commonsys/display" name="android_vendor_qcom_opensource_display-commonsys" remote="lineage" revision="ced0605297b1320ea3877388132f5857fcf3a069" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="vendor/qcom/opensource/core-utils-vendor" name="android_vendor_qcom_opensource_core-utils-vendor" remote="lineage" revision="2a98d2c2831cd702d6e996a8caa13e91325c1311" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="vendor/qcom/opensource/data-ipa-cfg-mgr-legacy-um" name="android_vendor_qcom_opensource_data-ipa-cfg-mgr" remote="lineage" revision="780fdf1aae83ad681aca7696bb4c84083e03f601" upstream="refs/heads/lineage-24.0-legacy-um" dest-branch="refs/heads/lineage-24.0-legacy-um"/>
+  <project path="vendor/qcom/opensource/dataservices" name="android_vendor_qcom_opensource_dataservices" remote="lineage" revision="86a07cbb22386860173943ab55720461981f47b2" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="vendor/qcom/opensource/display" name="android_vendor_qcom_opensource_display" remote="lineage" revision="daf2f716b14c8c60a097a4e86fab99ebafc40573" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="vendor/qcom/opensource/healthd-ext" name="android_vendor_qcom_opensource_healthd-ext" remote="lineage" revision="ce14ba6b64268846c0aea9d50ecd2db2d70ec843" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="vendor/qcom/opensource/interfaces" name="android_vendor_qcom_opensource_interfaces" remote="lineage" revision="9deaa7bfcd39af9cc2300ea11a5307bd6e375d0e" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="vendor/qcom/opensource/usb" name="android_vendor_qcom_opensource_usb" remote="lineage" revision="12c947d8b27d1f4d0f93a05727917e280994d93d" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="vendor/xiaomi/nabu" name="proprietary_vendor_xiaomi_nabu" remote="muppets" revision="bb6335165b4107a5ae1cb2537d55f45577dcadef" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0" clone-depth="1"/>
+  <project path="vendor/xiaomi/sm8150-common" name="proprietary_vendor_xiaomi_sm8150-common" remote="muppets" revision="60c13383fbdc13392482b2e5ac7f32b736658c11" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0" clone-depth="1"/>
+</manifest>

@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Cyber Knight <cyberknight755@gmail.com>
+Date: Thu, 18 Jun 2026 06:08:20 +0800
+Subject: [PATCH 2/4] compatibility_matrices: Allow gnss AIDL v1 on
+ target-level 7
+
+Some devices still use gnss AIDL v1.
+
+Change-Id: Ic422b1372673480f85df569ba957cb1a2878a147
+Signed-off-by: Cyber Knight <cyberknight755@gmail.com>
+---
+ compatibility_matrices/compatibility_matrix.7.xml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/compatibility_matrices/compatibility_matrix.7.xml b/compatibility_matrices/compatibility_matrix.7.xml
+index 5ffa4f3d..0cc765df 100644
+--- a/compatibility_matrices/compatibility_matrix.7.xml
++++ b/compatibility_matrices/compatibility_matrix.7.xml
+@@ -257,7 +257,7 @@
+     </hal>
+     <hal format="aidl">
+         <name>android.hardware.gnss</name>
+-        <version>2</version>
++        <version>1-2</version>
+         <interface>
+             <name>IGnss</name>
+             <instance>default</instance>

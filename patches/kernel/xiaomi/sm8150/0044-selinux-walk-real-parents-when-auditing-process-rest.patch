@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Micay <daniel.micay@grapheneos.org>
+Date: Fri, 25 Dec 2026 14:52:44 +0000
+Subject: [PATCH 44/48] selinux: walk real parents when auditing process
+ restrictions
+
+The audit logger uses parent links to identify the highest ancestor with
+the same UID. Ptrace redirects these links to the tracer, which can give
+incorrect attribution or form a cycle. The UID 0 ancestry chain also
+ends at init_task, whose parent points back to itself. Either cycle
+prevents the logger from leaving its RCU read-side critical section.
+
+Follow real_parent with RCU dereferences and stop before init_task.
+This preserves attribution to the actual process ancestry and terminates
+the walk for UID 0.
+
+(cherry picked from commit a4949560a4fce4c3f38b1a51085b7413483eee20)
+
+Ported from GrapheneOS/kernel_common-6.1 commit 27ef3124.
+---
+ security/selinux/hooks.c | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/security/selinux/hooks.c b/security/selinux/hooks.c
+index d318e4713..80b02d86d 100644
+--- a/security/selinux/hooks.c
++++ b/security/selinux/hooks.c
+@@ -254,10 +254,11 @@ static void audit_log_tsec_flag_denial_inner(const char *prefix, struct common_a
+ 	uid = __task_cred(cur)->uid;
+ 	tgid = task_tgid_nr(cur);
+ 	top_tgid_with_same_uid = tgid;
+-	parent = cur->parent;
+-	while (parent != NULL && uid_eq(__task_cred(parent)->uid, uid)) {
++	parent = rcu_dereference(cur->real_parent);
++	while (parent && parent != &init_task &&
++	       uid_eq(__task_cred(parent)->uid, uid)) {
+ 		top_tgid_with_same_uid = task_tgid_nr(parent);
+-		parent = parent->parent;
++		parent = rcu_dereference(parent->real_parent);
+ 	}
+ 	rcu_read_unlock();
+ 

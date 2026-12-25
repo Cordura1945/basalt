@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt build <build@invalid>
+Date: Fri, 25 Dec 2026 15:14:01 +0000
+Subject: [PATCH 48/48] arm64: basalt: don't build modules that aren't shipped
+
+---
+ arch/arm64/configs/vendor/xiaomi/basalt-hardening.config | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/arch/arm64/configs/vendor/xiaomi/basalt-hardening.config b/arch/arm64/configs/vendor/xiaomi/basalt-hardening.config
+index b497f9634..35e5b51a9 100644
+--- a/arch/arm64/configs/vendor/xiaomi/basalt-hardening.config
++++ b/arch/arm64/configs/vendor/xiaomi/basalt-hardening.config
+@@ -40,3 +40,9 @@ CONFIG_SYN_COOKIES=y
+ 
+ # Virtual A/B updates with snapuserd (replaces the removed dm-snapshot path)
+ CONFIG_DM_USER=y
++
++# Basalt doesn't ship kernel modules. These would be built but never installed.
++# CONFIG_CRYPTO_DEV_VIRTIO is not set
++# CONFIG_RMNET_PERF is not set
++# CONFIG_RMNET_SHS is not set
++# CONFIG_USB_GSPCA is not set

@@ -1,0 +1,57 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt build <build@invalid>
+Date: Fri, 25 Dec 2026 14:53:38 +0000
+Subject: [PATCH 46/48] nabu: add hardening config fragment
+
+Options collected from the config commits in
+GrapheneOS-Archive/kernel_msm-coral, adapted to what this tree supports.
+---
+ .../vendor/xiaomi/basalt-hardening.config     | 39 +++++++++++++++++++
+ 1 file changed, 39 insertions(+)
+ create mode 100644 arch/arm64/configs/vendor/xiaomi/basalt-hardening.config
+
+diff --git a/arch/arm64/configs/vendor/xiaomi/basalt-hardening.config b/arch/arm64/configs/vendor/xiaomi/basalt-hardening.config
+new file mode 100644
+index 000000000..5380692e6
+--- /dev/null
++++ b/arch/arm64/configs/vendor/xiaomi/basalt-hardening.config
+@@ -0,0 +1,39 @@
++# Hardening shared with the former GrapheneOS sm8150 (Pixel 4) kernel
++
++# 48-bit address space, required by hardened_malloc's 32 GiB class regions
++CONFIG_ARM64_VA_BITS_48=y
++CONFIG_ARCH_MMAP_RND_BITS=33
++CONFIG_ARCH_MMAP_RND_COMPAT_BITS=16
++
++# CPU vulnerabilities
++CONFIG_UNMAP_KERNEL_AT_EL0=y
++CONFIG_ARM64_SSBD=y
++CONFIG_HARDEN_BRANCH_PREDICTOR=y
++
++# Kernel heap
++# CONFIG_SLAB_MERGE_DEFAULT is not set
++CONFIG_SLAB_HARDENED=y
++CONFIG_SLAB_SANITIZE_VERIFY=y
++CONFIG_PAGE_SANITIZE_VERIFY=y
++CONFIG_INIT_ON_ALLOC_DEFAULT_ON=y
++CONFIG_INIT_ON_FREE_DEFAULT_ON=y
++CONFIG_INIT_STACK_ALL_ZERO=y
++
++# Fail closed on detected corruption
++CONFIG_BUG_ON_DATA_CORRUPTION=y
++CONFIG_DEBUG_LIST=y
++CONFIG_DEBUG_SG=y
++CONFIG_DEBUG_CREDENTIALS=y
++CONFIG_PANIC_ON_OOPS=y
++CONFIG_PANIC_TIMEOUT=-1
++# FORTIFY_SOURCE is missing on purpose: this tree disables it for Clang because of
++# https://bugs.llvm.org/show_bug.cgi?id=50322 and 41459
++
++# Attack surface
++CONFIG_SECURITY_YAMA=y
++CONFIG_SYN_COOKIES=y
++# CONFIG_LDISC_AUTOLOAD is not set
++# CONFIG_TOUCHSCREEN_NVT_DEBUG_FS is not set
++# CONFIG_BINFMT_MISC is not set
++# CONFIG_IP_SCTP is not set
++# CONFIG_CORESIGHT is not set

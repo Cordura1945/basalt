@@ -1,0 +1,11 @@
+# Files from trimmed sections that something else still needs.
+vendor/lib/libmmosal.so # the 64-bit half of the module belongs to the media stack
+vendor/lib64/libconfigdb.so
+vendor/lib64/libmdmdetect.so
+vendor/lib64/libnetmgr.so
+vendor/lib64/libpdmapper.so
+vendor/lib64/libqcbor.so
+vendor/lib64/libqrtr.so
+vendor/lib64/libxml.so
+vendor/lib64/vendor.qti.hardware.qccsyshal@1.0.so
+vendor/lib64/vendor.qti.hardware.tui_comm@1.0.so

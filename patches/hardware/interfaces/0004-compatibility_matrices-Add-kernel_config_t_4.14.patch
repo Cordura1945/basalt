@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Nick Reuter <nreuter85@gmail.com>
+Date: Fri, 25 Dec 2026 15:08:34 +0000
+Subject: [PATCH 4/4] compatibility_matrices: Add kernel_config_t_4.14
+
+[basalt: Android 17 QPR2 lists only 5.10 and 5.15 for level 7]
+Change-Id: Ib97d32fb72b39a6ab62d9b06b1d19f1bab4244dc
+---
+ compatibility_matrices/Android.bp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/compatibility_matrices/Android.bp b/compatibility_matrices/Android.bp
+index e34fdcac..72f1619c 100644
+--- a/compatibility_matrices/Android.bp
++++ b/compatibility_matrices/Android.bp
+@@ -91,6 +91,7 @@ vintf_compatibility_matrix {
+         "compatibility_matrix.7.xml",
+     ],
+     kernel_configs: [
++        "kernel_config_t_4.14",
+         "kernel_config_t_5.10",
+         "kernel_config_t_5.15",
+     ],

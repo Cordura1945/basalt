@@ -1,0 +1,162 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt build <build@invalid>
+Date: Fri, 25 Dec 2026 14:51:52 +0000
+Subject: [PATCH 32/48] arm64: add FLAG_COMPAT_VA_39_BIT to execveat()
+
+The flag stays set across fork+exec, matching the current GrapheneOS
+kernel (commit b136706e in kernel_common-6.1).
+
+Ported to the 4.14 nabu tree from GrapheneOS-Archive/kernel_msm-coral
+commit(s): 93eeaf8cb7
+---
+ arch/arm64/include/asm/elf.h         | 12 ++++++++++--
+ arch/arm64/include/asm/processor.h   | 10 +++++++---
+ arch/arm64/include/asm/thread_info.h |  1 +
+ arch/arm64/mm/mmap.c                 |  2 ++
+ fs/binfmt_elf.c                      |  6 ++++++
+ fs/exec.c                            |  5 +++++
+ include/linux/binfmts.h              |  2 ++
+ 7 files changed, 33 insertions(+), 5 deletions(-)
+
+diff --git a/arch/arm64/include/asm/elf.h b/arch/arm64/include/asm/elf.h
+index 8d7e7599a..be60bfa3b 100644
+--- a/arch/arm64/include/asm/elf.h
++++ b/arch/arm64/include/asm/elf.h
+@@ -116,8 +116,11 @@
+  * This is the base location for PIE (ET_DYN with INTERP) loads. On
+  * 64-bit, this is above 4GB to leave the entire 32-bit address
+  * space open for things that want to use the area for 32-bit pointers.
++ *
++ * TASK_SIZE rather than TASK_SIZE_64 is used for the 39-bit compat mode, both
++ * are the same if that mode isn't enabled for the process.
+  */
+-#define ELF_ET_DYN_BASE		(2 * TASK_SIZE_64 / 3)
++#define ELF_ET_DYN_BASE		(2 * TASK_SIZE / 3)
+ 
+ #ifndef __ASSEMBLY__
+ 
+@@ -155,11 +158,16 @@ struct linux_binprm;
+ extern int arch_setup_additional_pages(struct linux_binprm *bprm,
+ 				       int uses_interp);
+ 
++/* same as mmap_rnd_bits when VA_BITS == 39 */
++#define MMAP_RND_BITS_39_BIT 24
++
+ /* 1GB of VA */
+ #ifdef CONFIG_COMPAT
+ #define STACK_RND_MASK			(test_thread_flag(TIF_32BIT) ? \
+ 						((1UL << mmap_rnd_compat_bits) - 1) >> (PAGE_SHIFT - 12) : \
+-						((1UL << mmap_rnd_bits) - 1) >> (PAGE_SHIFT - 12))
++						(test_thread_flag(TIF_39BIT) ? \
++						((1UL << MMAP_RND_BITS_39_BIT) - 1) >> (PAGE_SHIFT - 12) : \
++						((1UL << mmap_rnd_bits) - 1) >> (PAGE_SHIFT - 12)))
+ #else
+ #define STACK_RND_MASK			(((1UL << mmap_rnd_bits) - 1) >> (PAGE_SHIFT - 12))
+ #endif
+diff --git a/arch/arm64/include/asm/processor.h b/arch/arm64/include/asm/processor.h
+index 3da366cc0..9df4a0cb7 100644
+--- a/arch/arm64/include/asm/processor.h
++++ b/arch/arm64/include/asm/processor.h
+@@ -20,6 +20,7 @@
+ #define __ASM_PROCESSOR_H
+ 
+ #define TASK_SIZE_64		(UL(1) << VA_BITS)
++#define TASK_SIZE_39		(UL(1) << 39)
+ 
+ #define KERNEL_DS	UL(-1)
+ #define USER_DS		(TASK_SIZE_64 - 1)
+@@ -60,9 +61,11 @@
+ #define TASK_SIZE_32		(UL(0x100000000) - PAGE_SIZE)
+ #endif /* CONFIG_ARM64_64K_PAGES */
+ #define TASK_SIZE		(test_thread_flag(TIF_32BIT) ? \
+-				TASK_SIZE_32 : TASK_SIZE_64)
++				TASK_SIZE_32 : (test_thread_flag(TIF_39BIT) ? \
++				TASK_SIZE_39 : TASK_SIZE_64))
+ #define TASK_SIZE_OF(tsk)	(test_tsk_thread_flag(tsk, TIF_32BIT) ? \
+-				TASK_SIZE_32 : TASK_SIZE_64)
++				TASK_SIZE_32 : (test_tsk_thread_flag(tsk, TIF_39BIT) ? \
++				TASK_SIZE_39 : TASK_SIZE_64))
+ #else
+ #define TASK_SIZE		TASK_SIZE_64
+ #endif /* CONFIG_COMPAT */
+@@ -73,7 +76,8 @@
+ #ifdef CONFIG_COMPAT
+ #define AARCH32_VECTORS_BASE	0xffff0000
+ #define STACK_TOP		(test_thread_flag(TIF_32BIT) ? \
+-				AARCH32_VECTORS_BASE : STACK_TOP_MAX)
++				AARCH32_VECTORS_BASE : (test_thread_flag(TIF_39BIT) ? \
++				TASK_SIZE_39 : STACK_TOP_MAX))
+ #else
+ #define STACK_TOP		STACK_TOP_MAX
+ #endif /* CONFIG_COMPAT */
+diff --git a/arch/arm64/include/asm/thread_info.h b/arch/arm64/include/asm/thread_info.h
+index c8e319d6f..b2ee2d212 100644
+--- a/arch/arm64/include/asm/thread_info.h
++++ b/arch/arm64/include/asm/thread_info.h
+@@ -97,6 +97,7 @@ void arch_setup_new_exec(void);
+ #define TIF_SSBD		23	/* Wants SSB mitigation */
+ #define TIF_TAGGED_ADDR		24	/* Allow tagged user addresses */
+ #define TIF_MM_RELEASED		25
++#define TIF_39BIT		30	/* compat_va_39_bit mode */
+ 
+ #define _TIF_SIGPENDING		(1 << TIF_SIGPENDING)
+ #define _TIF_NEED_RESCHED	(1 << TIF_NEED_RESCHED)
+diff --git a/arch/arm64/mm/mmap.c b/arch/arm64/mm/mmap.c
+index decccffb0..266ddf6f7 100644
+--- a/arch/arm64/mm/mmap.c
++++ b/arch/arm64/mm/mmap.c
+@@ -56,6 +56,8 @@ unsigned long arch_mmap_rnd(void)
+ #ifdef CONFIG_COMPAT
+ 	if (test_thread_flag(TIF_32BIT))
+ 		rnd = get_random_long() & ((1UL << mmap_rnd_compat_bits) - 1);
++	else if (test_thread_flag(TIF_39BIT))
++		rnd = get_random_long() & ((1UL << MMAP_RND_BITS_39_BIT) - 1);
+ 	else
+ #endif
+ 		rnd = get_random_long() & ((1UL << mmap_rnd_bits) - 1);
+diff --git a/fs/binfmt_elf.c b/fs/binfmt_elf.c
+index 2c433c95a..7f370ddcb 100644
+--- a/fs/binfmt_elf.c
++++ b/fs/binfmt_elf.c
+@@ -859,6 +859,12 @@ static int load_elf_binary(struct linux_binprm *bprm)
+ 	/* Do this immediately, since STACK_TOP as used in setup_arg_pages
+ 	   may depend on the personality.  */
+ 	SET_PERSONALITY2(loc->elf_ex, &arch_state);
++
++#ifdef CONFIG_ARM64
++	if (bprm->compat_va_39_bit)
++		set_thread_flag(TIF_39BIT);
++#endif
++
+ 	if (elf_read_implies_exec(loc->elf_ex, executable_stack))
+ 		current->personality |= READ_IMPLIES_EXEC;
+ 
+diff --git a/fs/exec.c b/fs/exec.c
+index 40f8c7c80..9b955c8e7 100644
+--- a/fs/exec.c
++++ b/fs/exec.c
+@@ -1755,6 +1755,11 @@ static int __do_execve_file(int fd, struct filename *filename,
+ 	if (!bprm)
+ 		goto out_files;
+ 
++	/* open flag validation below would reject the unknown flag */
++#define FLAG_COMPAT_VA_39_BIT (1 << 30)
++	bprm->compat_va_39_bit = flags & FLAG_COMPAT_VA_39_BIT;
++	flags &= ~FLAG_COMPAT_VA_39_BIT;
++
+ 	retval = prepare_bprm_creds(bprm);
+ 	if (retval)
+ 		goto out_free;
+diff --git a/include/linux/binfmts.h b/include/linux/binfmts.h
+index c783a7b9f..357d0afed 100644
+--- a/include/linux/binfmts.h
++++ b/include/linux/binfmts.h
+@@ -53,6 +53,8 @@ struct linux_binprm {
+ 	struct cred *cred;	/* new credentials */
+ 	int unsafe;		/* how unsafe this exec is (mask of LSM_UNSAFE_*) */
+ 	unsigned int per_clear;	/* bits to clear in current->personality */
++	/* emulate VA_BITS == 39 for programs that break when VA_BITS > 39 */
++	int compat_va_39_bit;
+ 	int argc, envc;
+ 	const char * filename;	/* Name of binary as seen by procps */
+ 	const char * interp;	/* Name of the binary really executed. Most

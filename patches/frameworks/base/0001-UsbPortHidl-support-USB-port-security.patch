@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 15:10:28 +0000
+Subject: [PATCH] UsbPortHidl: support USB port security
+
+nabu still has a HIDL USB HAL. enableUsbData() threw UnsupportedOperationException
+in system_server when port security was enabled, e.g. from Advanced Protection or a
+device policy. Pass the request to UsbPortSecurityHooks like UsbPortAidl does.
+---
+ .../com/android/server/usb/hal/port/UsbPortHidl.java  | 11 +++--------
+ 1 file changed, 3 insertions(+), 8 deletions(-)
+
+diff --git a/services/usb/java/com/android/server/usb/hal/port/UsbPortHidl.java b/services/usb/java/com/android/server/usb/hal/port/UsbPortHidl.java
+index 0a8eddbfe..e7952358d 100644
+--- a/services/usb/java/com/android/server/usb/hal/port/UsbPortHidl.java
++++ b/services/usb/java/com/android/server/usb/hal/port/UsbPortHidl.java
+@@ -274,11 +274,6 @@ public final class UsbPortHidl implements UsbPortHal {
+     @Override
+     public void enableUsbDataWhileDocked(String portName, long transactionId,
+             IUsbOperationInternal callback) {
+-        if (com.android.server.policy.keyguard.UsbPortSecurityHooks.isSupported()) {
+-            // modern devices don't use a HIDL USB HAL
+-            throw new UnsupportedOperationException();
+-        }
+-
+         /* Not supported in HIDL hals*/
+         try {
+             callback.onOperationComplete(USB_OPERATION_ERROR_NOT_SUPPORTED);
+@@ -322,9 +317,9 @@ public final class UsbPortHidl implements UsbPortHal {
+     @Override
+     public boolean enableUsbData(String portName, boolean enable, long transactionId,
+             IUsbOperationInternal callback) {
+-        if (com.android.server.policy.keyguard.UsbPortSecurityHooks.isSupported()) {
+-            // modern devices don't use a HIDL USB HAL
+-            throw new UnsupportedOperationException();
++        if (com.android.server.policy.keyguard.UsbPortSecurityHooks.onHalEnableUsbDataSignal(
++                portName, enable, callback)) {
++            return true;
+         }
+ 
+         int halVersion;

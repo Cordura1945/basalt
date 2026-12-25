@@ -1,0 +1,54 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: David Ng <dave@codeaurora.org>
+Date: Thu, 13 Sep 2018 18:45:52 -0700
+Subject: [PATCH 3/5] minui: Handle NULL return conditions and potential beyond
+ bound access
+
+Fix NULL return handling in minui for DRM scenario.
+
+CRs-Fixed: 2315166
+Change-Id: Ifa9f5d055a0cbcfadd505edc1a5f13b97605c92d
+---
+ minui/graphics_drm_qti.cpp | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/minui/graphics_drm_qti.cpp b/minui/graphics_drm_qti.cpp
+index 75c7205..f7a8c84 100644
+--- a/minui/graphics_drm_qti.cpp
++++ b/minui/graphics_drm_qti.cpp
+@@ -642,7 +642,8 @@ GRSurface* MinuiBackendDrmQti::Init() {
+ 
+   /* Get possible plane_ids */
+   drmModePlaneRes* plane_options = drmModeGetPlaneResources(drm_fd);
+-  if (!plane_options) return NULL;
++  if (!plane_options || !plane_options->planes || (plane_options->count_planes < NUM_PLANES))
++    return NULL;
+ 
+   drmSetClientCap(drm_fd, DRM_CLIENT_CAP_UNIVERSAL_PLANES, 1);
+   drmSetClientCap(drm_fd, DRM_CLIENT_CAP_ATOMIC, 1);
+@@ -650,9 +651,11 @@ GRSurface* MinuiBackendDrmQti::Init() {
+   /* Set crtc resources */
+   crtc_res.props =
+       drmModeObjectGetProperties(drm_fd, drm[DRM_MAIN].monitor_crtc->crtc_id, DRM_MODE_OBJECT_CRTC);
++  if (!crtc_res.props) return NULL;
++
+   crtc_res.props_info = static_cast<drmModePropertyRes**>(
+       calloc(crtc_res.props->count_props, sizeof(crtc_res.props_info)));
+-  if (!crtc_res.props || !crtc_res.props_info)
++  if (!crtc_res.props_info)
+     return NULL;
+   else
+     for (int j = 0; j < (int)crtc_res.props->count_props; ++j)
+@@ -661,9 +664,11 @@ GRSurface* MinuiBackendDrmQti::Init() {
+   /* Set connector resources */
+   conn_res.props = drmModeObjectGetProperties(drm_fd, drm[DRM_MAIN].monitor_connector->connector_id,
+                                               DRM_MODE_OBJECT_CONNECTOR);
++  if (!conn_res.props) return NULL;
++
+   conn_res.props_info = static_cast<drmModePropertyRes**>(
+       calloc(conn_res.props->count_props, sizeof(conn_res.props_info)));
+-  if (!conn_res.props || !conn_res.props_info)
++  if (!conn_res.props_info)
+     return NULL;
+   else
+     for (int j = 0; j < (int)conn_res.props->count_props; ++j)

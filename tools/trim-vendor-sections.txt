@@ -1,0 +1,16 @@
+# Sections of device/xiaomi/sm8150-common/proprietary-files.txt that are not installed.
+# Format: section heading | reason
+CNE | mobile data steering, this tablet has no modem
+DPM | mobile data power management, no modem
+FM | no FM tuner support on nabu
+ANT+ | no ANT+ service in this OS
+HotwordEnrollment | proprietary hotword apps for Google Assistant
+IMS | VoLTE, VoWiFi and RCS, no modem
+Mlipay | Alipay payment service, privileged vendor daemon
+Soter | Tencent payment service, privileged vendor daemon
+QCC | Qualcomm data collection service
+RIL | radio interface for a modem that is not there
+WiFi Display (system) - from marvel | proprietary Miracast stack taken from a different device
+WiFi Display (vendor) - from sweet_k6a OS1.0.19.0.THGMIXM | proprietary Miracast stack taken from a different device
+Trusted User Interface | only used by the removed payment services
+Power-off alarm | proprietary app, not needed
