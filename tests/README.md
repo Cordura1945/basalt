@@ -8,6 +8,10 @@
 | `check_product_config.sh` | source tree | Evaluates product and board configuration with ckati |
 | `verify_release.py` | signed images | Keys, flags, rollback index and hashes. `release.sh` runs it |
 | `test_verify_release.py` | `avbtool` | Checks that `verify_release.py` rejects bad images |
+| `test_generate_keys.py` | `avbtool`, GrapheneOS' `script` | Checks that `generate-keys.sh` encrypts the keys with the passphrase |
+| `check_source.sh` | ShellCheck, xmllint | Scripts, manifest, patch format, no keys or unknown binaries |
+
+The last three run on GitHub for every pull request (`.github/workflows/checks.yml`).
 
 Kernel for `run_qemu.sh`: `cuttlefish_defconfig`, then `basalt-hardening.config` and `qemu.config` appended to
 `.config`, `make olddefconfig`, `make Image`, with the variables of `scripts/build-kernel.sh`.
