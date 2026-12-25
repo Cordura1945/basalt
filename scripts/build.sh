@@ -4,6 +4,7 @@
 # Usage: build.sh [source root] [user|userdebug]
 #
 # Set BUILD_NUMBER to repeat an earlier build, e.g. BUILD_NUMBER=2026122500.
+# Set KEEP_GOING=1 to continue after an error and see more errors in one run.
 
 set -o errexit -o pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -23,7 +24,7 @@ unset OFFICIAL_BUILD
 # shellcheck disable=SC1091
 source build/envsetup.sh
 lunch nabu cur "$variant"
-m target-files-package otatools-package
+m ${KEEP_GOING:+-k} target-files-package otatools-package
 script/finalize.sh
 
 release=releases/$BUILD_NUMBER

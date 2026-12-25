@@ -39,6 +39,20 @@ Das Ergebnis liegt in `releases/<Build-Nummer>/publish/` mit `SHA256SUMS`. Kein 
 
 Beim ersten vollständigen Build ist mit Fehlern im Userspace zu rechnen, weil dieser Teil hier nicht gebaut werden konnte.
 
+## Auf einem Mietserver bauen
+
+`scripts/server-setup.sh` richtet einen neuen Server mit Ubuntu 24.04 ein und baut selbstständig, sobald `basalt.bundle` hochgeladen ist.
+Passend ist zum Beispiel bei DigitalOcean „CPU-Optimized“ mit 48 vCPUs, 96 GB RAM und 600 GB SSD.
+
+1. Server mit SSH-Schlüssel anlegen und den Inhalt von `scripts/server-setup.sh` bei „User data“ (Startskript) einfügen.
+2. Quellcode hochladen: `scp basalt.bundle root@<IP-Adresse>:/root/`
+3. Stand ansehen: `ssh root@<IP-Adresse> basalt-status`
+4. Am Ende oder bei einem Fehler: `scp root@<IP-Adresse>:/root/basalt-logs.tar.gz .`
+   Nach einer Korrektur setzt `basalt-build retry` beim fehlgeschlagenen Schritt fort.
+5. **Server löschen**, nicht nur ausschalten. Ausgeschaltet kostet er weiter.
+
+Der erste Build ist unsigniert und dient der Fehlersuche. Schlüssel für die Nutzung auf dem Tablet gehören nicht auf einen Mietserver.
+
 ## Aufbau
 
 - `manifests/`, `patches/`: festgelegte Quellen und alle Änderungen daran, nach Projektpfad sortiert
