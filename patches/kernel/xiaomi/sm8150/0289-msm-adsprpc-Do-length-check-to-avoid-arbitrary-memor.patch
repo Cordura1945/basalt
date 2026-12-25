@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Vamsi Krishna Gattupalli <quic_vgattupa@quicinc.com>
+Date: Thu, 25 Feb 2021 16:24:16 +0530
+Subject: [PATCH 289/326] msm: adsprpc: Do length check to avoid arbitrary
+ memory access
+
+Do length check while mapping ion buffers to
+avoid arbitrary physical memory read on DSP
+which can lead to DOS.
+
+Change-Id: I6334d4ceac795595aa3dc4bc71e6c736d2461c51
+Signed-off-by: Vamsi Krishna Gattupalli <quic_vgattupa@quicinc.com>
+
+Origin: https://github.com/LineageOS/android_kernel_xiaomi_sm8250 lineage-24.0 e61ba983c1e88e968e41c42d8046121b36b33489
+---
+ drivers/char/adsprpc.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/char/adsprpc.c b/drivers/char/adsprpc.c
+index 5fde5b4ac..8b424cd63 100644
+--- a/drivers/char/adsprpc.c
++++ b/drivers/char/adsprpc.c
+@@ -1657,7 +1657,8 @@ static int get_args(uint32_t kernel, struct smq_invoke_ctx *ctx)
+ 				}
+ 				offset = buf_page_start(buf) - vma->vm_start;
+ 				up_read(&current->mm->mmap_sem);
+-				VERIFY(err, offset < (uintptr_t)map->size);
++				VERIFY(err,
++					offset + len <= (uintptr_t)map->size);
+ 				if (err)
+ 					goto bail;
+ 			}

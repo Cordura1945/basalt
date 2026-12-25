@@ -21,6 +21,16 @@ kleine Schicht darüber. Je seltener sie wächst, desto länger bleibt sie pfleg
 5. **Bauen.** `build-kernel.sh`, `build.sh`, `release.sh`.
 6. **Testen**, zuerst die kurze Liste im [Testbericht](testbericht.md), dann per Sideload einspielen.
 
+### Kernel-Korrekturen abgleichen
+
+Neue Korrekturen erscheinen in kernel.org 5.10, OpenELA 4.14 und 5.4 und für Qualcomm-Treiber im LineageOS-Kernel für den SM8250. Beim Übernehmen:
+
+- Jede Korrektur bleibt ein eigener Patch mit ursprünglichem Autor und den Zeilen `CVE:` und `Origin:`. Anpassungen erklärt eine Zeile `[Basalt: …]`.
+- In den Quellen nach späteren Commits suchen, die die Korrektur mit `Fixes:` nennen. Beim ersten Abgleich brachten mehrere Korrekturen selbst Fehler mit.
+- `kfree_rcu()` verträgt in 4.14 kein `NULL`, `guard()` und XArray gibt es dort nicht. Solche Stellen kompilieren teilweise trotzdem.
+- Offene CVEs stehen in der [Liste](kernel-sicherheitskorrekturen.md). Die Kamera-Treiber sind als Nächstes sinnvoll.
+- Danach den Kernel bauen und `tests/kernel/run_qemu.sh` ausführen. Kommen Korrekturen im LineageOS-Kernel an, entfällt der eigene Patch.
+
 Bei einem Sprung auf eine neue Android-Version zuerst warten, bis LineageOS nabu darauf unterstützt, und die Patches unter
 `patches/system`, `patches/hardware` und `patches/packages` mit deren Stand vergleichen. Einige gehören dort zum Standard.
 

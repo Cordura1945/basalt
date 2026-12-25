@@ -1,0 +1,67 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Vamsi Krishna Gattupalli <quic_vgattupa@quicinc.com>
+Date: Thu, 24 Mar 2022 09:55:49 +0530
+Subject: [PATCH 288/326] msm: adsprpc: Fix double fetch from fastrpc HLOS
+ driver
+
+Fix possible Buffer overflow due to double fetch from
+fastrpc HLOS driver.
+
+Change-Id: I03cf94e7f6fef9c8765404a6da3da47fe3bedf8b
+Signed-off-by: Vamsi Krishna Gattupalli <quic_vgattupa@quicinc.com>
+
+[Basalt: the source commit reads through inv32 before it is set; the order is corrected here]
+Origin: https://github.com/LineageOS/android_kernel_xiaomi_sm8250 lineage-24.0 30bbe6f2689774a4a8a94a1c716bbe64e41addce
+---
+ drivers/char/adsprpc_compat.c | 15 ++++++++-------
+ 1 file changed, 8 insertions(+), 7 deletions(-)
+
+diff --git a/drivers/char/adsprpc_compat.c b/drivers/char/adsprpc_compat.c
+index 820438c81..5f50e7955 100644
+--- a/drivers/char/adsprpc_compat.c
++++ b/drivers/char/adsprpc_compat.c
+@@ -155,9 +155,9 @@ struct compat_fastrpc_ioctl_dsp_capabilities {
+ static int compat_get_fastrpc_ioctl_invoke(
+ 			struct compat_fastrpc_ioctl_invoke_crc __user *inv32,
+ 			struct fastrpc_ioctl_invoke_crc __user **inva,
+-			unsigned int cmd)
++			unsigned int cmd, unsigned int sc)
+ {
+-	compat_uint_t u, sc;
++	compat_uint_t u;
+ 	compat_size_t s;
+ 	compat_uptr_t p;
+ 	struct fastrpc_ioctl_invoke_crc *inv;
+@@ -165,10 +165,6 @@ static int compat_get_fastrpc_ioctl_invoke(
+ 	union remote_arg *pra;
+ 	int err, len, j;
+ 
+-	err = get_user(sc, &inv32->inv.sc);
+-	if (err)
+-		return err;
+-
+ 	len = REMOTE_SCALARS_LENGTH(sc);
+ 	VERIFY(err, NULL != (inv = compat_alloc_user_space(
+ 				sizeof(*inv) + len * sizeof(*pra))));
+@@ -443,6 +439,7 @@ long compat_fastrpc_device_ioctl(struct file *filp, unsigned int cmd,
+ 				unsigned long arg)
+ {
+ 	int err = 0;
++	compat_uint_t sc;
+ 
+ 	if (!filp->f_op || !filp->f_op->unlocked_ioctl)
+ 		return -ENOTTY;
+@@ -457,8 +454,12 @@ long compat_fastrpc_device_ioctl(struct file *filp, unsigned int cmd,
+ 		struct fastrpc_ioctl_invoke_crc __user *inv;
+ 
+ 		inv32 = compat_ptr(arg);
++		err = get_user(sc, &inv32->inv.sc);
++		if (err)
++			return err;
++
+ 		VERIFY(err, 0 == compat_get_fastrpc_ioctl_invoke(inv32,
+-							&inv, cmd));
++							&inv, cmd, sc));
+ 		if (err)
+ 			return err;
+ 		return filp->f_op->unlocked_ioctl(filp,

@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Takashi Iwai <tiwai@suse.de>
+Date: Wed, 25 May 2022 15:12:03 +0200
+Subject: [PATCH 051/326] ALSA: usb-audio: Cancel pending work at closing a
+ MIDI substream
+
+commit 0125de38122f0f66bf61336158d12a1aabfe6425 upstream.
+
+At closing a USB MIDI output substream, there might be still a pending
+work, which would eventually access the rawmidi runtime object that is
+being released.  For fixing the race, make sure to cancel the pending
+work at closing.
+
+Reported-by: syzbot+6912c9592caca7ca0e7d@syzkaller.appspotmail.com
+Cc: <stable@vger.kernel.org>
+Link: https://lore.kernel.org/r/000000000000e7e75005dfd07cf6@google.com
+Link: https://lore.kernel.org/r/20220525131203.11299-1-tiwai@suse.de
+Signed-off-by: Takashi Iwai <tiwai@suse.de>
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+
+[Basalt: 4.14 transmits from a tasklet; tasklet_kill() lets a scheduled run finish, which also covers the later fix "Avoid dropping MIDI events at closing multiple ports"]
+CVE: CVE-2022-49545
+Origin: https://github.com/gregkh/linux linux-5.10.y 40bdb5ec957aca5c5c1924602bef6b0ab18e22d3
+---
+ sound/usb/midi.c | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/sound/usb/midi.c b/sound/usb/midi.c
+index 0c0e1fb75..c003c5d07 100644
+--- a/sound/usb/midi.c
++++ b/sound/usb/midi.c
+@@ -1158,6 +1158,10 @@ static int snd_usbmidi_output_open(struct snd_rawmidi_substream *substream)
+ 
+ static int snd_usbmidi_output_close(struct snd_rawmidi_substream *substream)
+ {
++	struct usbmidi_out_port *port = substream->runtime->private_data;
++
++	/* runs a pending transfer to its end, so that no other port loses data */
++	tasklet_kill(&port->ep->tasklet);
+ 	return substream_open(substream, 0, 0);
+ }
+ 

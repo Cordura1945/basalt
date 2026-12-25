@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Nitin LNU <quic_nlakra@quicinc.com>
+Date: Wed, 16 Mar 2022 19:19:28 +0530
+Subject: [PATCH 300/326] qseecom : qseecom_scale_bus_bandwidth doesn't check
+ the negative mode
+
+Place a min value check in qseecom_scale_bus_bandwidth
+
+Change-Id: I6b551ee82987d2d7a2011e5d5fb667699d089a78
+Signed-off-by: Nitin LNU <quic_nlakra@quicinc.com>
+
+Origin: https://github.com/LineageOS/android_kernel_xiaomi_sm8250 lineage-24.0 bb0d7a5112fd32bf00f269174386c7a3cf291101
+---
+ drivers/misc/qseecom.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/misc/qseecom.c b/drivers/misc/qseecom.c
+index dd1087458..407f0c63b 100644
+--- a/drivers/misc/qseecom.c
++++ b/drivers/misc/qseecom.c
+@@ -1811,7 +1811,7 @@ static int qseecom_scale_bus_bandwidth(struct qseecom_dev_handle *data,
+ 		pr_err("copy_from_user failed\n");
+ 		return ret;
+ 	}
+-	if (req_mode > HIGH) {
++	if (req_mode > HIGH || req_mode < QSEECOM_STATE_NOT_READY) {
+ 		pr_err("Invalid bandwidth mode (%d)\n", req_mode);
+ 		return -EINVAL;
+ 	}

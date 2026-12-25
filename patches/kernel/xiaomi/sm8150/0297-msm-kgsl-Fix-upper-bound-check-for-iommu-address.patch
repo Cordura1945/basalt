@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Pankaj Gupta <quic_gpankaj@quicinc.com>
+Date: Tue, 9 Jan 2024 20:32:52 +0530
+Subject: [PATCH 297/326] msm: kgsl: Fix upper bound check for iommu address
+
+kgsl_iommu_addr_in_range() incorrectly checks the virtual address range,
+fix this by updating upper bound condition.
+
+Change-Id: I7e443c51be723b70b6367c8d9c75480b2762fe1c
+Signed-off-by: Pankaj Gupta <quic_gpankaj@quicinc.com>
+
+Origin: https://github.com/LineageOS/android_kernel_xiaomi_sm8250 lineage-24.0 f2f1efbbc24153d3d5abf844fc4f87ff48bffbba
+---
+ drivers/gpu/msm/kgsl_iommu.c | 11 ++++++-----
+ 1 file changed, 6 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/gpu/msm/kgsl_iommu.c b/drivers/gpu/msm/kgsl_iommu.c
+index 1104536cd..95876ccb0 100644
+--- a/drivers/gpu/msm/kgsl_iommu.c
++++ b/drivers/gpu/msm/kgsl_iommu.c
+@@ -2644,18 +2644,19 @@ static bool kgsl_iommu_addr_in_range(struct kgsl_pagetable *pagetable,
+ 		uint64_t gpuaddr, uint64_t size)
+ {
+ 	struct kgsl_iommu_pt *pt = pagetable->priv;
++	u64 end = gpuaddr + size;
+ 
+-	if (gpuaddr == 0)
++	/* Make sure we don't wrap around */
++	if (gpuaddr == 0 || end < gpuaddr)
+ 		return false;
+ 
+-	if (gpuaddr >= pt->va_start && (gpuaddr + size) < pt->va_end)
++	if (gpuaddr >= pt->va_start && end <= pt->va_end)
+ 		return true;
+ 
+-	if (gpuaddr >= pt->compat_va_start &&
+-		       (gpuaddr + size) < pt->compat_va_end)
++	if (gpuaddr >= pt->compat_va_start && end <= pt->compat_va_end)
+ 		return true;
+ 
+-	if (gpuaddr >= pt->svm_start && (gpuaddr + size) < pt->svm_end)
++	if (gpuaddr >= pt->svm_start && end <= pt->svm_end)
+ 		return true;
+ 
+ 	return false;

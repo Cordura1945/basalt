@@ -1,0 +1,73 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Linus Torvalds <torvalds@linux-foundation.org>
+Date: Tue, 20 Oct 2026 22:17:58 +0200
+Subject: [PATCH 217/326] security/keys: fix missed RCU read section on lookup
+
+commit 43a1e3744548e6fd85873e6fb43e293eb4010694 upstream.
+
+Nicholas Carlini reports that the keyring code calls assoc_array_find()
+in find_key_to_update() without holding the RCU read lock, while the
+assoc_array_gc() code really is designed around removing the node from
+the tree and then freeing it after an RCU grace-period.
+
+The regular key handling doesn't see this because holding the keyring
+semaphore hides any lifetime issues, but the persistent key handling
+uses a different model.
+
+Instead of extending the keyring locking, just do the simple RCU locking
+that the assoc_array was designed for.
+
+[ Moved the guard at the top of the function to solve a compilation
+issue ]
+
+Reported-by: Nicholas Carlini <npc@anthropic.com>
+Cc: David Howells <dhowells@redhat.com>
+Cc: Jarkko Sakkinen <jarkko@kernel.org>
+Cc: Paul Moore <paul@paul-moore.com>
+Cc: James Morris James Morris <jmorris@namei.org>
+Cc: Serge E. Hallyn <serge@hallyn.com>
+Signed-off-by: Linus Torvalds <torvalds@linux-foundation.org>
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+Signed-off-by: Miguel Gazquez (Schneider Electric) <miguel.gazquez@bootlin.com>
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+
+[Basalt: plain rcu_read_lock()/rcu_read_unlock() instead of guard()]
+CVE: CVE-2026-64015
+Origin: https://github.com/gregkh/linux linux-5.10.y 1d8d987a2aacde238ecd0f4946f28cef74c42b79
+---
+ security/keys/keyring.c | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/security/keys/keyring.c b/security/keys/keyring.c
+index f098523d8..46c76f663 100644
+--- a/security/keys/keyring.c
++++ b/security/keys/keyring.c
+@@ -1071,12 +1071,15 @@ key_ref_t find_key_to_update(key_ref_t keyring_ref,
+ 	kenter("{%d},{%s,%s}",
+ 	       keyring->serial, index_key->type->name, index_key->description);
+ 
++	rcu_read_lock();
++
+ 	object = assoc_array_find(&keyring->keys, &keyring_assoc_array_ops,
+ 				  index_key);
+ 
+ 	if (object)
+ 		goto found;
+ 
++	rcu_read_unlock();
+ 	kleave(" = NULL");
+ 	return NULL;
+ 
+@@ -1084,10 +1087,12 @@ key_ref_t find_key_to_update(key_ref_t keyring_ref,
+ 	key = keyring_ptr_to_key(object);
+ 	if (key->flags & ((1 << KEY_FLAG_INVALIDATED) |
+ 			  (1 << KEY_FLAG_REVOKED))) {
++		rcu_read_unlock();
+ 		kleave(" = NULL [x]");
+ 		return NULL;
+ 	}
+ 	__key_get(key);
++	rcu_read_unlock();
+ 	kleave(" = {%d}", key->serial);
+ 	return make_key_ref(key, is_key_possessed(keyring_ref));
+ }

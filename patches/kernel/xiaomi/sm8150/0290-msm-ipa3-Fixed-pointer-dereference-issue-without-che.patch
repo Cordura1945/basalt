@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Pooja Kumari <kumarip@codeaurora.org>
+Date: Tue, 18 Feb 2020 16:43:34 +0530
+Subject: [PATCH 290/326] msm:ipa3: Fixed pointer dereference issue without
+ checking for null
+
+Checking of null is added before sending it to function.
+
+Change-Id: I49e4c78394a790d8d8f3b2ebca56405c61a83543
+Acked-by: Rishabh Garg <rishgarg@codeaurora.org>
+Signed-off-by: Pooja Kumari <kumarip@codeaurora.org>
+
+Origin: https://github.com/LineageOS/android_kernel_xiaomi_sm8250 lineage-24.0 b7dd6d98bcbe699ddc029398af4cfc28b6d4abe6
+---
+ drivers/platform/msm/ipa/ipa_v3/ipa_intf.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/platform/msm/ipa/ipa_v3/ipa_intf.c b/drivers/platform/msm/ipa/ipa_v3/ipa_intf.c
+index 2d728d652..aaef78613 100644
+--- a/drivers/platform/msm/ipa/ipa_v3/ipa_intf.c
++++ b/drivers/platform/msm/ipa/ipa_v3/ipa_intf.c
+@@ -540,7 +540,7 @@ int ipa3_send_msg(struct ipa_msg_meta *meta, void *buff,
+ 	mutex_lock(&ipa3_ctx->msg_lock);
+ 	list_add_tail(&msg->link, &ipa3_ctx->msg_list);
+ 	/* support for softap client event cache */
+-	if (wlan_msg_process(meta, buff))
++	if (buff != NULL && wlan_msg_process(meta, buff))
+ 		IPAERR_RL("wlan_msg_process failed\n");
+ 
+ 	/* unlock only after process */

@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: William Bowling <vakzz@zellic.io>
+Date: Wed, 13 May 2026 04:16:35 +0000
+Subject: [PATCH 267/326] net: skbuff: preserve shared-frag marker during
+ coalescing
+
+commit f84eca5817390257cef78013d0112481c503b4a3 upstream.
+
+skb_try_coalesce() can attach paged frags from @from to @to.  If @from
+has SKBFL_SHARED_FRAG set, the resulting @to skb can contain the same
+externally-owned or page-cache-backed frags, but the shared-frag marker
+is currently lost.
+
+That breaks the invariant relied on by later in-place writers.  In
+particular, ESP input checks skb_has_shared_frag() before deciding
+whether an uncloned nonlinear skb can skip skb_cow_data().  If TCP
+receive coalescing has moved shared frags into an unmarked skb, ESP can
+see skb_has_shared_frag() as false and decrypt in place over page-cache
+backed frags.
+
+Propagate SKBFL_SHARED_FRAG when skb_try_coalesce() transfers paged
+frags.  The tailroom copy path does not need the marker because it copies
+bytes into @to's linear data rather than transferring frag descriptors.
+
+Fixes: cef401de7be8 ("net: fix possible wrong checksum generation")
+Fixes: f4c50a4034e6 ("xfrm: esp: avoid in-place decrypt on shared skb frags")
+Signed-off-by: William Bowling <vakzz@zellic.io>
+Reviewed-by: Eric Dumazet <edumazet@google.com>
+Tested-by: Jiayuan Chen <jiayuan.chen@linux.dev>
+Link: https://patch.msgid.link/20260513041635.1289541-1-vakzz@zellic.io
+Signed-off-by: Jakub Kicinski <kuba@kernel.org>
+[bwh: Backported to 5.10: Set the SKBTX_SHARED_FRAG flag in
+ sk_buff::tx_flags, instead of SKBFL_SHARED_FRAG in sk_buff::flags]
+Signed-off-by: Ben Hutchings <benh@debian.org>
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+
+CVE: CVE-2026-46300
+Origin: https://github.com/gregkh/linux linux-5.10.y 3599e6b3cc1ada96883d496a50a210d3afbb6987
+---
+ net/core/skbuff.c | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/net/core/skbuff.c b/net/core/skbuff.c
+index 434ee3ef1..14246f7fe 100644
+--- a/net/core/skbuff.c
++++ b/net/core/skbuff.c
+@@ -4967,6 +4967,8 @@ bool skb_try_coalesce(struct sk_buff *to, struct sk_buff *from,
+ 	       skb_shinfo(from)->frags,
+ 	       skb_shinfo(from)->nr_frags * sizeof(skb_frag_t));
+ 	skb_shinfo(to)->nr_frags += skb_shinfo(from)->nr_frags;
++	if (skb_shinfo(from)->nr_frags)
++		skb_shinfo(to)->tx_flags |= skb_shinfo(from)->tx_flags & SKBTX_SHARED_FRAG;
+ 
+ 	if (!skb_cloned(from))
+ 		skb_shinfo(from)->nr_frags = 0;

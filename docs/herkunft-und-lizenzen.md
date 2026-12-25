@@ -12,7 +12,8 @@ Die einzige Binärdatei ist die selbst gezeichnete Startanimation.
 | Seedvault | GrapheneOS-Fork | Apache 2.0 | Nicht erneut geprüft |
 | Gerätebaum, Qualcomm-HALs | github.com/LineageOS | Apache 2.0, BSD | |
 | Kernel 4.14 | LineageOS, Xiaomi, Qualcomm, OpenELA | GPL 2.0 | Wer Images weitergibt, muss den Kernel-Quelltext mitliefern |
-| Kernel-Patches | GrapheneOS (sm8150), AOSP (`dm-user`), eigene | GPL 2.0 | Autor und Herkunft stehen in jedem Patch |
+| Kernel-Patches 0001 bis 0049 | GrapheneOS (sm8150), AOSP (`dm-user`), eigene | GPL 2.0 | Autor und Herkunft stehen in jedem Patch |
+| Kernel-Patches 0050 bis 0326 | kernel.org 4.19 und 5.10, OpenELA 5.4, Qualcomm über den LineageOS-Kernel für den SM8250 | GPL 2.0 | Zeile `Origin:` mit Commit in jedem Patch, [Liste](kernel-sicherheitskorrekturen.md) |
 | Vendor-Dateien | github.com/TheMuppets | **proprietär**, Xiaomi und Qualcomm | siehe unten |
 | Compiler für den Kernel | AOSP clang-r416183b (Spiegel bei LineageOS) | Apache 2.0 mit LLVM-Ausnahme | Fertige Binärdatei von Google |
 | Skripte, Tests, Produktdefinition | Basalt | Apache 2.0 | |

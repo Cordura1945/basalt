@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Nisarg Sheth <nsheth@qti.qualcomm.com>
+Date: Tue, 23 Dec 2025 16:36:33 +0530
+Subject: [PATCH 296/326] kgsl: Add buffer overflow check for perfcounter
+ dynamic list
+
+Add buffer overflow check to ensure dynamic list updates do not
+exceed allocated buffer size, returning an error if overflow
+would occur.
+
+Change-Id: I1d106bda6b3a6c7b32fb268748c11276ace3aa68
+Signed-off-by: Gaurav Singh <gauravsi@qti.qualcomm.com>
+Signed-off-by: Nisarg Sheth <nsheth@qti.qualcomm.com>
+Signed-off-by: Sai Krishna Kota <saikota@qti.qualcomm.com>
+
+[Basalt: written for the 4.14 list handling: refuses the append when the new pair does not fit]
+
+Origin: https://github.com/LineageOS/android_kernel_xiaomi_sm8250 lineage-24.0 5ec500f71729ac5ad7c5c399fc22a19751f92337
+---
+ drivers/gpu/msm/adreno_a6xx.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/drivers/gpu/msm/adreno_a6xx.c b/drivers/gpu/msm/adreno_a6xx.c
+index 602ea26a9..a4900ab18 100644
+--- a/drivers/gpu/msm/adreno_a6xx.c
++++ b/drivers/gpu/msm/adreno_a6xx.c
+@@ -3145,6 +3145,14 @@ static int a6xx_perfcounter_update(struct adreno_device *adreno_dev,
+ 	for (i = 0; i < lock->list_length >> 1; i++)
+ 		if (reg_pair[i].offset == reg->select)
+ 			break;
++
++	/* Ensure there is enough space in the reglist buffer for the new pair */
++	if ((void *)&reg_pair[i + 1] >
++			(void *)lock + adreno_dev->pwrup_reglist.size) {
++		ret = -ENOSPC;
++		goto unlock;
++	}
++
+ 	/*
+ 	 * If the perfcounter selct register is not present overwrite last entry
+ 	 * with new entry and add RBBM perf counter enable at the end.
