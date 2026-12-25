@@ -18,7 +18,7 @@ ganze ROM.
 ## Kernel
 
 - Gebaut mit clang r416183b, LTO, CFI und Shadow Call Stack. Quelle ist LineageOS `2f6fa004a57d` mit 49 Patches.
-- 314 geforderte Optionen geprüft, keine Abweichung (Android-Vorgaben für 4.14 und eigene Härtung).
+- 318 geforderte Optionen geprüft, keine Abweichung (Android-Vorgaben für 4.14 und eigene Härtung).
 - Das nabu-Overlay lässt sich auf alle vier Gerätebeschreibungen des SM8150 anwenden.
 - `Image`, SHA-256 `753cd558294debf375bb042943a0a5f5e4cfc92f26291cfe5650d4b26a3585b7` (mit dem Modulschlüssel dieses Test-Builds).
 - `dtbo.img`, SHA-256 `1ce42b442eb9d5e53262c7bf2fdbeb69a73bbdaf5880c70ef334ac13e2615e08`. Sie und die vier `dtb`-Dateien waren in zwei Builds aus
