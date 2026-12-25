@@ -29,6 +29,7 @@ trap 'rm -rf "$tmp"' EXIT
 export PATH=$ROOT/prebuilts/build-tools/linux-x86/bin:$PATH
 (
     cd "$tmp"
+    # shellcheck disable=SC2154
     for key in "${signing_keys[@]}"; do
         # make_key returns 1 on success
         "$ROOT/development/tools/make_key" "$key" "/CN=Basalt/" < /dev/null || true
@@ -37,7 +38,9 @@ export PATH=$ROOT/prebuilts/build-tools/linux-x86/bin:$PATH
     openssl genrsa 4096 | openssl pkcs8 -topk8 -nocrypt -out avb.pem
     "$ROOT/external/avb/avbtool.py" extract_public_key --key avb.pem --output avb_pkmd.bin
 )
-password="" new_password=$password "$ROOT/script/encrypt-keys" "$tmp"
+# The assignments take effect from left to right, new_password has to come first.
+# shellcheck disable=SC2097,SC2098
+new_password=$password password="" "$ROOT/script/encrypt-keys" "$tmp"
 
 mkdir -p "$KEYS"
 chmod 700 "$KEYS"

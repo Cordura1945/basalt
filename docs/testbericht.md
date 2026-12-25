@@ -50,6 +50,8 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 | Einrichtungsassistent forderte zum Sperren des Bootloaders auf | Tablet möglicherweise unbrauchbar | Seite ersetzt |
 | `PRODUCT_SOONG_NAMESPACES` im Qualcomm-Baum schreibgeschützt | Build bricht ab | Patch in `build/make` |
 | Zufälliger Modulschlüssel und absolute Pfade im Kernel | Image nicht wiederholbar | Fester Schlüssel, Pfade entfernt |
+| `generate-keys.sh` verschlüsselte die Signaturschlüssel mit leerer statt mit der eingegebenen Passphrase | **Wer die Dateien hat, hätte Updates signieren können** | Reihenfolge der Zuweisungen korrigiert, Test hinzugefügt |
+| `build.sh`, `generate-keys.sh`, `google-start.sh` und `release.sh` nicht als ausführbar gespeichert | Befehle aus der Anleitung und der Build auf dem Mietserver brechen ab | Dateirechte gesetzt, wird geprüft |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
 
 ## Weitere Prüfungen
@@ -63,7 +65,9 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
   fehlenden Rollback-Index ab. Verwendet wurden selbst erzeugte kleine Images.
 - **Sicherungsskript:** Gegen ein nachgebildetes Gerät getestet, die Kopien waren identisch.
 - **Einrichtungsassistent:** Nur Verweise und XML geprüft, nicht kompiliert.
-- `sync.sh`, `generate-keys.sh`, `build.sh` und `release.sh` wurden noch nicht vollständig ausgeführt, weil sie den ganzen Quellbaum brauchen.
+- **Schlüsselerzeugung:** Alle zehn Schlüssel lassen sich nur mit der eingegebenen Passphrase öffnen. Getestet mit den Skripten von
+  GrapheneOS, aber mit nachgebildetem `make_key` und dem OpenSSL des Computers.
+- `sync.sh`, `build.sh` und `release.sh` wurden noch nicht vollständig ausgeführt, weil sie den ganzen Quellbaum brauchen.
 
 ## Noch offen: Tests auf dem Tablet
 

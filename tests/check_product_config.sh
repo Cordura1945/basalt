@@ -22,7 +22,7 @@ if [[ -n ${RELEASE_CONFIG:-} ]]; then
 fi
 
 export TARGET_PRODUCT=nabu TARGET_RELEASE=cur TARGET_BUILD_VARIANT=$variant
-export TARGET_BUILD_APPS= TARGET_BUILD_UNBUNDLED= CALLED_FROM_SETUP=true BUILD_SYSTEM=build/make/core
+export TARGET_BUILD_APPS="" TARGET_BUILD_UNBUNDLED="" CALLED_FROM_SETUP=true BUILD_SYSTEM=build/make/core
 mkdir -p "$OUT_DIR/.module_paths"
 if [[ ! -s $OUT_DIR/.module_paths/AndroidProducts.mk.list ]]; then
     printf '%s\n' device/basalt/nabu/AndroidProducts.mk > "$OUT_DIR/.module_paths/AndroidProducts.mk.list"

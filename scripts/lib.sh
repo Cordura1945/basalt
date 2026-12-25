@@ -1,3 +1,4 @@
+# shellcheck shell=bash disable=SC2034
 # Shared settings, sourced by all scripts.
 
 readonly DEVICE=nabu
@@ -24,5 +25,5 @@ enter_tree() {
     ROOT=$(realpath "${1:-.}")
     [[ -d $ROOT/.repo && -f $ROOT/script/generate-release.sh ]] ||
         die "$ROOT is not a synced source tree, run scripts/sync.sh first"
-    cd "$ROOT"
+    cd "$ROOT" || exit
 }
