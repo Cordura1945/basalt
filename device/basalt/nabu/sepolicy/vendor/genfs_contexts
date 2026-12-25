@@ -1,0 +1,1 @@
+genfscon sysfs /devices/platform/soc/a600000.ssusb/port_security_mode u:object_r:sysfs_basalt_port_security:s0

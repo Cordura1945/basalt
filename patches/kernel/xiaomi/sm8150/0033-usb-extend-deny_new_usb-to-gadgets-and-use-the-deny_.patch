@@ -1,0 +1,52 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt build <build@invalid>
+Date: Fri, 25 Dec 2026 14:51:52 +0000
+Subject: [PATCH 33/48] usb: extend deny_new_usb to gadgets and use the
+ deny_new_usb2 name
+
+This is the interface expected by GrapheneOS 17 userspace.
+Ported from GrapheneOS/kernel_common-6.1 commit 29499aa0.
+---
+ drivers/usb/gadget/udc/core.c | 8 ++++++++
+ kernel/sysctl.c               | 2 +-
+ 2 files changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/usb/gadget/udc/core.c b/drivers/usb/gadget/udc/core.c
+index 2f8042843..06faabbce 100644
+--- a/drivers/usb/gadget/udc/core.c
++++ b/drivers/usb/gadget/udc/core.c
+@@ -688,6 +688,8 @@ EXPORT_SYMBOL_GPL(usb_gadget_vbus_disconnect);
+  *
+  * Returns zero on success, else negative errno.
+  */
++extern int deny_new_usb;
++
+ int usb_gadget_connect(struct usb_gadget *gadget)
+ {
+ 	int ret = 0;
+@@ -697,6 +699,12 @@ int usb_gadget_connect(struct usb_gadget *gadget)
+ 		goto out;
+ 	}
+ 
++	if (deny_new_usb) {
++		dev_err(&gadget->dev, "blocked USB gadget connection\n");
++		ret = -EPERM;
++		goto out;
++	}
++
+ 	if (gadget->deactivated) {
+ 		/*
+ 		 * If gadget is deactivated we only save new state.
+diff --git a/kernel/sysctl.c b/kernel/sysctl.c
+index be38d9193..c10a87b4e 100644
+--- a/kernel/sysctl.c
++++ b/kernel/sysctl.c
+@@ -1100,7 +1100,7 @@ static struct ctl_table kern_table[] = {
+ #endif
+ #if IS_ENABLED(CONFIG_USB)
+ 	{
+-		.procname	= "deny_new_usb",
++		.procname	= "deny_new_usb2",
+ 		.data		= &deny_new_usb,
+ 		.maxlen		= sizeof(int),
+ 		.mode		= 0644,

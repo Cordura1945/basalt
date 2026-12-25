@@ -1,0 +1,92 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dmitry Muhomor <muhomor.dmitry@gmail.com>
+Date: Fri, 25 Dec 2026 14:52:42 +0000
+Subject: [PATCH 41/48] rename selinux_flags process attribute to
+ grapheneos_flags
+
+Ported from GrapheneOS/kernel_common-6.1 commit be6155be.
+---
+ fs/proc/base.c           |  2 +-
+ security/selinux/hooks.c | 14 +++++++-------
+ 2 files changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/fs/proc/base.c b/fs/proc/base.c
+index 94331b6f0..028b2a524 100644
+--- a/fs/proc/base.c
++++ b/fs/proc/base.c
+@@ -2817,7 +2817,7 @@ LSM_DIR_OPS(smack);
+ 
+ static const struct pid_entry attr_dir_stuff[] = {
+ 	ATTR(NULL, "current",		0666),
+-	ATTR(NULL, "selinux_flags",		0666),
++	ATTR(NULL, "grapheneos_flags",		0666),
+ 	ATTR(NULL, "prev",		0444),
+ 	ATTR(NULL, "exec",		0666),
+ 	ATTR(NULL, "fscreate",		0666),
+diff --git a/security/selinux/hooks.c b/security/selinux/hooks.c
+index 54eb91aa0..5d8629eb7 100644
+--- a/security/selinux/hooks.c
++++ b/security/selinux/hooks.c
+@@ -6314,7 +6314,7 @@ static int selinux_getprocattr(struct task_struct *p,
+ 		sid = __tsec->keycreate_sid;
+ 	else if (!strcmp(name, "sockcreate"))
+ 		sid = __tsec->sockcreate_sid;
+-	else if (!strcmp(name, "selinux_flags"))
++	else if (!strcmp(name, "grapheneos_flags"))
+ 		flags = __tsec->flags;
+ 	else {
+ 		error = -EINVAL;
+@@ -6322,7 +6322,7 @@ static int selinux_getprocattr(struct task_struct *p,
+ 	}
+ 	rcu_read_unlock();
+ 
+-	if (!strcmp(name, "selinux_flags")) {
++	if (!strcmp(name, "grapheneos_flags")) {
+ 		size_t len = 16 + 1;
+ 		// freed by the caller
+ 		char *buf = kzalloc(len, GFP_KERNEL);
+@@ -6375,7 +6375,7 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
+ 		error = avc_has_perm(&selinux_state,
+ 				     mysid, mysid, SECCLASS_PROCESS,
+ 				     PROCESS__SETSOCKCREATE, NULL);
+-	else if (!strcmp(name, "current") || !strcmp(name, "selinux_flags"))
++	else if (!strcmp(name, "current") || !strcmp(name, "grapheneos_flags"))
+ 		error = avc_has_perm(&selinux_state,
+ 				     mysid, mysid, SECCLASS_PROCESS,
+ 				     PROCESS__SETCURRENT, NULL);
+@@ -6385,7 +6385,7 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
+ 		return error;
+ 
+ 	/* Obtain a SID for the context, if one was specified. */
+-	if (size && str[0] && str[0] != '\n' && strcmp(name, "selinux_flags")) {
++	if (size && str[0] && str[0] != '\n' && strcmp(name, "grapheneos_flags")) {
+ 		if (str[size-1] == '\n') {
+ 			str[size-1] = 0;
+ 			size--;
+@@ -6477,7 +6477,7 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
+ 		}
+ 
+ 		tsec->sid = sid;
+-	} else if (!strcmp(name, "selinux_flags")) {
++	} else if (!strcmp(name, "grapheneos_flags")) {
+ 		error = get_type_from_sid(mysid, &context_type);
+ 		if (error) {
+ 			goto abort_change;
+@@ -6487,7 +6487,7 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
+ 			context_type != selinux_state.types.zygote_next &&
+ 			context_type != selinux_state.types.webview_zygote
+ 		) {
+-			pr_err("selinux_flags: attempt to set from an unknown context, pid %i\n", current->pid);
++			pr_err("grapheneos_flags: attempt to set from an unknown context, pid %i\n", current->pid);
+ 			error = -EPERM;
+ 			goto abort_change;
+ 		}
+@@ -6503,7 +6503,7 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
+ 		}
+ 
+ 		if ((flags & TSEC_ALL_FLAGS) != flags) {
+-			pr_warn("selinux_flags: unknown flags %llu\n", flags & ~TSEC_ALL_FLAGS);
++			pr_warn("grapheneos_flags: unknown flags %llu\n", flags & ~TSEC_ALL_FLAGS);
+ 			error = -EINVAL;
+ 			goto abort_change;
+ 		}

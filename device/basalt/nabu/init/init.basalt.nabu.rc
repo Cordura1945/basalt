@@ -1,0 +1,10 @@
+# USB port control. The OS sets sys.port_security_mode, the kernel driver applies it.
+on early-init
+    chown root system /sys/devices/platform/soc/a600000.ssusb/port_security_mode
+
+on property:sys.port_security_mode=*
+    write /sys/devices/platform/soc/a600000.ssusb/port_security_mode ${sys.port_security_mode}
+
+# Power on the controller of the keyboard dock. USB filtering for new devices still applies.
+on boot
+    write /sys/devices/platform/soc/soc:xiaomi_keyboard/xiaomi_keyboard_conn_status enable_keyboard

@@ -1,0 +1,71 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Fri, 25 Dec 2026 15:03:25 +0000
+Subject: [PATCH 1/6] Enable verified boot for A/B devices
+
+The tree passed --flags 3 to avbtool, which turns off dm-verity and all
+verification, and it accepted system images signed with the public GSI keys.
+
+Remove both. Put all descriptors into the main vbmeta image so that one key signs
+everything, and set the rollback index from the security patch level.
+---
+ BoardConfigCommon.mk      | 21 +++++----------------
+ rootdir/etc/fstab_AB.qcom |  6 +++---
+ 2 files changed, 8 insertions(+), 19 deletions(-)
+
+diff --git a/BoardConfigCommon.mk b/BoardConfigCommon.mk
+index d5ade18..9fdfe68 100644
+--- a/BoardConfigCommon.mk
++++ b/BoardConfigCommon.mk
+@@ -18,7 +18,6 @@ AB_OTA_PARTITIONS += \
+     system \
+     system_ext \
+     vbmeta \
+-    vbmeta_system \
+     vendor \
+     vendor_boot
+ else
+@@ -201,21 +200,11 @@ BOARD_VNDK_VERSION := current
+ 
+ # Verified Boot
+ BOARD_AVB_ENABLE := true
+-BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3
+-BOARD_AVB_RECOVERY_KEY_PATH := external/avb/test/data/testkey_rsa4096.pem
+-BOARD_AVB_RECOVERY_ALGORITHM := SHA256_RSA4096
+-BOARD_AVB_RECOVERY_ROLLBACK_INDEX := 1
+-BOARD_AVB_RECOVERY_ROLLBACK_INDEX_LOCATION := 1
+-ifneq ($(TARGET_IS_LEGACY),true)
+-BOARD_AVB_VBMETA_SYSTEM := $(SSI_PARTITIONS)
+-BOARD_AVB_VBMETA_SYSTEM_KEY_PATH := external/avb/test/data/testkey_rsa4096.pem
+-BOARD_AVB_VBMETA_SYSTEM_ALGORITHM := SHA256_RSA4096
+-BOARD_AVB_VBMETA_SYSTEM_ROLLBACK_INDEX := $(PLATFORM_SECURITY_PATCH_TIMESTAMP)
+-BOARD_AVB_VBMETA_SYSTEM_ROLLBACK_INDEX_LOCATION := 1
+-endif
+-ifeq ($(TARGET_IS_VAB),true)
+-BOARD_MOVE_GSI_AVB_KEYS_TO_VENDOR_BOOT := true
+-endif
++# Development builds use the public AOSP test key. The release script replaces it and
++# refuses to publish images that still carry it.
++BOARD_AVB_ALGORITHM := SHA256_RSA4096
++BOARD_AVB_KEY_PATH := external/avb/test/data/testkey_rsa4096.pem
++BOARD_AVB_ROLLBACK_INDEX := $(PLATFORM_SECURITY_PATCH_TIMESTAMP)
+ 
+ # VINTF
+ DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += \
+diff --git a/rootdir/etc/fstab_AB.qcom b/rootdir/etc/fstab_AB.qcom
+index 2109c65..0d8c799 100644
+--- a/rootdir/etc/fstab_AB.qcom
++++ b/rootdir/etc/fstab_AB.qcom
+@@ -9,9 +9,9 @@
+ /dev/block/bootdevice/by-name/boot                      /boot                  emmc    defaults                                             defaults
+ /dev/block/bootdevice/by-name/misc                      /misc                  emmc    defaults                                             defaults
+ 
+-system                                                  /system                ext4    ro,barrier=1,discard                                 wait,slotselect,avb=vbmeta_system,logical,first_stage_mount,avb_keys=/avb/q-gsi.avbpubkey:/avb/r-gsi.avbpubkey:/avb/s-gsi.avbpubkey
+-system_ext                                              /system_ext            ext4    ro,barrier=1,discard                                 wait,slotselect,avb=vbmeta_system,logical,first_stage_mount
+-product                                                 /product               ext4    ro,barrier=1,discard                                 wait,slotselect,avb=vbmeta_system,logical,first_stage_mount
++system                                                  /system                ext4    ro,barrier=1,discard                                 wait,slotselect,avb,logical,first_stage_mount
++system_ext                                              /system_ext            ext4    ro,barrier=1,discard                                 wait,slotselect,avb,logical,first_stage_mount
++product                                                 /product               ext4    ro,barrier=1,discard                                 wait,slotselect,avb,logical,first_stage_mount
+ vendor                                                  /vendor                erofs   ro                                                   wait,slotselect,avb,logical,first_stage_mount
+ odm                                                     /odm                   erofs   ro                                                   wait,slotselect,avb,logical,first_stage_mount
+ 

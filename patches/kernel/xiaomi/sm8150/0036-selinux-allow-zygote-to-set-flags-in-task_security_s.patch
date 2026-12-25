@@ -1,0 +1,176 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dmitry Muhomor <muhomor.dmitry@gmail.com>
+Date: Fri, 25 Dec 2026 14:52:21 +0000
+Subject: [PATCH 36/48] selinux: allow zygote to set flags in
+ task_security_struct
+
+zygote sets them right before the transition to a deprivileged app SELinux context, which allows
+to adjust SELinux behavior on a per-app per-process basis.
+
+webview_zygote is treated the same way as zygote, since it runs only trusted code.
+
+These flags are intentionally readable from the app process, like the rest of SELinux process
+attributes.
+
+Ported from GrapheneOS/kernel_common-6.1 commit be2f64fe.
+---
+ fs/proc/base.c                    |  1 +
+ security/selinux/hooks.c          | 66 +++++++++++++++++++++++++++++--
+ security/selinux/include/objsec.h |  3 ++
+ 3 files changed, 67 insertions(+), 3 deletions(-)
+
+diff --git a/fs/proc/base.c b/fs/proc/base.c
+index 0b8e2a5c7..94331b6f0 100644
+--- a/fs/proc/base.c
++++ b/fs/proc/base.c
+@@ -2817,6 +2817,7 @@ LSM_DIR_OPS(smack);
+ 
+ static const struct pid_entry attr_dir_stuff[] = {
+ 	ATTR(NULL, "current",		0666),
++	ATTR(NULL, "selinux_flags",		0666),
+ 	ATTR(NULL, "prev",		0444),
+ 	ATTR(NULL, "exec",		0666),
+ 	ATTR(NULL, "fscreate",		0666),
+diff --git a/security/selinux/hooks.c b/security/selinux/hooks.c
+index 033239277..517e0ec7c 100644
+--- a/security/selinux/hooks.c
++++ b/security/selinux/hooks.c
+@@ -221,6 +221,19 @@ static inline u32 cred_sid(const struct cred *cred)
+ 	return tsec->sid;
+ }
+ 
++static inline u64 cred_tsec_flags(const struct cred *cred)
++{
++	const struct task_security_struct *tsec;
++
++	tsec = selinux_cred(cred);
++	return tsec->flags;
++}
++
++static int get_type_from_sid(u32 sid, u32 *out)
++{
++	return security_sid_to_context_type(&selinux_state, sid, out);
++}
++
+ /*
+  * get the objective security ID of a task
+  */
+@@ -6104,6 +6117,7 @@ static int selinux_getprocattr(struct task_struct *p,
+ {
+ 	const struct task_security_struct *__tsec;
+ 	u32 sid;
++	u64 flags;
+ 	int error;
+ 	unsigned len;
+ 
+@@ -6130,12 +6144,26 @@ static int selinux_getprocattr(struct task_struct *p,
+ 		sid = __tsec->keycreate_sid;
+ 	else if (!strcmp(name, "sockcreate"))
+ 		sid = __tsec->sockcreate_sid;
++	else if (!strcmp(name, "selinux_flags"))
++		flags = __tsec->flags;
+ 	else {
+ 		error = -EINVAL;
+ 		goto bad;
+ 	}
+ 	rcu_read_unlock();
+ 
++	if (!strcmp(name, "selinux_flags")) {
++		size_t len = 16 + 1;
++		// freed by the caller
++		char *buf = kzalloc(len, GFP_KERNEL);
++		if (!buf) {
++			return -ENOMEM;
++		}
++		len = snprintf(buf, len, "%llx", flags);
++		*value = buf;
++		return (int) len;
++	}
++
+ 	if (!sid)
+ 		return 0;
+ 
+@@ -6153,9 +6181,10 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
+ {
+ 	struct task_security_struct *tsec;
+ 	struct cred *new;
+-	u32 mysid = current_sid(), sid = 0, ptsid;
++	u32 mysid = current_sid(), sid = 0, ptsid, context_type = 0;
+ 	int error;
+ 	char *str = value;
++	u64 flags;
+ 
+ 	/*
+ 	 * Basic control over ability to set these attributes at all.
+@@ -6176,7 +6205,7 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
+ 		error = avc_has_perm(&selinux_state,
+ 				     mysid, mysid, SECCLASS_PROCESS,
+ 				     PROCESS__SETSOCKCREATE, NULL);
+-	else if (!strcmp(name, "current"))
++	else if (!strcmp(name, "current") || !strcmp(name, "selinux_flags"))
+ 		error = avc_has_perm(&selinux_state,
+ 				     mysid, mysid, SECCLASS_PROCESS,
+ 				     PROCESS__SETCURRENT, NULL);
+@@ -6186,7 +6215,7 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
+ 		return error;
+ 
+ 	/* Obtain a SID for the context, if one was specified. */
+-	if (size && str[0] && str[0] != '\n') {
++	if (size && str[0] && str[0] != '\n' && strcmp(name, "selinux_flags")) {
+ 		if (str[size-1] == '\n') {
+ 			str[size-1] = 0;
+ 			size--;
+@@ -6278,6 +6307,37 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
+ 		}
+ 
+ 		tsec->sid = sid;
++	} else if (!strcmp(name, "selinux_flags")) {
++		error = get_type_from_sid(mysid, &context_type);
++		if (error) {
++			goto abort_change;
++		}
++
++		if (context_type != selinux_state.types.zygote &&
++			context_type != selinux_state.types.webview_zygote
++		) {
++			pr_err("selinux_flags: attempt to set from an unknown context, pid %i\n", current->pid);
++			error = -EPERM;
++			goto abort_change;
++		}
++
++		if (size >= 2 && str[size - 1] == 0) {
++			if (kstrtou64(str, 16, &flags)) {
++				error = -EINVAL;
++				goto abort_change;
++			}
++		} else {
++			error = -EINVAL;
++			goto abort_change;
++		}
++
++		if ((flags & TSEC_ALL_FLAGS) != flags) {
++			pr_warn("selinux_flags: unknown flags %llu\n", flags & ~TSEC_ALL_FLAGS);
++			error = -EINVAL;
++			goto abort_change;
++		}
++
++		tsec->flags = flags;
+ 	} else {
+ 		error = -EINVAL;
+ 		goto abort_change;
+diff --git a/security/selinux/include/objsec.h b/security/selinux/include/objsec.h
+index cd40f2d18..b4f70bc6a 100644
+--- a/security/selinux/include/objsec.h
++++ b/security/selinux/include/objsec.h
+@@ -38,8 +38,11 @@ struct task_security_struct {
+ 	u32 create_sid;		/* fscreate SID */
+ 	u32 keycreate_sid;	/* keycreate SID */
+ 	u32 sockcreate_sid;	/* fscreate SID */
++	u64 flags;
+ } __randomize_layout;
+ 
++#define TSEC_ALL_FLAGS (0)
++
+ enum label_initialized {
+ 	LABEL_INVALID,		/* invalid or not initialized */
+ 	LABEL_INITIALIZED,	/* initialized */

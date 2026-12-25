@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Anjaneya Prasad Musunuri <aprasad@codeaurora.org>
+Date: Fri, 30 Nov 2018 10:33:45 +0530
+Subject: [PATCH 5/5] minui: Set client cap properties for planes before
+ accessing them
+
+Set the client cap properties for planes before
+getting plane_resources.
+
+Change-Id: I08371b44bc34c95d7a97a4808cc8abcb6e063f0e
+CRs-Fixed: 2354871
+---
+ minui/graphics_drm_qti.cpp | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/minui/graphics_drm_qti.cpp b/minui/graphics_drm_qti.cpp
+index 186d73b..671b829 100644
+--- a/minui/graphics_drm_qti.cpp
++++ b/minui/graphics_drm_qti.cpp
+@@ -691,14 +691,14 @@ GRSurface* MinuiBackendDrmQti::Init() {
+ 
+   drmModeFreeResources(res);
+ 
++  drmSetClientCap(drm_fd, DRM_CLIENT_CAP_UNIVERSAL_PLANES, 1);
++  drmSetClientCap(drm_fd, DRM_CLIENT_CAP_ATOMIC, 1);
++
+   /* Get possible plane_ids */
+   drmModePlaneRes* plane_options = drmModeGetPlaneResources(drm_fd);
+   if (!plane_options || !plane_options->planes || (plane_options->count_planes < number_of_lms))
+     return NULL;
+ 
+-  drmSetClientCap(drm_fd, DRM_CLIENT_CAP_UNIVERSAL_PLANES, 1);
+-  drmSetClientCap(drm_fd, DRM_CLIENT_CAP_ATOMIC, 1);
+-
+   /* Set crtc resources */
+   crtc_res.props =
+       drmModeObjectGetProperties(drm_fd, drm[DRM_MAIN].monitor_crtc->crtc_id, DRM_MODE_OBJECT_CRTC);

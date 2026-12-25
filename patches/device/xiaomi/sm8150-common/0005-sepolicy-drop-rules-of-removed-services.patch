@@ -1,0 +1,454 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Fri, 25 Dec 2026 15:08:02 +0000
+Subject: [PATCH 5/6] sepolicy: drop rules of removed services
+
+Remove the domains of the fingerprint, NFC, modem, motor and payment services
+that are not part of the build and use the vendor_ names of the Qualcomm policy
+instead of the aliases from device/lineage/sepolicy.
+---
+ BoardConfigCommon.mk                       |  2 +-
+ sepolicy/public/attributes                 |  3 -
+ sepolicy/vendor/app.te                     |  4 --
+ sepolicy/vendor/device.te                  |  4 --
+ sepolicy/vendor/file.te                    |  4 --
+ sepolicy/vendor/file_contexts              | 17 ------
+ sepolicy/vendor/genfs_contexts             | 66 +++++++++++-----------
+ sepolicy/vendor/hal_fingerprint_default.te | 54 ------------------
+ sepolicy/vendor/hal_mlipay.te              |  4 --
+ sepolicy/vendor/hal_mlipay_default.te      | 17 ------
+ sepolicy/vendor/hal_motor_default.te       | 25 --------
+ sepolicy/vendor/hal_nfc_default.te         |  3 -
+ sepolicy/vendor/hwservice.te               |  3 -
+ sepolicy/vendor/hwservice_contexts         | 11 ----
+ sepolicy/vendor/property.te                |  2 -
+ sepolicy/vendor/property_contexts          |  1 -
+ sepolicy/vendor/rild.te                    |  2 -
+ sepolicy/vendor/tee.te                     |  9 ---
+ sepolicy/vendor/vendor_mi_thermald.te      |  6 +-
+ 19 files changed, 37 insertions(+), 200 deletions(-)
+ delete mode 100644 sepolicy/public/attributes
+ delete mode 100644 sepolicy/vendor/hal_fingerprint_default.te
+ delete mode 100644 sepolicy/vendor/hal_mlipay.te
+ delete mode 100644 sepolicy/vendor/hal_mlipay_default.te
+ delete mode 100644 sepolicy/vendor/hal_motor_default.te
+ delete mode 100644 sepolicy/vendor/hal_nfc_default.te
+ delete mode 100644 sepolicy/vendor/hwservice.te
+ delete mode 100644 sepolicy/vendor/hwservice_contexts
+ delete mode 100644 sepolicy/vendor/rild.te
+ delete mode 100644 sepolicy/vendor/tee.te
+
+diff --git a/BoardConfigCommon.mk b/BoardConfigCommon.mk
+index 99ff144..b5aecb7 100644
+--- a/BoardConfigCommon.mk
++++ b/BoardConfigCommon.mk
+@@ -184,7 +184,7 @@ endif
+ VENDOR_SECURITY_PATCH := 2024-10-01
+ 
+ # Sepolicy
+-include device/qcom/sepolicy_vndr/SEPolicy.mk
++include device/qcom/sepolicy_vndr/legacy-um/SEPolicy.mk
+ include device/lineage/sepolicy/libion/sepolicy.mk
+ include device/lineage/sepolicy/libperfmgr/sepolicy.mk
+ SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/private
+diff --git a/sepolicy/public/attributes b/sepolicy/public/attributes
+deleted file mode 100644
+index 2e6e922..0000000
+--- a/sepolicy/public/attributes
++++ /dev/null
+@@ -1,3 +0,0 @@
+-hal_attribute_lineage(mlipay)
+-
+-hal_attribute_lineage(motor)
+diff --git a/sepolicy/vendor/app.te b/sepolicy/vendor/app.te
+index 474792a..4c97f41 100644
+--- a/sepolicy/vendor/app.te
++++ b/sepolicy/vendor/app.te
+@@ -1,7 +1,3 @@
+ allow { appdomain -isolated_app_all } adsprpcd_file:dir r_dir_perms;
+ allow { appdomain -isolated_app_all } vendor_public_adsprpcd_file:file r_file_perms;
+ allow { appdomain -isolated_app_all } vendor_xdsp_device:chr_file r_file_perms;
+-
+-# Allow apps to read mlipay and IFAA props
+-get_prop({ appdomain -isolated_app_all }, vendor_fingerprint_prop)
+-get_prop({ appdomain -isolated_app_all }, vendor_tee_listener_prop)
+diff --git a/sepolicy/vendor/device.te b/sepolicy/vendor/device.te
+index 913fbca..b2fdd45 100644
+--- a/sepolicy/vendor/device.te
++++ b/sepolicy/vendor/device.te
+@@ -1,9 +1,5 @@
+-type fingerprint_device, dev_type;
+-
+ type hall_device, dev_type;
+ 
+-type motor_device, dev_type;
+-
+ type sound_device, dev_type;
+ 
+ type ultrasound_device, dev_type;
+diff --git a/sepolicy/vendor/file.te b/sepolicy/vendor/file.te
+index fdd8958..76d33a2 100644
+--- a/sepolicy/vendor/file.te
++++ b/sepolicy/vendor/file.te
+@@ -1,7 +1,5 @@
+ type avb_file, file_type;
+ 
+-type fingerprint_data_file, data_file_type, core_data_file_type, file_type;
+-
+ type sysfs_iio, fs_type, sysfs_type;
+ 
+ type sysfs_keyboard, fs_type, sysfs_type;
+@@ -16,8 +14,6 @@ type vendor_audio_socket, file_type;
+ 
+ type vendor_persist_camera_file, file_type, vendor_persist_type;
+ 
+-type vendor_persist_fingerprint_file, file_type, vendor_persist_type;
+-
+ type vendor_persist_subsys_file, file_type, vendor_persist_type;
+ 
+ type vendor_public_adsprpcd_file, file_type;
+diff --git a/sepolicy/vendor/file_contexts b/sepolicy/vendor/file_contexts
+index b64ebae..ede26bc 100644
+--- a/sepolicy/vendor/file_contexts
++++ b/sepolicy/vendor/file_contexts
+@@ -1,5 +1,3 @@
+-# Accessories
+-/vendor/bin/hw/vendor\.lineage\.accessories-service\.xiaomi-sm8150                                         u:object_r:hal_lineage_accessories_default_exec:s0
+ 
+ # Audio
+ /dev/socket/audio_hw_socket                                                                         u:object_r:vendor_audio_socket:s0
+@@ -18,27 +16,14 @@
+ /mnt/vendor/persist/camera(/.*)?                                                                    u:object_r:vendor_persist_camera_file:s0
+ /vendor/bin/remosaic_daemon                                                                         u:object_r:vendor_remosaic_daemon_exec:s0
+ 
+-# Camera motor
+-/dev/drv8846_dev                                                                                    u:object_r:motor_device:s0
+-/dev/ti-drv8846                                                                                     u:object_r:motor_device:s0
+-/vendor/bin/hw/vendor\.xiaomi\.hardware\.motor@1.0-service                                          u:object_r:hal_motor_default_exec:s0
+ 
+ # Charger
+ /vendor/bin/batterysecret                                                                           u:object_r:vendor_batterysecret_exec:s0
+ 
+-# Fingerprint
+-/vendor/bin/hw/android\.hardware\.biometrics\.fingerprint-service\.xiaomi                           u:object_r:hal_fingerprint_default_exec:s0
+ 
+ # Fingerprint - devices
+-/dev/goodix_fp                                                                                      u:object_r:fingerprint_device:s0
+ 
+ # Fingerprint - data
+-/data/gf_data(/.*)?                                                                                 u:object_r:fingerprint_data_file:s0
+-/data/vendor/goodix(/.*)?                                                                           u:object_r:fingerprint_vendor_data_file:s0
+-/data/vendor/fpc(/.*)?                                                                              u:object_r:fingerprint_vendor_data_file:s0
+-/data/vendor/fpdump(/.*)?                                                                           u:object_r:fingerprint_vendor_data_file:s0
+-/mnt/vendor/persist/fpc(/.*)?                                                                       u:object_r:vendor_persist_fingerprint_file:s0
+-/mnt/vendor/persist/goodix(/.*)?                                                                    u:object_r:vendor_persist_fingerprint_file:s0
+ 
+ # Hexagon DSP-side executable needed for Halide operation
+ # This is labeled as vendor_public_adsprpcd_file as it needs to be read by apps
+@@ -53,8 +38,6 @@
+ /sys/devices/platform/soc/[a-z0-9]+.qcom,spmi/spmi-[0-9]+/spmi[0-9]+-[0-9]+/[a-z0-9]+.qcom,spmi:qcom,[a-z0-9]+@[0-9]+:qcom,leds@[a-z0-9]+/leds(/.*)?    u:object_r:sysfs_leds:s0
+ /sys/devices/platform/soc/[a-z0-9]+.i2c/i2c-[0-9]+/[0-9]+-[0-9]+/leds(/.*)?                         u:object_r:sysfs_leds:s0
+ 
+-# Mlipay
+-/vendor/bin/mlipayd@1\.1                                                                            u:object_r:hal_mlipay_default_exec:s0
+ 
+ # Persist subsystem
+ /mnt/vendor/persist/subsys(/.*)?                                                                    u:object_r:vendor_persist_subsys_file:s0
+diff --git a/sepolicy/vendor/genfs_contexts b/sepolicy/vendor/genfs_contexts
+index d8d82e8..4e809f9 100644
+--- a/sepolicy/vendor/genfs_contexts
++++ b/sepolicy/vendor/genfs_contexts
+@@ -16,39 +16,39 @@ genfscon sysfs /devices/platform/soc/soc:fingerprint_goodix
+ genfscon sysfs /devices/virtual/touch/tp_dev/fod_status                                             u:object_r:vendor_sysfs_graphics:s0
+ 
+ # Health
+-genfscon sysfs /class/power_supply/battery/capacity                                                 u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/884000.i2c/i2c-3/3-0051/power_supply/bq2597x-master            u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/884000.i2c/i2c-3/3-0066/power_supply/bq2597x-master            u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/884000.i2c/i2c-3/3-0066/power_supply/bq2597x-standalone        u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/884000.i2c/i2c-4/4-0034/884000.i2c:qcom,smb1396@34:qcom,div2_cp/power_supply/charge_pump_master            u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/884000.i2c/i2c-4/4-0035/884000.i2c:qcom,smb1396@35:qcom,div2_cp_slave/power_supply/cp_slave                u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/884000.i2c/i2c-4/4-0055/power_supply/bms                       u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/884000.i2c/i2c-4/4-0055/verify_digest                          u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/884000.i2c/i2c-4/4-0065/power_supply/bq2597x-master            u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/884000.i2c/i2c-4/4-0066/power_supply/bq2597x-slave             u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/884000.i2c/i2c-4/4-0066/power_supply/bq2597x-standalone        u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/884000.i2c/i2c-4/4-006b/power_supply/bbc                       u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/884000.i2c/i2c-5/5-0066/power_supply/bq2597x-standalone        u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/888000.i2c/i2c-6/6-0066/power_supply/bq2597x-standalone        u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/884000.i2c/i2c-6/6-0065/power_supply/bq2597x-master            u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/884000.i2c/i2c-6/6-0066/power_supply/bq2597x-slave             u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/888000.i2c/i2c-4/4-0055/power_supply/bms                       u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/888000.i2c/i2c-4/4-0055/verify_digest                          u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/888000.i2c/i2c-5/5-003b/power_supply/idt                       u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/888000.i2c/i2c-5/5-0055/power_supply/lionsemi                  u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/888000.i2c/i2c-5/5-0061/power_supply/rx1619                    u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/88c000.i2c/i2c-6/6-002a/power_supply/cp_wdog                   u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/890000.i2c/i2c-0/0-0051/power_supply/bq2597x-standalone        u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/890000.i2c/i2c-0/0-0066/power_supply/bq2597x-standalone        u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/980000.i2c/i2c-0/0-0055/power_supply/bms_slave                 u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/a80000.i2c/i2c-3/3-0041/power_supply/fuda                      u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/a8c000.i2c/i2c-2/2-0051/power_supply/bq2597x-slave             u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/a8c000.i2c/i2c-2/2-0066/power_supply/bq2597x-slave             u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/a94000.i2c/i2c-5/5-0055/power_supply/bms_master                u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/c440000.qcom,spmi/spmi-0/spmi0-02/c440000.qcom,spmi:qcom,pm8150b@2:qcom,qpnp-smb5/power_supply/wireless    u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/c80000.i2c/i2c-4/4-003b/power_supply/idt                       u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/soc:maxim_ds28e16/power_supply/batt_verify                     u:object_r:sysfs_battery_supply:s0
+-genfscon sysfs /devices/platform/soc/soc:maxim_ds28e16_slave/power_supply/batt_verify_slave         u:object_r:sysfs_battery_supply:s0
++genfscon sysfs /class/power_supply/battery/capacity                                                 u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/884000.i2c/i2c-3/3-0051/power_supply/bq2597x-master            u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/884000.i2c/i2c-3/3-0066/power_supply/bq2597x-master            u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/884000.i2c/i2c-3/3-0066/power_supply/bq2597x-standalone        u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/884000.i2c/i2c-4/4-0034/884000.i2c:qcom,smb1396@34:qcom,div2_cp/power_supply/charge_pump_master            u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/884000.i2c/i2c-4/4-0035/884000.i2c:qcom,smb1396@35:qcom,div2_cp_slave/power_supply/cp_slave                u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/884000.i2c/i2c-4/4-0055/power_supply/bms                       u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/884000.i2c/i2c-4/4-0055/verify_digest                          u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/884000.i2c/i2c-4/4-0065/power_supply/bq2597x-master            u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/884000.i2c/i2c-4/4-0066/power_supply/bq2597x-slave             u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/884000.i2c/i2c-4/4-0066/power_supply/bq2597x-standalone        u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/884000.i2c/i2c-4/4-006b/power_supply/bbc                       u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/884000.i2c/i2c-5/5-0066/power_supply/bq2597x-standalone        u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/888000.i2c/i2c-6/6-0066/power_supply/bq2597x-standalone        u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/884000.i2c/i2c-6/6-0065/power_supply/bq2597x-master            u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/884000.i2c/i2c-6/6-0066/power_supply/bq2597x-slave             u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/888000.i2c/i2c-4/4-0055/power_supply/bms                       u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/888000.i2c/i2c-4/4-0055/verify_digest                          u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/888000.i2c/i2c-5/5-003b/power_supply/idt                       u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/888000.i2c/i2c-5/5-0055/power_supply/lionsemi                  u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/888000.i2c/i2c-5/5-0061/power_supply/rx1619                    u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/88c000.i2c/i2c-6/6-002a/power_supply/cp_wdog                   u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/890000.i2c/i2c-0/0-0051/power_supply/bq2597x-standalone        u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/890000.i2c/i2c-0/0-0066/power_supply/bq2597x-standalone        u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/980000.i2c/i2c-0/0-0055/power_supply/bms_slave                 u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/a80000.i2c/i2c-3/3-0041/power_supply/fuda                      u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/a8c000.i2c/i2c-2/2-0051/power_supply/bq2597x-slave             u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/a8c000.i2c/i2c-2/2-0066/power_supply/bq2597x-slave             u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/a94000.i2c/i2c-5/5-0055/power_supply/bms_master                u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/c440000.qcom,spmi/spmi-0/spmi0-02/c440000.qcom,spmi:qcom,pm8150b@2:qcom,qpnp-smb5/power_supply/wireless    u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/c80000.i2c/i2c-4/4-003b/power_supply/idt                       u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/soc:maxim_ds28e16/power_supply/batt_verify                     u:object_r:vendor_sysfs_battery_supply:s0
++genfscon sysfs /devices/platform/soc/soc:maxim_ds28e16_slave/power_supply/batt_verify_slave         u:object_r:vendor_sysfs_battery_supply:s0
+ 
+ # IIO
+ genfscon sysfs /bus/iio/devices                                                                     u:object_r:sysfs_iio:s0
+diff --git a/sepolicy/vendor/hal_fingerprint_default.te b/sepolicy/vendor/hal_fingerprint_default.te
+deleted file mode 100644
+index d843919..0000000
+--- a/sepolicy/vendor/hal_fingerprint_default.te
++++ /dev/null
+@@ -1,54 +0,0 @@
+-typeattribute hal_fingerprint_default data_between_core_and_vendor_violators;
+-
+-# Allow the fingerprint HAL to access the fingerprint data files
+-allow hal_fingerprint_default fingerprint_data_file:dir rw_dir_perms;
+-allow hal_fingerprint_default fingerprint_data_file:file create_file_perms;
+-
+-# Allow the fingerprint HAL to access the fingerprint persist files
+-allow hal_fingerprint_default vendor_persist_fingerprint_file:dir rw_dir_perms;
+-allow hal_fingerprint_default vendor_persist_fingerprint_file:file create_file_perms;
+-
+-# Allow the fingerprint HAL to use fingerprint devices
+-allow hal_fingerprint_default fingerprint_device:chr_file rw_file_perms;
+-
+-# Allow the fingerprint HAL to use the input devices
+-allow hal_fingerprint_default input_device:dir r_dir_perms;
+-allow hal_fingerprint_default input_device:chr_file rw_file_perms;
+-
+-# Allow the fingerprint HAL to use the TEE devices
+-allow hal_fingerprint_default tee_device:chr_file rw_file_perms;
+-
+-# Allow the fingerprint HAL to use the UHID devices
+-allow hal_fingerprint_default uhid_device:chr_file rw_file_perms;
+-
+-# Allow the fingerprint HAL to access the fingerprint sysfs files
+-allow hal_fingerprint_default vendor_sysfs_fingerprint:dir r_dir_perms;
+-allow hal_fingerprint_default vendor_sysfs_fingerprint:file rw_file_perms;
+-
+-# Allow the fingerprint HAL to create sockets
+-allow hal_fingerprint_default self:netlink_socket create_socket_perms_no_ioctl;
+-
+-# Allow the fingerprint HAL to access the graphics sysfs files
+-allow hal_fingerprint_default vendor_sysfs_graphics:dir r_dir_perms;
+-allow hal_fingerprint_default vendor_sysfs_graphics:file rw_file_perms;
+-
+-# Allow the fingerprint HAL to access the firmware files
+-r_dir_file(hal_fingerprint_default, firmware_file)
+-
+-# Allow the fingerprint HAL to set fingerprint properties
+-set_prop(hal_fingerprint_default, vendor_fingerprint_prop)
+-
+-# Allow the fingerprint HAL to access the SPSS sysfs files
+-allow hal_fingerprint_default vendor_sysfs_spss:dir r_dir_perms;
+-allow hal_fingerprint_default vendor_sysfs_spss:file r_file_perms;
+-
+-# Allow the fingerprint HAL to access the touchpanel sysfs files
+-allow hal_fingerprint_default sysfs_touchpanel:dir r_dir_perms;
+-allow hal_fingerprint_default sysfs_touchpanel:file rw_file_perms;
+-
+-# ADSP access
+-allow hal_fingerprint_default vendor_xdsp_device:chr_file rw_file_perms;
+-get_prop(hal_fingerprint_default, vendor_adsprpc_prop)
+-
+-# Allow access to RTC
+-r_dir_file(hal_fingerprint_default, sysfs_rtc)
+diff --git a/sepolicy/vendor/hal_mlipay.te b/sepolicy/vendor/hal_mlipay.te
+deleted file mode 100644
+index 439e706..0000000
+--- a/sepolicy/vendor/hal_mlipay.te
++++ /dev/null
+@@ -1,4 +0,0 @@
+-# HwBinder IPC from client to server
+-binder_call(hal_mlipay_client, hal_mlipay_server)
+-
+-hal_attribute_hwservice(hal_mlipay, hal_mlipay_hwservice)
+diff --git a/sepolicy/vendor/hal_mlipay_default.te b/sepolicy/vendor/hal_mlipay_default.te
+deleted file mode 100644
+index ea949c4..0000000
+--- a/sepolicy/vendor/hal_mlipay_default.te
++++ /dev/null
+@@ -1,17 +0,0 @@
+-type hal_mlipay_default, domain;
+-hal_server_domain(hal_mlipay_default, hal_mlipay)
+-
+-type hal_mlipay_default_exec, exec_type, vendor_file_type, file_type;
+-
+-init_daemon_domain(hal_mlipay_default)
+-
+-# Allow the mlipay HAL to access ION and TEE nodes
+-allow hal_mlipay_default ion_device:chr_file rw_file_perms;
+-allow hal_mlipay_default tee_device:chr_file rw_file_perms;
+-
+-# Allow the mlipay HAL to read the firmware files
+-r_dir_file(hal_mlipay_default, firmware_file)
+-
+-# Let the mlipay HAL read and write IFAA props
+-get_prop(hal_mlipay_default, vendor_fingerprint_prop)
+-set_prop(hal_mlipay_default, vendor_tee_listener_prop)
+diff --git a/sepolicy/vendor/hal_motor_default.te b/sepolicy/vendor/hal_motor_default.te
+deleted file mode 100644
+index 1f3433d..0000000
+--- a/sepolicy/vendor/hal_motor_default.te
++++ /dev/null
+@@ -1,25 +0,0 @@
+-type hal_motor_default, domain;
+-
+-type hal_motor_default_exec, exec_type, vendor_file_type, file_type;
+-init_daemon_domain(hal_motor_default)
+-
+-binder_call(hal_motor_client, hal_motor_server)
+-
+-hal_client_domain(cameraserver, hal_motor)
+-hal_server_domain(hal_motor_default, hal_motor)
+-
+-hal_attribute_hwservice(hal_motor, hal_motor_hwservice)
+-
+-# Allow hal_motor_default to read and write to the motor and hall devices
+-allow hal_motor_default hall_device:chr_file rw_file_perms;
+-allow hal_motor_default motor_device:chr_file rw_file_perms;
+-
+-# Allow hal_motor_default to read and write to persist sensors files
+-allow hal_motor_default vendor_persist_sensors_file:dir rw_dir_perms;
+-allow hal_motor_default vendor_persist_sensors_file:file rw_file_perms;
+-
+-# Allow hal_motor_default to set motor properties
+-set_prop(hal_motor_default, vendor_motor_prop)
+-
+-# Motor HAL wants to search on /mnt/vendor
+-allow hal_motor_default mnt_vendor_file:dir search;
+diff --git a/sepolicy/vendor/hal_nfc_default.te b/sepolicy/vendor/hal_nfc_default.te
+deleted file mode 100644
+index 59872eb..0000000
+--- a/sepolicy/vendor/hal_nfc_default.te
++++ /dev/null
+@@ -1,3 +0,0 @@
+-# Data file accesses.
+-allow hal_nfc_default vendor_nfc_vendor_data_file:dir create_dir_perms;
+-allow hal_nfc_default vendor_nfc_vendor_data_file:file create_file_perms;
+diff --git a/sepolicy/vendor/hwservice.te b/sepolicy/vendor/hwservice.te
+deleted file mode 100644
+index cda7549..0000000
+--- a/sepolicy/vendor/hwservice.te
++++ /dev/null
+@@ -1,3 +0,0 @@
+-type hal_mlipay_hwservice, hwservice_manager_type;
+-
+-type hal_motor_hwservice, hwservice_manager_type;
+diff --git a/sepolicy/vendor/hwservice_contexts b/sepolicy/vendor/hwservice_contexts
+deleted file mode 100644
+index 6912001..0000000
+--- a/sepolicy/vendor/hwservice_contexts
++++ /dev/null
+@@ -1,11 +0,0 @@
+-# Fingerprint
+-com.fingerprints.extension::IFingerprintNavigation                                                  u:object_r:hal_fingerprint_hwservice:s0
+-com.fingerprints.extension::IFingerprintSensorTest                                                  u:object_r:hal_fingerprint_hwservice:s0
+-vendor.goodix.hardware.biometrics.fingerprint::IGoodixFingerprintDaemon                             u:object_r:hal_fingerprint_hwservice:s0
+-vendor.xiaomi.hardware.fx.tunnel::IMiFxTunnel                                                       u:object_r:hal_fingerprint_hwservice:s0
+-
+-# Mlipay
+-vendor.xiaomi.hardware.mlipay::IMlipayService                                                       u:object_r:hal_mlipay_hwservice:s0
+-
+-# Motor
+-vendor.xiaomi.hardware.motor::IMotor                                                                u:object_r:hal_motor_hwservice:s0
+diff --git a/sepolicy/vendor/property.te b/sepolicy/vendor/property.te
+index 28c37ee..bfcb3f6 100644
+--- a/sepolicy/vendor/property.te
++++ b/sepolicy/vendor/property.te
+@@ -5,5 +5,3 @@ vendor_internal_prop(vendor_device_prop);
+ vendor_internal_prop(vendor_deviceid_prop);
+ 
+ vendor_restricted_prop(vendor_fingerprint_prop);
+-
+-vendor_internal_prop(vendor_motor_prop);
+diff --git a/sepolicy/vendor/property_contexts b/sepolicy/vendor/property_contexts
+index 632d956..0d8439e 100644
+--- a/sepolicy/vendor/property_contexts
++++ b/sepolicy/vendor/property_contexts
+@@ -49,7 +49,6 @@ ro.vendor.oem.sno
+ persist.vendor.sys.pay                                                                              u:object_r:vendor_tee_listener_prop:s0
+ 
+ # Motor
+-persist.vendor.motor.                                                                               u:object_r:vendor_motor_prop:s0
+ 
+ # RIL
+ ro.vendor.ril                                                                                       u:object_r:vendor_public_vendor_default_prop:s0
+diff --git a/sepolicy/vendor/rild.te b/sepolicy/vendor/rild.te
+deleted file mode 100644
+index 3aba3ee..0000000
+--- a/sepolicy/vendor/rild.te
++++ /dev/null
+@@ -1,2 +0,0 @@
+-# Allow rild to set IMEI props
+-set_prop(rild, vendor_deviceid_prop)
+diff --git a/sepolicy/vendor/tee.te b/sepolicy/vendor/tee.te
+deleted file mode 100644
+index 4122cc1..0000000
+--- a/sepolicy/vendor/tee.te
++++ /dev/null
+@@ -1,9 +0,0 @@
+-typeattribute tee data_between_core_and_vendor_violators;
+-
+-# Allow tee to read and write the fingerprint data file
+-allow tee fingerprint_data_file:dir create_dir_perms;
+-allow tee fingerprint_data_file:file create_file_perms;
+-
+-# Allow tee to read and write the persist fingerprint data file
+-allow tee vendor_persist_fingerprint_file:dir create_dir_perms;
+-allow tee vendor_persist_fingerprint_file:file create_file_perms;
+diff --git a/sepolicy/vendor/vendor_mi_thermald.te b/sepolicy/vendor/vendor_mi_thermald.te
+index 7bbdd62..7f157cc 100644
+--- a/sepolicy/vendor/vendor_mi_thermald.te
++++ b/sepolicy/vendor/vendor_mi_thermald.te
+@@ -9,9 +9,9 @@ allow vendor_mi_thermald self:capability { chown fowner fsetid };
+ allow vendor_mi_thermald vendor_thermal_data_file:dir rw_dir_perms;
+ allow vendor_mi_thermald vendor_thermal_data_file:file create_file_perms;
+ 
+-# Allow read/write to sysfs_battery_supply
+-allow vendor_mi_thermald sysfs_battery_supply:dir r_dir_perms;
+-allow vendor_mi_thermald sysfs_battery_supply:file rw_file_perms;
++# Allow read/write to vendor_sysfs_battery_supply
++allow vendor_mi_thermald vendor_sysfs_battery_supply:dir r_dir_perms;
++allow vendor_mi_thermald vendor_sysfs_battery_supply:file rw_file_perms;
+ 
+ # Allow read/write to sysfs_devices_system_cpu
+ allow vendor_mi_thermald sysfs_devices_system_cpu:dir r_dir_perms;

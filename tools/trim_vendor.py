@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Stop installing proprietary files that a Wi-Fi tablet does not need.
+
+Edits vendor/xiaomi/sm8150-common/sm8150-common-vendor.mk in place. The files stay
+in the repository, they are just no longer part of the images. After the edit, the
+dynamic dependencies of all remaining ELF files are checked: a removed library that
+something still needs is an error, not a warning.
+
+Usage: trim_vendor.py [--check] <device common tree> <vendor common tree> [other vendor trees...]
+"""
+import argparse
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+
+def read_sections(path):
+    sections, current = {}, None
+    for raw in path.read_text().splitlines():
+        line = raw.strip()
+        if line.startswith("# "):
+            current = line[2:]
+            sections.setdefault(current, [])
+        elif line and not line.startswith("#"):
+            source = re.split(r"[;|]", line)[0].lstrip("-")
+            sections[current].append(source.split(":")[-1])
+    return sections
+
+
+def read_denylist(path):
+    out = []
+    for line in path.read_text().splitlines():
+        if line.strip() and not line.startswith("#"):
+            out.append(line.rsplit(" | ", 1)[0].strip())
+    return out
+
+
+def read_modules(blueprint):
+    """Maps a module name to the proprietary paths it is built from."""
+    modules = {}
+    for block in re.split(r"\n(?=[a-z_]+ \{\n)", blueprint.read_text()):
+        name = re.search(r'\n    name: "([^"]+)"', block)
+        if not name:
+            continue
+        sources = re.findall(r'"proprietary/([^"]+)"', block)
+        if sources:
+            modules[name[1]] = set(sources)
+    return modules
+
+
+def needed(path):
+    result = subprocess.run(["readelf", "-dW", str(path)], capture_output=True, text=True)
+    return set(re.findall(r"\(NEEDED\).*\[([^\]]+)\]", result.stdout))
+
+
+def is_elf(path):
+    with path.open("rb") as f:
+        return f.read(4) == b"\x7fELF"
+
+
+def bits(path):
+    with path.open("rb") as f:
+        return 64 if f.read(5)[4] == 2 else 32
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--check", action="store_true", help="only check, do not write")
+    parser.add_argument("device_tree", type=Path)
+    parser.add_argument("vendor_tree", type=Path)
+    parser.add_argument("other_vendor_trees", type=Path, nargs="*")
+    args = parser.parse_args()
+
+    sections = read_sections(args.device_tree / "proprietary-files.txt")
+    removed = set()
+    for name in read_denylist(HERE / "trim-vendor-sections.txt"):
+        if name not in sections:
+            sys.exit(f"section '{name}' does not exist, upstream has changed")
+        removed.update(sections[name])
+
+    keep_file = HERE / "trim-vendor-keep.txt"
+    keep = {l.split("#")[0].strip() for l in keep_file.read_text().splitlines()} - {""}
+    unknown = keep - removed
+    if unknown:
+        sys.exit(f"entries in {keep_file.name} are not needed: {sorted(unknown)}")
+    removed -= keep
+
+    modules = read_modules(args.vendor_tree / "Android.bp")
+    dropped, partial = set(), set()
+    for name, sources in modules.items():
+        if sources <= removed:
+            dropped.add(name)
+        elif sources & removed:
+            partial.add(name)
+    if partial:
+        sys.exit(f"modules are only partly covered by the list: {sorted(partial)}")
+
+    makefile = next(args.vendor_tree.glob("*-vendor.mk"))
+    kept_lines, count = [], 0
+    for line in makefile.read_text().splitlines():
+        entry = line.strip().rstrip("\\").strip()
+        copy = re.match(r"vendor/xiaomi/[^/]+/proprietary/([^:]+):", entry)
+        if (copy and copy[1] in removed) or entry in dropped or entry.split(":")[-1] in dropped:
+            count += 1
+            continue
+        kept_lines.append(line)
+
+    installed_paths = {p for n, s in modules.items() if n not in dropped for p in s}
+    installed_paths |= {m[1] for l in kept_lines
+                        if (m := re.match(r"\s*vendor/xiaomi/[^/]+/proprietary/([^:]+):", l))}
+    root = args.vendor_tree / "proprietary"
+    removed_libs = {(bits(root / p), Path(p).name) for p in removed
+                    if (root / p).is_file() and is_elf(root / p)}
+    files = [root / p for p in installed_paths if (root / p).is_file()]
+    for tree in args.other_vendor_trees:
+        files += [p for p in (tree / "proprietary").rglob("*") if p.is_file()]
+    installed_libs = {(bits(f), f.name) for f in files if is_elf(f)}
+    errors = []
+    for f in sorted(files):
+        if not is_elf(f):
+            continue
+        for lib in needed(f):
+            key = (bits(f), lib)
+            if key in removed_libs and key not in installed_libs:
+                errors.append(f"{f} needs {lib}")
+    if errors:
+        print("\n".join(errors))
+        sys.exit(f"{len(errors)} dependencies on removed files")
+
+    if not args.check:
+        makefile.write_text("\n".join(kept_lines) + "\n")
+    print(f"removed {count} entries, {len(removed)} files; "
+          f"{len(installed_libs)} ELF files left, no broken dependency")
+
+
+if __name__ == "__main__":
+    main()

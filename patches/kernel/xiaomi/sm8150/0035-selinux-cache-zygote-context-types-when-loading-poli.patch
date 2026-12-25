@@ -1,0 +1,134 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dmitry Muhomor <muhomor.dmitry@gmail.com>
+Date: Fri, 25 Dec 2026 14:52:20 +0000
+Subject: [PATCH 35/48] selinux: cache zygote context types when loading policy
+
+They are used by the next commit.
+
+4.14 has no selinux_load_state, so types are resolved while the new policy
+is read and published together with it under policy_rwlock.
+
+Ported from GrapheneOS/kernel_common-6.1 commit 69a2d532.
+---
+ security/selinux/include/security.h |  7 +++++
+ security/selinux/ss/services.c      | 47 +++++++++++++++++++++++++++++
+ 2 files changed, 54 insertions(+)
+
+diff --git a/security/selinux/include/security.h b/security/selinux/include/security.h
+index b112186b4..ac4fa51e7 100644
+--- a/security/selinux/include/security.h
++++ b/security/selinux/include/security.h
+@@ -96,6 +96,11 @@ extern const char *selinux_policycap_names[__POLICYDB_CAPABILITY_MAX];
+ struct selinux_avc;
+ struct selinux_ss;
+ 
++struct context_types {
++	u32 webview_zygote;
++	u32 zygote;
++};
++
+ struct selinux_state {
+ #ifdef CONFIG_SECURITY_SELINUX_DISABLE
+ 	bool disabled;
+@@ -109,6 +114,8 @@ struct selinux_state {
+ 	bool android_netlink_route;
+ 	bool android_netlink_getneigh;
+ 
++	struct context_types types;
++
+ 	struct selinux_avc *avc;
+ 	struct selinux_ss *ss;
+ } __randomize_layout;
+diff --git a/security/selinux/ss/services.c b/security/selinux/ss/services.c
+index 0d7897bd5..e21f2ed33 100644
+--- a/security/selinux/ss/services.c
++++ b/security/selinux/ss/services.c
+@@ -2145,6 +2145,36 @@ static void security_load_policycaps(struct selinux_state *state)
+ static int security_preserve_bools(struct selinux_state *state,
+ 				   struct policydb *newpolicydb);
+ 
++static int resolve_context_type(struct policydb *p, const char *name, u32 *out_type)
++{
++	struct type_datum *typdatum = hashtab_search(p->p_types.table, name);
++
++	if (!typdatum || typdatum->attribute) {
++		pr_err("SELinux: missing type_datum for %s\n", name);
++		return -EINVAL;
++	}
++	*out_type = typdatum->value;
++	return 0;
++}
++
++static int resolve_context_types(struct policydb *p, struct context_types *types)
++{
++	int rc;
++
++#define RESOLVE_TYPE(t) do { \
++		rc = resolve_context_type(p, #t, &types->t); \
++		if (rc) \
++			return rc; \
++	} while (0)
++
++	RESOLVE_TYPE(webview_zygote);
++	RESOLVE_TYPE(zygote);
++
++#undef RESOLVE_TYPE
++
++	return 0;
++}
++
+ /**
+  * security_load_policy - Load a security policy configuration.
+  * @data: binary policy data
+@@ -2164,6 +2194,7 @@ int security_load_policy(struct selinux_state *state, void *data, size_t len)
+ 	struct selinux_map newmap;
+ 	struct sidtab_convert_params convert_params;
+ 	struct convert_context_args args;
++	struct context_types types;
+ 	u32 seqno;
+ 	int rc = 0;
+ 	struct policy_file file = { data, len }, *fp = &file;
+@@ -2190,6 +2221,13 @@ int security_load_policy(struct selinux_state *state, void *data, size_t len)
+ 			goto out;
+ 		}
+ 
++		rc = resolve_context_types(policydb, &types);
++		if (rc) {
++			kfree(newsidtab);
++			policydb_destroy(policydb);
++			goto out;
++		}
++
+ 		policydb->len = len;
+ 		rc = selinux_set_mapping(policydb, secclass_map,
+ 					 &state->ss->map);
+@@ -2206,6 +2244,7 @@ int security_load_policy(struct selinux_state *state, void *data, size_t len)
+ 			goto out;
+ 		}
+ 
++		state->types = types;
+ 		state->ss->sidtab = newsidtab;
+ 		security_load_policycaps(state);
+ 		selinux_mark_initialized(state);
+@@ -2225,6 +2264,13 @@ int security_load_policy(struct selinux_state *state, void *data, size_t len)
+ 		goto out;
+ 	}
+ 
++	rc = resolve_context_types(newpolicydb, &types);
++	if (rc) {
++		policydb_destroy(newpolicydb);
++		kfree(newsidtab);
++		goto out;
++	}
++
+ 	newpolicydb->len = len;
+ 	/* If switching between different policy types, log MLS status */
+ 	if (policydb->mls_enabled && !newpolicydb->mls_enabled)
+@@ -2277,6 +2323,7 @@ int security_load_policy(struct selinux_state *state, void *data, size_t len)
+ 
+ 	/* Install the new policydb and SID table. */
+ 	write_lock_irq(&state->ss->policy_rwlock);
++	state->types = types;
+ 	memcpy(policydb, newpolicydb, sizeof(*policydb));
+ 	state->ss->sidtab = newsidtab;
+ 	security_load_policycaps(state);

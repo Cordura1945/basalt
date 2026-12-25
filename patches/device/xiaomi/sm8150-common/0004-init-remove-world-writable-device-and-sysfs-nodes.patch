@@ -1,0 +1,184 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Fri, 25 Dec 2026 15:03:25 +0000
+Subject: [PATCH 4/6] init: remove world-writable device and sysfs nodes
+
+Drop the 0777 and 0666 modes for debugging and MIUI tuning nodes, the Wi-Fi
+diagnostics daemon, and the setup for fingerprint and NFC hardware that nabu does
+not have.
+---
+ rootdir/etc/init.target.rc | 40 +---------------------
+ rootdir/etc/init.xiaomi.rc | 69 --------------------------------------
+ 2 files changed, 1 insertion(+), 108 deletions(-)
+
+diff --git a/rootdir/etc/init.target.rc b/rootdir/etc/init.target.rc
+index e5a2ea3..d04bbaa 100644
+--- a/rootdir/etc/init.target.rc
++++ b/rootdir/etc/init.target.rc
+@@ -48,11 +48,7 @@ on init
+     #change owner of green led
+     chown system system /sys/class/leds/green/brightness
+     chown system system /sys/class/leds/green/breath
+-    # add for cit-test of led
+-    chmod 0666 /sys/class/leds/led:torch_0/brightness
+-    chmod 0666 /sys/class/leds/led:switch_0/brightness
+ 
+-    chmod 0666 /dev/uhid
+ 
+ on early-fs
+     start vold
+@@ -67,7 +63,7 @@ on fs
+     mkdir /mnt/vendor/persist/audio 0755 system system
+     chmod 644 /mnt/vendor/persist/audio/us_manual_cal
+     #+ add for watermark
+-    mkdir /mnt/vendor/persist/camera 0777 root root
++    mkdir /mnt/vendor/persist/camera 0770 camera camera
+     mkdir /dev/logfs 0771 system system
+     mount vfat /dev/block/bootdevice/by-name/logfs /dev/logfs noatime umask=006,uid=1000,gid=1000
+     chown system system /dev/tiload_node
+@@ -101,7 +97,6 @@ on post-fs-data
+     chmod 0644 /dev/elliptic1
+     mkdir /data/vendor/misc/display 0771 system system
+     mkdir /data/vendor/nfc 0770 nfc nfc
+-    chmod 666 /sys/class/drm/card0-DSI-1/disp_count
+     chown system system /sys/class/drm/card0-DSI-1/dim_alpha
+     chown system system /sys/class/drm/card0-DSI-1/fod_ui_ready
+     chown system system /sys/class/drm/card0-DSI-1/dim_layer_enable
+@@ -118,9 +113,6 @@ on post-fs-data
+     chmod 0660 /dev/tfa_rpc
+     chmod 0660 /dev/tfa_control
+ 
+-    chmod 0666 /sys/module/migt/parameters/mi_viptask
+-    restorecon /sys/module/migt/parameters/mi_viptask
+-
+ on property:ro.boot.dp=0x0
+     write /sys/bus/platform/devices/c440000.qcom,spmi:qcom,pm8150@0:qcom,power-on@800/pshold_reboot 7
+ 
+@@ -207,7 +199,6 @@ on charger
+     chown root system /mnt/vendor/persist
+     chmod 0771 /mnt/vendor/persist
+     mkdir /mnt/vendor/persist/subsys 0770 root system
+-    start vendor.power_off_alarm
+     setprop sys.usb.controller a600000.dwc3
+     setprop sys.usb.configfs 1
+     write /sys/class/leds/green/max_brightness 32
+@@ -233,15 +224,6 @@ service vendor.mdm_launcher /vendor/bin/sh /vendor/bin/init.mdm.sh
+     oneshot
+ 
+ 
+-on property:vold.decrypt=trigger_restart_framework
+-    start cnss_diag
+-
+-service cnss_diag /system/vendor/bin/cnss_diag -q -f -t HELIUM
+-    class main
+-    user system
+-    group system wifi inet sdcard_rw media_rw diag
+-    oneshot
+-
+ service vendor.energy-awareness /vendor/bin/energy-awareness
+     class main
+     user system
+@@ -328,26 +310,6 @@ service remosaic_daemon /system/vendor/bin/remosaic_daemon
+ 
+ 
+ on post-fs-data
+-    chmod 0666 /dev/migt
+-    restorecon /dev/migt
+-    chmod 0777 /sys/module/migt/parameters/migt_freq
+-    restorecon /sys/module/migt/parameters/migt_freq
+-    chmod 0777 /sys/module/migt/parameters/migt_ms
+-    restorecon /sys/module/migt/parameters/migt_ms
+-    chmod 0777 /sys/module/migt/parameters/migt_thresh
+-    restorecon /sys/module/migt/parameters/migt_thresh
+-    chmod 0777 /sys/module/migt/parameters/boost_policy
+-    restorecon /sys/module/migt/parameters/boost_policy
+-    chmod 0777 /sys/module/migt/parameters/fps_variance_ratio
+-    restorecon /sys/module/migt/parameters/fps_variance_ratio
+-    chmod 0777 /sys/module/migt/parameters/super_task_max_num
+-    restorecon /sys/module/migt/parameters/super_task_max_num
+-    chmod 0777 /sys/module/migt/parameters/migt_ceiling_freq
+-    restorecon /sys/module/migt/parameters/migt_ceiling_freq
+-    chmod 0777 /sys/module/migt/parameters/stask_candidate_num
+-    restorecon /sys/module/migt/parameters/stask_candidate_num
+-    chmod 0777 /sys/module/migt/parameters/fas_power_mod
+-    restorecon /sys/module/migt/parameters/fas_power_mod
+ 
+ # for gts test
+ on property:persist.sys.miui_optimization=false
+diff --git a/rootdir/etc/init.xiaomi.rc b/rootdir/etc/init.xiaomi.rc
+index ed999ff..fe3e750 100644
+--- a/rootdir/etc/init.xiaomi.rc
++++ b/rootdir/etc/init.xiaomi.rc
+@@ -3,72 +3,3 @@
+ # SPDX-License-Identifier: Apache-2.0
+ #
+ 
+-# Fingerprint
+-on init
+-    # Goodix fingerprint
+-    chmod 0666 /dev/goodix_fp
+-    chown system system /dev/goodix_fp
+-    chmod 0664 /dev/fortsense_fp
+-    chown system system /dev/fortsense_fp
+-
+-on boot
+-    chown system system /sys/bus/platform/devices/soc:fingerprint_fpc/irq
+-    chown system system /sys/bus/platform/devices/soc:fingerprint_fpc/irq_enable
+-    chown system system /sys/bus/platform/devices/soc:fingerprint_fpc/wakeup_enable
+-    chown system system /sys/bus/platform/devices/soc:fingerprint_fpc/hw_reset
+-    chown system system /sys/bus/platform/devices/soc:fingerprint_fpc/device_prepare
+-    chown system system /sys/bus/platform/devices/soc:fingerprint_fpc/fingerdown_wait
+-    chown system system /sys/bus/platform/devices/soc:fingerprint_fpc/vendor
+-    chown system system /sys/bus/platform/devices/soc:fingerprint_fpc/request_vreg
+-    chown system system /sys/bus/platform/devices/soc:fingerprint_fpc/simulate_irq
+-    chown system system /sys/bus/platform/devices/soc:fingerprint_fpc/finger_irq
+-    chown system system /sys/bus/platform/devices/soc:fingerprint_fpc/request_vreg
+-    chown system system /sys/bus/platform/devices/soc:fingerprint_fpc/power_cfg
+-    chmod 0700 /sys/bus/platform/devices/soc:fingerprint_fpc/irq
+-    chmod 0700 /sys/bus/platform/devices/soc:fingerprint_fpc/wakeup_enable
+-    chmod 0700 /sys/bus/platform/devices/soc:fingerprint_fpc/hw_reset
+-    chmod 0700 /sys/bus/platform/devices/soc:fingerprint_fpc/device_prepare
+-    chmod 0700 /sys/bus/platform/devices/soc:fingerprint_fpc/vendor
+-    chmod 0700 /sys/bus/platform/devices/soc:fingerprint_fpc/request_vreg
+-    chmod 0700 /sys/bus/platform/devices/soc:fingerprint_fpc/simulate_irq
+-    chmod 0700 /sys/bus/platform/devices/soc:fingerprint_fpc/finger_irq
+-    chmod 0700 /sys/bus/platform/devices/soc:fingerprint_fpc/request_vreg
+-    chmod 0700 /sys/bus/platform/devices/soc:fingerprint_fpc/power_cfg
+-    chown system system /sys/class/drm/card0-DSI-1/disp_param
+-    chmod 0700 /sys/class/drm/card0-DSI-1/disp_param
+-    chown system system /sys/class/drm/card0-DSI-1/panel_info
+-    chmod 0744 /sys/class/drm/card0-DSI-1/panel_info
+-    chmod 0666 /dev/input/event2
+-
+-    chown system system /sys/devices/platform/soc/soc:qcom,dsi-display-primary/fod_ui
+-    chmod 0444 /sys/devices/platform/soc/soc:qcom,dsi-display-primary/fod_ui
+-    chown system system /sys/devices/platform/soc/soc:qcom,dsi-display/fod_ui
+-    chmod 0444 /sys/devices/platform/soc/soc:qcom,dsi-display/fod_ui
+-
+-    chown system system /sys/touchpanel/fod_status
+-    chmod 0644 /sys/touchpanel/fod_status
+-    chown system system /sys/devices/virtual/touch/tp_dev/fod_status
+-    chmod 0644 /sys/devices/virtual/touch/tp_dev/fod_status
+-
+-on post-fs-data
+-    mkdir /data/vendor/fpc 0770 system system
+-    mkdir /data/vendor/goodix 0770 system system
+-    mkdir /data/vendor/fpdump 0770 system system
+-    mkdir /data/vendor/fortsense 0770 system system
+-    mkdir /mnt/vendor/persist/goodix 0770 system system
+-    mkdir /mnt/vendor/persist/fpc 0770 system system
+-
+-# NFC
+-service vendor.nfc_hal_service /vendor/bin/hw/android.hardware.nfc2-service.nxp
+-    override
+-    interface aidl android.hardware.nfc.INfc/default
+-    interface aidl vendor.nxp.nxpnfc_aidl.INxpNfc/default
+-    class early_hal
+-    user nfc
+-    group nfc drmrpc system
+-    oneshot
+-    disabled
+-
+-on late-fs && property:ro.boot.product.hardware.sku=nfc
+-    enable vendor.nfc_hal_service
+-    start vendor.nfc_hal_service

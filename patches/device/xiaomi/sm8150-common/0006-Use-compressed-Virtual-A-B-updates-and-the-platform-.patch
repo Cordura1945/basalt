@@ -1,0 +1,126 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 15:14:52 +0000
+Subject: [PATCH 6/6] Use compressed Virtual A/B updates and the platform heap
+ profile
+
+The kernel has dm-user now, so updates can use snapuserd. dm-snapshot support was
+removed from the platform. The Dalvik properties overrode the 6 GB profile that
+msmnile.mk selects. init.xiaomi.rc had no content left.
+---
+ lineage.dependencies       | 10 ----------
+ msmnile.mk                 |  3 +--
+ rootdir/Android.bp         |  7 -------
+ rootdir/etc/init.qcom.rc   |  1 -
+ rootdir/etc/init.xiaomi.rc |  5 -----
+ vendor.prop                | 10 +---------
+ 6 files changed, 2 insertions(+), 34 deletions(-)
+ delete mode 100644 lineage.dependencies
+ delete mode 100644 rootdir/etc/init.xiaomi.rc
+
+diff --git a/lineage.dependencies b/lineage.dependencies
+deleted file mode 100644
+index a608139..0000000
+--- a/lineage.dependencies
++++ /dev/null
+@@ -1,10 +0,0 @@
+-[
+-  {
+-    "repository": "android_hardware_xiaomi",
+-    "target_path": "hardware/xiaomi"
+-  },
+-  {
+-    "repository": "android_kernel_xiaomi_sm8150",
+-    "target_path": "kernel/xiaomi/sm8150"
+-  }
+-]
+diff --git a/msmnile.mk b/msmnile.mk
+index 08b7304..6cff056 100644
+--- a/msmnile.mk
++++ b/msmnile.mk
+@@ -49,7 +49,7 @@ PRODUCT_COPY_FILES += \
+ # A/B
+ ifeq ($(TARGET_IS_VAB),true)
+ # Inherit virtual_ab_ota product
+-$(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota.mk)
++$(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/compression.mk)
+ 
+ PRODUCT_PACKAGES += \
+     android.hardware.boot-service.qti \
+@@ -240,7 +240,6 @@ PRODUCT_PACKAGES += \
+     init.qcom.usb.rc \
+     init.recovery.qcom.rc \
+     init.target.rc \
+-    init.xiaomi.rc \
+     ueventd.qcom.rc
+ 
+ # Sensors
+diff --git a/rootdir/Android.bp b/rootdir/Android.bp
+index 5958160..e6faf45 100644
+--- a/rootdir/Android.bp
++++ b/rootdir/Android.bp
+@@ -96,13 +96,6 @@ prebuilt_etc {
+     vendor: true,
+ }
+ 
+-prebuilt_etc {
+-    name: "init.xiaomi.rc",
+-    src: "etc/init.xiaomi.rc",
+-    sub_dir: "init/hw",
+-    vendor: true,
+-}
+-
+ prebuilt_etc {
+     name: "ueventd.qcom.rc",
+     filename: "ueventd.rc",
+diff --git a/rootdir/etc/init.qcom.rc b/rootdir/etc/init.qcom.rc
+index 3557853..e83cc71 100644
+--- a/rootdir/etc/init.qcom.rc
++++ b/rootdir/etc/init.qcom.rc
+@@ -28,7 +28,6 @@
+ import /vendor/etc/init/hw/init.qcom.power.rc
+ import /vendor/etc/init/hw/init.qcom.usb.rc
+ import /vendor/etc/init/hw/init.target.rc
+-import /vendor/etc/init/hw/init.xiaomi.rc
+ 
+ on early-init
+   # create symlink for vendor mount points
+diff --git a/rootdir/etc/init.xiaomi.rc b/rootdir/etc/init.xiaomi.rc
+deleted file mode 100644
+index fe3e750..0000000
+--- a/rootdir/etc/init.xiaomi.rc
++++ /dev/null
+@@ -1,5 +0,0 @@
+-#
+-# SPDX-FileCopyrightText: The LineageOS Project
+-# SPDX-License-Identifier: Apache-2.0
+-#
+-
+diff --git a/vendor.prop b/vendor.prop
+index ce8da05..9f0aa01 100644
+--- a/vendor.prop
++++ b/vendor.prop
+@@ -141,14 +141,6 @@ ro.crypto.dm_default_key.options_format.version=2
+ ro.crypto.volume.metadata.method=dm-default-key
+ ro.crypto.volume.options=::v2
+ 
+-# Dalvik
+-dalvik.vm.heapgrowthlimit=256m
+-dalvik.vm.heapmaxfree=8m
+-dalvik.vm.heapminfree=512k
+-dalvik.vm.heapsize=512m
+-dalvik.vm.heapstartsize=8m
+-dalvik.vm.heaptargetutilization=0.75
+-
+ # Display
+ persist.sys.sf.color_mode=9
+ persist.sys.sf.color_saturation=1.0
+@@ -252,7 +244,7 @@ vendor.usb.rndis.func.name=gsi
+ vendor.usb.use_ffs_mtp=1
+ vendor.usb.use_gadget_hal=1
+ 
+-# WFD
++# Virtual displays
+ ro.surface_flinger.force_hwc_copy_for_virtual_displays=true
+ ro.surface_flinger.max_virtual_display_dimension=4096
+ ro.surface_flinger.max_frame_buffer_acquired_buffers=3

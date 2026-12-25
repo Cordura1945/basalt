@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 15:12:36 +0000
+Subject: [PATCH] Allow BoardConfig to add Soong namespaces
+
+hardware/qcom-caf/common/BoardConfigQcom.mk selects the HAL variant from
+TARGET_BOARD_PLATFORM and adds its namespaces.
+---
+ core/product.mk | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/core/product.mk b/core/product.mk
+index 1684f3c..8687110 100644
+--- a/core/product.mk
++++ b/core/product.mk
+@@ -630,6 +630,7 @@ _readonly_late_variables := \
+   DEVICE_PACKAGE_OVERLAYS \
+   WITH_DEXPREOPT_ART_BOOT_IMG_ONLY \
+   PRODUCT_PRIVATE_SEPOLICY_DIRS \
++  PRODUCT_SOONG_NAMESPACES \
+ 
+ # Modified internally in the build system
+ _readonly_late_variables += \
