@@ -34,5 +34,5 @@ Das Produkt heißt im Build `nabu`, weil die Release-Skripte von GrapheneOS glei
 ## Wiederholbarkeit
 
 Alle Quellen sind Commits, die Patches werden mit festen Metadaten angewendet, damit überall dieselben Commit-IDs entstehen.
-Zeitstempel, Benutzer- und Rechnername sind fest. Das Kernel-Image hängt zusätzlich nur vom Modulschlüssel ab. Dass zwei vollständige
-ROM-Builds bitgleich werden, ist nicht geprüft.
+Zeitstempel, Benutzer- und Rechnername sind fest. Das Kernel-Image hängt zusätzlich nur vom Modulschlüssel ab. Ob zwei Builds
+bitgleich werden, ist weder für den Kernel noch für die ROM durch einen zweiten Durchlauf bestätigt.
