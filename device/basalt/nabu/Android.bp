@@ -4,3 +4,12 @@ prebuilt_etc {
     sub_dir: "init",
     vendor: true,
 }
+
+// Replaces bootanimation_zip of GrapheneOS, drawn by tools/make_bootanimation.py
+prebuilt_media {
+    name: "basalt_bootanimation_zip",
+    product_specific: true,
+    filename: "bootanimation.zip",
+    symlinks: ["bootanimation-dark.zip"],
+    src: "media/bootanimation.zip",
+}

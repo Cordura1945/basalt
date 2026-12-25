@@ -11,7 +11,8 @@ set -o errexit -o nounset -o pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 enter_tree "${1:-.}"
 
-readonly SRC=$ROOT/kernel/xiaomi/sm8150
+SRC=$(realpath "$ROOT/kernel/xiaomi/sm8150")
+readonly SRC
 readonly OUT=$ROOT/out/basalt-kernel
 readonly DEST=$ROOT/device/basalt/nabu-kernel
 readonly KEY=$ROOT/keys/$DEVICE-kernel-modules.pem
@@ -22,7 +23,8 @@ KBUILD_BUILD_TIMESTAMP=$(TZ=UTC git -C "$SRC" log -1 --date=format-local:'%a %b 
 export KBUILD_BUILD_TIMESTAMP LC_ALL=C TZ=UTC
 
 kmake() {
-    make -C "$SRC" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 LD=ld.lld \
+    # KCPPFLAGS keeps the directory of the source tree out of the Image.
+    make -C "$SRC" O="$OUT" KCPPFLAGS="-fmacro-prefix-map=$SRC/=" ARCH=arm64 LLVM=1 LLVM_IAS=1 LD=ld.lld \
         CROSS_COMPILE=aarch64-linux-gnu- CLANG_TRIPLE=aarch64-linux-gnu- \
         CROSS_COMPILE_COMPAT=arm-linux-gnueabi- CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
         DTC_EXT="$(command -v dtc)" -j"$(nproc)" "$@"

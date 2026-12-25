@@ -19,6 +19,7 @@ PRODUCT_MODEL := 21051182G
 
 PRODUCT_PACKAGES += \
     FrameworkResOverlayBasalt \
+    basalt_bootanimation_zip \
     init.basalt.nabu.rc
 
 # Built from source by scripts/build-kernel.sh

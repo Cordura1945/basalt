@@ -1,0 +1,500 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Fri, 25 Dec 2026 15:00:00 +0000
+Subject: [PATCH] Use the Basalt name and don't suggest locking the bootloader
+
+This is not an official GrapheneOS. The page for unlocked devices asked to lock the bootloader and rebooted to it, that could make this tablet unusable. The finish page doesn't change the OEM unlocking setting anymore.
+---
+ .../setupwizard/action/FinishActions.kt       | 49 +------------------
+ .../setupwizard/action/OemUnlockActions.kt    |  4 --
+ .../setupwizard/action/WelcomeActions.kt      | 11 -----
+ .../grapheneos/setupwizard/data/FinishData.kt | 23 ---------
+ .../view/activity/FinishActivity.kt           | 26 +---------
+ .../view/activity/OemUnlockActivity.kt        | 18 +++----
+ res/drawable/basalt_icon.xml                  | 17 +++++++
+ res/drawable/grapheneos_icon.xml              | 11 -----
+ res/layout/activity_finish.xml                | 46 +----------------
+ res/layout/activity_oem_unlock.xml            |  8 ---
+ res/layout/activity_welcome.xml               | 20 ++------
+ res/values/strings.xml                        | 31 +++++-------
+ 12 files changed, 45 insertions(+), 219 deletions(-)
+ delete mode 100644 java/app/grapheneos/setupwizard/data/FinishData.kt
+ create mode 100644 res/drawable/basalt_icon.xml
+ delete mode 100644 res/drawable/grapheneos_icon.xml
+
+diff --git a/java/app/grapheneos/setupwizard/action/FinishActions.kt b/java/app/grapheneos/setupwizard/action/FinishActions.kt
+index 785083c..879f0b6 100644
+--- a/java/app/grapheneos/setupwizard/action/FinishActions.kt
++++ b/java/app/grapheneos/setupwizard/action/FinishActions.kt
+@@ -3,25 +3,15 @@ package app.grapheneos.setupwizard.action
+ import android.app.Activity
+ import android.app.ActivityManager
+ import android.content.pm.PackageManager
+-import android.os.Build
+ import android.provider.Settings
+-import android.service.oemlock.OemLockManager
+ import android.util.Log
+ import app.grapheneos.setupwizard.appContext
+-import app.grapheneos.setupwizard.data.FinishData
+-import app.grapheneos.setupwizard.utils.DebugFlags
+ 
+ object FinishActions {
+     private const val TAG = "FinishActions"
+ 
+-    init {
+-        refreshOemUnlockStatus()
+-    }
+-
+-    fun finish(context: Activity, disableOemUnlocking: Boolean = false) {
++    fun finish(context: Activity) {
+         Log.d(TAG, "finish")
+-        // disable oem unlocking
+-        if (disableOemUnlocking) disableOemUnlockByUser()
+         // mark completion
+         if (SetupWizard.isPrimaryUser) {
+             // not needed in case of secondary user
+@@ -47,41 +37,4 @@ object FinishActions {
+             PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP
+         )
+     }
+-
+-    private fun refreshOemUnlockStatus() {
+-        if (Build.isDebuggable()) {
+-            val flag = DebugFlags.getBool("isOemUnlockAllowedByUser_override")
+-            if (flag != null) {
+-                FinishData.oemUnlockingEnabled.value = flag
+-                return
+-            }
+-        }
+-
+-        FinishData.oemUnlockingEnabled.value =
+-            getOemLockManager()?.isOemUnlockAllowedByUser ?: false
+-    }
+-
+-    private fun disableOemUnlockByUser() {
+-        val olm = getOemLockManager()
+-        if (olm == null) {
+-            Log.d(TAG, "disableOemUnlockByUser: OemLockManager is null")
+-            return
+-        }
+-
+-        try {
+-            olm.setOemUnlockAllowedByUser(false)
+-        } catch (e: SecurityException) {
+-            // See https://discuss.grapheneos.org/d/17678-setup-wizard-cannot-be-finished-after-grapheneos-installation/15
+-            if (!olm.isOemUnlockAllowed()) {
+-                Log.d(TAG, "setOemUnlockAllowedByUser(false) failed, OEM unlocking is not allowed", e)
+-            } else {
+-                // TODO: surface this error to the user
+-                Log.e(TAG, "", e)
+-            }
+-        }
+-    }
+-
+-    private fun getOemLockManager(): OemLockManager? {
+-        return appContext.getSystemService(OemLockManager::class.java)
+-    }
+ }
+diff --git a/java/app/grapheneos/setupwizard/action/OemUnlockActions.kt b/java/app/grapheneos/setupwizard/action/OemUnlockActions.kt
+index 9e5e460..10d4a8f 100644
+--- a/java/app/grapheneos/setupwizard/action/OemUnlockActions.kt
++++ b/java/app/grapheneos/setupwizard/action/OemUnlockActions.kt
+@@ -9,10 +9,6 @@ import app.grapheneos.setupwizard.view.activity.WelcomeActivity
+ object OemUnlockActions {
+     private const val TAG = "OemUnlockActions"
+ 
+-    fun rebootToBootloader() {
+-        WelcomeActions.rebootToBootloader()
+-    }
+-
+     fun next(activity: OemUnlockActivity) {
+         SetupWizard.next(activity, WelcomeActivity::class.java)
+         return
+diff --git a/java/app/grapheneos/setupwizard/action/WelcomeActions.kt b/java/app/grapheneos/setupwizard/action/WelcomeActions.kt
+index bccfa44..17920d2 100644
+--- a/java/app/grapheneos/setupwizard/action/WelcomeActions.kt
++++ b/java/app/grapheneos/setupwizard/action/WelcomeActions.kt
+@@ -5,7 +5,6 @@ import android.app.AlertDialog
+ import android.content.DialogInterface
+ import android.content.Intent
+ import android.os.Build
+-import android.os.PowerManager
+ import android.service.oemlock.OemLockManager
+ import android.telecom.TelecomManager
+ import android.telephony.TelephonyManager
+@@ -25,7 +24,6 @@ import java.util.Locale
+ object WelcomeActions {
+     private const val TAG = "WelcomeActions"
+     private const val ACTION_ACCESSIBILITY = "android.settings.ACCESSIBILITY_SETTINGS_FOR_SUW"
+-    private const val REBOOT_REASON_BOOTLOADER = "bootloader"
+     private var simLocaleApplied = false
+ 
+     init {
+@@ -102,19 +100,10 @@ object WelcomeActions {
+         return adapter
+     }
+ 
+-    private fun disableOemUnlockByUser() {
+-        getOemLockManager()?.isOemUnlockAllowedByUser = false
+-        refreshOemUnlockStatus()
+-    }
+-
+     private fun getOemLockManager(): OemLockManager? {
+         return appContext.getSystemService(OemLockManager::class.java)
+     }
+ 
+-    fun rebootToBootloader() {
+-        appContext.getSystemService(PowerManager::class.java)!!.reboot(REBOOT_REASON_BOOTLOADER)
+-    }
+-
+     fun next(activity: Activity) {
+         if (Build.isDebuggable() && DebugFlags.getBool("enableUnlockedBootloaderHandling") != true) {
+             // we allow free pass for development features on debug builds of the OS
+diff --git a/java/app/grapheneos/setupwizard/data/FinishData.kt b/java/app/grapheneos/setupwizard/data/FinishData.kt
+deleted file mode 100644
+index b2b8d84..0000000
+--- a/java/app/grapheneos/setupwizard/data/FinishData.kt
++++ /dev/null
+@@ -1,23 +0,0 @@
+-package app.grapheneos.setupwizard.data
+-
+-import android.os.Build
+-import androidx.lifecycle.MutableLiveData
+-import androidx.lifecycle.ViewModel
+-import app.grapheneos.setupwizard.action.FinishActions
+-import app.grapheneos.setupwizard.action.SetupWizard
+-
+-object FinishData : ViewModel() {
+-    val oemUnlockingEnabled = MutableLiveData<Boolean>() // bootloader unlocking is allowed
+-
+-    // whether the "Disable OEM Unlocking" checkbox should be checked by default
+-    val disableOemUnlockingChecked = !Build.isDebuggable()
+-
+-    // whether "Disable OEM Unlocking" checkbox should be visible
+-    //     visible if bootloader is locked and user is primary
+-    val disableOemUnlockingVisible =
+-        WelcomeData.oemUnlocked.value?.not() ?: false && SetupWizard.isPrimaryUser
+-
+-    init {
+-        FinishActions
+-    }
+-}
+diff --git a/java/app/grapheneos/setupwizard/view/activity/FinishActivity.kt b/java/app/grapheneos/setupwizard/view/activity/FinishActivity.kt
+index 01a9b7b..971f181 100644
+--- a/java/app/grapheneos/setupwizard/view/activity/FinishActivity.kt
++++ b/java/app/grapheneos/setupwizard/view/activity/FinishActivity.kt
+@@ -1,12 +1,8 @@
+ package app.grapheneos.setupwizard.view.activity
+ 
+-import android.view.View
+-import android.widget.CheckBox
+ import app.grapheneos.setupwizard.R
+ import app.grapheneos.setupwizard.action.FinishActions
+ import app.grapheneos.setupwizard.action.SetupWizard.isPrimaryUser
+-import app.grapheneos.setupwizard.data.FinishData
+-import app.grapheneos.setupwizard.data.FinishData.disableOemUnlockingVisible
+ 
+ class FinishActivity : SetupWizardActivity(
+     R.layout.activity_finish,
+@@ -14,31 +10,11 @@ class FinishActivity : SetupWizardActivity(
+     R.string.you_re_all_set_now,
+     if (isPrimaryUser) R.string.device_setup_done_desc else R.string.profile_setup_done_desc
+ ) {
+-    private lateinit var disableOemUnlockingContainer: View
+-    private lateinit var disableOemUnlocking: CheckBox
+-
+     override fun bindViews() {
+-        disableOemUnlockingContainer = requireViewById(R.id.disable_oem_unlocking_container)
+-        disableOemUnlocking = requireViewById(R.id.disable_oem_unlocking)
+         primaryButton.setText(this, R.string.start)
+-        if (disableOemUnlockingVisible) {
+-            disableOemUnlocking.isChecked = FinishData.disableOemUnlockingChecked
+-            FinishData.oemUnlockingEnabled.observe(this) {
+-                disableOemUnlockingContainer.visibility = if (it) View.VISIBLE else View.GONE
+-            }
+-        } else {
+-            disableOemUnlockingContainer.visibility = View.GONE
+-            disableOemUnlocking.isChecked = false
+-        }
+     }
+ 
+     override fun setupActions() {
+-        disableOemUnlockingContainer.setOnClickListener {
+-            disableOemUnlocking.isChecked = !disableOemUnlocking.isChecked
+-        }
+-        primaryButton.setOnClickListener {
+-            val disableOemUnlocking = disableOemUnlockingVisible && disableOemUnlocking.isChecked
+-            FinishActions.finish(this, disableOemUnlocking)
+-        }
++        primaryButton.setOnClickListener { FinishActions.finish(this) }
+     }
+ }
+diff --git a/java/app/grapheneos/setupwizard/view/activity/OemUnlockActivity.kt b/java/app/grapheneos/setupwizard/view/activity/OemUnlockActivity.kt
+index 94c67d4..0e0df6a 100644
+--- a/java/app/grapheneos/setupwizard/view/activity/OemUnlockActivity.kt
++++ b/java/app/grapheneos/setupwizard/view/activity/OemUnlockActivity.kt
+@@ -12,7 +12,7 @@ class OemUnlockActivity :
+     SetupWizardActivity(
+         R.layout.activity_oem_unlock,
+         R.drawable.baseline_warning_amber_orange_glif,
+-        R.string.lock_your_bootloader
++        R.string.bootloader_unlocked
+     ) {
+     companion object {
+         private const val TAG = "OemUnlockActivity"
+@@ -25,9 +25,8 @@ class OemUnlockActivity :
+     override fun bindViews() {
+         acknowledgeRisksContainer = requireViewById(R.id.acknowledge_risks_container)
+         acknowledgeRisks = requireViewById(R.id.acknowledge_risks)
+-        primaryButton.setText(this, R.string.reboot_to_bootloader)
+-        secondaryButton.isEnabled = false
+-        secondaryButton.setText(this, R.string.continue_without_locking)
++        primaryButton.isEnabled = false
++        primaryButton.setText(this, R.string.continue_unlocked)
+         OemUnlockData.ackTimer.observe(this) {
+             updateContinueButton(it)
+         }
+@@ -43,17 +42,16 @@ class OemUnlockActivity :
+             if (OemUnlockData.ackTimer.value!! > 0) return@setOnCheckedChangeListener
+             updateContinueButton(0)
+         }
+-        secondaryButton.setOnClickListener { OemUnlockActions.next(this) }
+-        primaryButton.setOnClickListener { OemUnlockActions.rebootToBootloader() }
++        primaryButton.setOnClickListener { OemUnlockActions.next(this) }
+     }
+ 
+     private fun updateContinueButton(timer: Int) {
+         val text = if (timer == 0) {
+-            getString(R.string.continue_without_locking)
++            getString(R.string.continue_unlocked)
+         } else {
+-            getString(R.string.continue_without_locking_timer, timer)
++            getString(R.string.continue_unlocked_timer, timer)
+         }
+-        secondaryButton.text = text
+-        secondaryButton.isEnabled = timer == 0 && acknowledgeRisks.isChecked
++        primaryButton.text = text
++        primaryButton.isEnabled = timer == 0 && acknowledgeRisks.isChecked
+     }
+ }
+diff --git a/res/drawable/basalt_icon.xml b/res/drawable/basalt_icon.xml
+new file mode 100644
+index 0000000..cf062d8
+--- /dev/null
++++ b/res/drawable/basalt_icon.xml
+@@ -0,0 +1,17 @@
++<!-- Three basalt columns seen from above -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="240dp"
++    android:height="240dp"
++    android:tint="?android:attr/textColorPrimary"
++    android:viewportWidth="240"
++    android:viewportHeight="240">
++    <path
++        android:fillColor="#000000"
++        android:pathData="M120.0,26.0L163.3,51.0L163.3,101.0L120.0,126.0L76.7,101.0L76.7,51.0z" />
++    <path
++        android:fillColor="#000000"
++        android:pathData="M72.0,107.0L115.3,132.0L115.3,182.0L72.0,207.0L28.7,182.0L28.7,132.0z" />
++    <path
++        android:fillColor="#000000"
++        android:pathData="M168.0,107.0L211.3,132.0L211.3,182.0L168.0,207.0L124.7,182.0L124.7,132.0z" />
++</vector>
+diff --git a/res/drawable/grapheneos_icon.xml b/res/drawable/grapheneos_icon.xml
+deleted file mode 100644
+index 8856d9f..0000000
+--- a/res/drawable/grapheneos_icon.xml
++++ /dev/null
+@@ -1,11 +0,0 @@
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="253.8dp"
+-    android:height="253.8dp"
+-    android:tint="?android:attr/textColorPrimary"
+-    android:viewportWidth="2644.1"
+-    android:viewportHeight="2644">
+-    <path
+-        android:fillColor="#000000"
+-        android:fillType="nonZero"
+-        android:pathData="m771.7,798 l381,-217c-7,-21 -12,-43 -12,-67 0,-92 67,-168 155,-184v-330h64v330c88,16 155,92 155,184 0,24 -5,46 -13,67l382,217c14,-16 31,-30 50,-42 80,-46 180,-26 237,42l286,-165 32,56 -286,165c31,84 -2,180 -82,226 -18,10 -36,17 -55,21v442c19,4 37,11 55,21 80,46 113,142 82,226l286,165 -32,56 -286,-165c-57,68 -157,88 -237,42 -19,-12 -36,-26 -50,-42 -127,72 -254,145 -382,217 8,21 13,43 13,67 0,92 -67,168 -155,184v330h-64v-330c-88,-16 -155,-92 -155,-184 0,-24 5,-46 12,-67l-381,-217c-14,16 -31,30 -50,42 -80,46 -180,26 -237,-42l-286,165 -32,-56 286,-165c-31,-84 2,-180 82,-226 18,-10 36,-17 55,-21v-442c-19,-4 -37,-11 -55,-21 -80,-46 -113,-142 -82,-226l-286,-165 32,-56 286,165c57,-68 157,-88 237,-42 19,12 36,26 50,42zM1851.7,1790c-18,-50 -15,-108 14,-157 30,-52 81,-84 136,-92v-438c-55,-8 -106,-40 -136,-92 -29,-49 -32,-107 -14,-157l-382,-218c-35,40 -85,65 -142,65s-107,-25 -142,-65l-382,218c18,50 15,108 -14,157 -30,52 -81,84 -136,92v438c55,8 106,40 136,92 29,49 32,107 14,157l382,218c35,-40 85,-65 142,-65s107,25 142,65z" />
+-</vector>
+diff --git a/res/layout/activity_finish.xml b/res/layout/activity_finish.xml
+index 839a275..0f876b7 100644
+--- a/res/layout/activity_finish.xml
++++ b/res/layout/activity_finish.xml
+@@ -17,49 +17,7 @@
+             android:layout_width="match_parent"
+             android:layout_height="0dp"
+             android:layout_weight="1"
+-            android:contentDescription="@string/grapheneos_icon"
+-            android:src="@drawable/grapheneos_icon" />
+-
+-        <LinearLayout
+-            android:id="@+id/disable_oem_unlocking_container"
+-            style="@style/SudContentFrame"
+-            android:layout_width="match_parent"
+-            android:layout_height="wrap_content"
+-            android:background="?android:attr/selectableItemBackground"
+-            android:foreground="?android:attr/selectableItemBackground"
+-            android:gravity="center_vertical"
+-            android:visibility="gone"
+-            tools:visibility="visible">
+-
+-            <CheckBox
+-                android:id="@+id/disable_oem_unlocking"
+-                style="@style/SudCheckBox.Multiline"
+-                android:layout_width="wrap_content"
+-                android:layout_height="wrap_content"
+-                android:checked="true" />
+-
+-            <LinearLayout
+-                style="@style/SudCheckBox.Multiline"
+-                android:layout_width="match_parent"
+-                android:layout_height="wrap_content"
+-                android:layout_marginStart="0dp"
+-                android:orientation="vertical"
+-                android:paddingStart="0dp"
+-                android:paddingEnd="0dp">
+-
+-                <TextView
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="wrap_content"
+-                    android:text="@string/disable_oem_unlocking"
+-                    android:textAppearance="@style/TextAppearance.SudDescription" />
+-
+-                <TextView
+-                    android:layout_width="match_parent"
+-                    android:layout_height="wrap_content"
+-                    android:layout_marginTop="3dp"
+-                    android:text="@string/disable_oem_unlocking_desc"
+-                    android:textAppearance="@style/TextAppearance.SudMaterialYouItemSummary" />
+-            </LinearLayout>
+-        </LinearLayout>
++            android:contentDescription="@string/basalt_icon"
++            android:src="@drawable/basalt_icon" />
+     </LinearLayout>
+ </com.google.android.setupdesign.GlifLayout>
+diff --git a/res/layout/activity_oem_unlock.xml b/res/layout/activity_oem_unlock.xml
+index 19c557d..400be27 100644
+--- a/res/layout/activity_oem_unlock.xml
++++ b/res/layout/activity_oem_unlock.xml
+@@ -23,14 +23,6 @@
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+                 android:text="@string/oem_unlock_fullscreen_desc" />
+-
+-            <TextView
+-                style="@style/TextAppearance.SudDescription"
+-                android:layout_width="match_parent"
+-                android:layout_height="wrap_content"
+-                android:layout_marginTop="5dp"
+-                android:text="@string/oem_lock_url"
+-                android:textColor="@color/oem_unlocked_warning_color" />
+         </LinearLayout>
+ 
+         <View
+diff --git a/res/layout/activity_welcome.xml b/res/layout/activity_welcome.xml
+index 00bbfa7..9625e6c 100644
+--- a/res/layout/activity_welcome.xml
++++ b/res/layout/activity_welcome.xml
+@@ -35,18 +35,6 @@
+                 android:layout_marginTop="14dp"
+                 android:text="@string/oem_unlocked_warning"
+                 android:textAppearance="@style/TextAppearance.SudMaterialYouItemSummary" />
+-
+-            <TextView
+-                android:layout_width="match_parent"
+-                android:layout_height="wrap_content"
+-                android:layout_marginTop="10dp"
+-                android:text="@string/visit_this_link_on_another_device" />
+-
+-            <TextView
+-                android:layout_width="match_parent"
+-                android:layout_height="wrap_content"
+-                android:text="@string/oem_lock_url"
+-                android:textColor="@color/oem_unlocked_warning_color" />
+         </LinearLayout>
+ 
+         <View
+@@ -65,14 +53,14 @@
+             <ImageView
+                 android:layout_width="64dp"
+                 android:layout_height="64dp"
+-                android:contentDescription="@string/grapheneos_icon"
+-                android:src="@drawable/grapheneos_icon" />
++                android:contentDescription="@string/basalt_icon"
++                android:src="@drawable/basalt_icon" />
+ 
+             <TextView
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+                 android:lineHeight="45dp"
+-                android:text="@string/welcome_to_grapheneos"
++                android:text="@string/welcome_to_basalt"
+                 android:textAppearance="@style/TextAppearance.Material3.DisplayMedium"
+                 android:textColor="?android:attr/textColorPrimary" />
+ 
+@@ -80,7 +68,7 @@
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+                 android:layout_marginTop="10dp"
+-                android:text="@string/grapheneos_desc"
++                android:text="@string/basalt_desc"
+                 android:textAppearance="@style/TextAppearance.SudMaterialYouItemSummary" />
+ 
+             <TextView
+diff --git a/res/values/strings.xml b/res/values/strings.xml
+index 1aaad57..878a32a 100644
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -2,9 +2,9 @@
+     <string name="app_name">SetupWizard</string>
+     <string name="next">Next</string>
+     <string name="skip">Skip</string>
+-    <string name="welcome_to_grapheneos">Welcome to GrapheneOS</string>
+-    <string name="grapheneos_icon">GrapheneOS icon</string>
+-    <string name="grapheneos_desc">Privacy and security, crafted for your mobile device, usable by everyone.</string>
++    <string name="welcome_to_basalt">Welcome to Basalt</string>
++    <string name="basalt_icon">Basalt icon</string>
++    <string name="basalt_desc">Unofficial port of GrapheneOS for the Xiaomi Pad 5. It is neither made nor supported by the GrapheneOS project.</string>
+     <string name="lets_setup_your_device">Let\'s set up your device in a few steps.</string>
+     <string name="lets_setup_your_profile">Let\'s set up your user profile in a few steps.</string>
+     <string name="english_united_states">English (United States)</string>
+@@ -24,7 +24,7 @@
+     <string name="geocoder_enabled_title">Geocoder</string>
+     <string name="geocoder_enabled_desc">Enable geocoder to allow apps to use a network-based service hosted by GrapheneOS to convert between geographic coordinates and human-readable addresses. Some apps need this for critical functionality.</string>
+     <string name="restore_apps_and_data"><![CDATA[Restore apps & data]]></string>
+-    <string name="data_restore_desc">If you have a backup from your previous GrapheneOS device, you can restore it here.</string>
++    <string name="data_restore_desc">If you have a backup from a previous device, you can restore it here.</string>
+     <string name="you_re_all_set_now">You\'re all set now!</string>
+     <string name="device_setup_done_desc">You\'re ready to start using your device</string>
+     <string name="profile_setup_done_desc">You\'re ready to start using your user profile</string>
+@@ -46,21 +46,14 @@
+     <string name="swipe_gestures_desc">Learn gestures to go home, go back and switch between apps</string>
+     <string name="try_it">Try it</string>
+     <string name="oem_unlocked_warning">The bootloader is unlocked and software integrity can not be guaranteed. Any data stored on this device may be available to attackers. Do not store any sensitive data on this device.</string>
+-    <string name="visit_this_link_on_another_device">Visit this link on another device:</string>
+-    <string name="oem_lock_url" translatable="false">grapheneos.org/UBL</string>
+-    <string name="lock_your_bootloader">Lock your bootloader</string>
++    <string name="bootloader_unlocked">Bootloader is unlocked</string>
+     <string name="oem_unlock_fullscreen_desc">
+-        The bootloader is unlocked and software integrity
+-        can not be guaranteed. Any data stored on this device may be available to attackers.
+-        Do not store any sensitive data on this device.\n\nLocking the bootloader at a later stage
+-        will wipe all the data on this device. To keep the data safe and secure we advice you to
+-        lock the bootloader before setting up the device.\n\nTo lock your bootloader, visit
+-        the link below on another device for instructions and then press \"Reboot to bootloader\":
++        Anybody who can hold this tablet can replace the operating system without your notice.
++        Don\'t store data on it that must be safe from such an attacker.\n\nDon\'t lock the
++        bootloader. It is not known whether the firmware of this tablet accepts other keys than
++        Xiaomi\'s. If it doesn\'t, the tablet will not start anymore.
+     </string>
+-    <string name="reboot_to_bootloader">Reboot to bootloader</string>
+-    <string name="continue_without_locking">Continue without locking</string>
+-    <string name="continue_without_locking_timer">Continue without locking (%d)</string>
+-    <string name="oem_unlock_ack_risks">I understand the security risks of not locking my bootloader.</string>
+-    <string name="disable_oem_unlocking">Disable OEM unlocking</string>
+-    <string name="disable_oem_unlocking_desc">It\'s recommended to disable OEM unlocking to improve device security</string>
++    <string name="continue_unlocked">Continue</string>
++    <string name="continue_unlocked_timer">Continue (%d)</string>
++    <string name="oem_unlock_ack_risks">I understand the security risks of an unlocked bootloader.</string>
+ </resources>

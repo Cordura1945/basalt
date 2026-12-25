@@ -1,0 +1,50 @@
+# Basalt
+
+Inoffizieller Port von GrapheneOS für das Xiaomi Pad 5 WiFi (`nabu`, Snapdragon 860). Basalt gehört nicht zum GrapheneOS-Projekt und
+wird von ihm nicht unterstützt. „Basalt“ ist ein Arbeitsname.
+
+**Stand:** Kernel gebaut und in einer virtuellen Maschine getestet, Konfiguration und SELinux-Regeln geprüft. **Die ganze ROM wurde noch nie gebaut und nichts lief bisher auf einem Tablet.**
+
+| Dokument | Inhalt |
+|---|---|
+| [Entscheidung zur Basis](docs/architektur.md) | Warum direkter Port, was wie angepasst wurde |
+| [Feature-Matrix](docs/feature-matrix.md) | Jede Funktion mit Voraussetzung, Umsetzung, Test und Restrisiko |
+| [Sicherheitsbewertung](docs/sicherheitsbewertung.md) | Was geschützt ist und was nicht |
+| [Installation und Wiederherstellung](docs/installation-und-wiederherstellung.md) | Vom Entsperren bis zur Rettung |
+| [Windows-Dual-Boot](docs/dual-boot.md) | Konflikte und empfohlener Weg |
+| [Wartung und Updates](docs/wartung-und-updates.md) | Neue Versionen, Schlüssel, Update-Server |
+| [Herkunft und Lizenzen](docs/herkunft-und-lizenzen.md) | Quellen und proprietäre Dateien |
+| [Testbericht](docs/testbericht.md) | Was geprüft wurde und was fehlt |
+
+## Build-Rechner
+
+x86-64-Linux (Debian 13 oder Ubuntu 24.04), 64 GB RAM, 400 GB freier SSD-Platz, möglichst 16 oder mehr Threads. 32 GB RAM mit viel Swap
+kann reichen, wird aber sehr langsam. `scripts/check-host.sh` prüft Speicher, Platz und Programme.
+
+## Bauen
+
+```
+git clone basalt.bundle basalt && cd basalt
+scripts/check-host.sh /pfad/zur/ssd
+scripts/sync.sh /pfad/zur/ssd/basalt-src -j8     # Quellen holen, Signatur prüfen, Patches anwenden
+cd /pfad/zur/ssd/basalt-src
+B=/pfad/zu/basalt
+$B/scripts/generate-keys.sh                       # nur einmal, danach sichern
+$B/scripts/build-kernel.sh
+$B/scripts/build.sh . userdebug                   # oder user
+$B/scripts/release.sh <Build-Nummer>              # signieren und prüfen
+```
+
+Das Ergebnis liegt in `releases/<Build-Nummer>/publish/` mit `SHA256SUMS`. Kein Skript greift schreibend auf das Tablet zu.
+
+Beim ersten vollständigen Build ist mit Fehlern im Userspace zu rechnen, weil dieser Teil hier nicht gebaut werden konnte.
+
+## Aufbau
+
+- `manifests/`, `patches/`: festgelegte Quellen und alle Änderungen daran, nach Projektpfad sortiert
+- `device/basalt/`: Produktdefinition, SELinux-Regeln, Overlay, Startanimation
+- `scripts/`, `tools/`, `tests/`: Ablauf, Hilfsprogramme, Prüfungen
+
+## Lizenz
+
+Apache 2.0 ([LICENSE](LICENSE)). Patches stehen unter der Lizenz des Projekts, das sie ändern, Kernel-Patches also unter GPL 2.0.
