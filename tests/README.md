@@ -12,6 +12,8 @@
 | `check_source.sh` | ShellCheck, xmllint | Scripts, manifest, patch format, no keys or unknown binaries |
 
 The last three run on GitHub for every pull request (`.github/workflows/checks.yml`).
+| `duress/run_vold_test.sh` | patched `system/vold`, root, Clang | Overwrites a storage key on an ext4 image and searches the block device for it |
+| `duress/run_java_test.sh` | patched `frameworks/base`, JDK | Order of the duress wipe, also when vold or KeyMint fail or hang |
 
 Kernel for `run_qemu.sh`: `cuttlefish_defconfig`, then `basalt-hardening.config` and `qemu.config` appended to
 `.config`, `make olddefconfig`, `make Image`, with the variables of `scripts/build-kernel.sh`.

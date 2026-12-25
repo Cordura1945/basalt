@@ -37,9 +37,37 @@ Kein Teil davon ist auf dem Tablet geprüft, und niemand außerhalb des Projekts
    Android meldet deshalb für „Vendor“ ehrlich den Stand 2024-10-01.
 3. **Offener Bootloader.** Jemand mit kurzem Zugriff kann ein manipuliertes System aufspielen, das beim nächsten Entsperren die
    Passphrase mitliest. Nach Verlust und Wiederfinden: nicht entsperren, sondern neu installieren.
-4. **Eigene Anpassungen.** 49 Kernel-Patches und 33 weitere sind neu kombiniert. Die Zusammenstellung aus GrapheneOS auf Android 17 QPR2 und
+4. **Eigene Anpassungen.** 49 Kernel-Patches und 35 weitere sind neu kombiniert. Die Zusammenstellung aus GrapheneOS auf Android 17 QPR2 und
    Gerätebaum für die Version davor hat außer diesem Projekt niemand erprobt.
 5. **Ein einzelner Betreuer.** Sicherheitsupdates kommen nur, wenn jemand sie baut.
+
+## Was die Notfall-PIN löscht
+
+Ohne den Metadatenschlüssel ist der ganze Datenbereich unlesbar. `vold` legt ihn in
+`/metadata/vold/metadata_encryption/key` ab, verteilt auf drei Dateien:
+
+| Datei | Inhalt | Beim Auslösen |
+|---|---|---|
+| `encrypted_key` | der Schlüssel, vom Keymaster verschlüsselt | **zuerst überschrieben**, später gelöscht |
+| `secdiscardable` | 16 KiB Zufall, ohne dessen Hash das Keymaster nichts entschlüsselt | **zuerst überschrieben**, später gelöscht |
+| `keymaster_key_blob` | der Schlüssel des Keymasters, an die TrustZone gebunden | über das Keymaster, danach überschrieben und gelöscht |
+
+Eine der beiden ersten Dateien zu verlieren genügt. GrapheneOS löscht sie auch im Original, aber erst nach mehreren Aufrufen des
+Keymasters und ohne Fehler beim Überschreiben zu melden. Basalt überschreibt sie vorher und wartet, bis der Speicher das Schreiben bestätigt.
+
+**Nicht garantiert:**
+
+- **Alte Kopien im UFS-Speicher.** Der Speicher schreibt an eine neue Stelle und räumt die alte irgendwann selbst auf. Wer die Chips
+  oder deren Firmware direkt ausliest, kann bis dahin Reste finden. Gezieltes sicheres Löschen (`BLKSECDISCARD`) bietet der
+  UFS-Treiber in Kernel 4.14 nicht an, deshalb werden Nullen geschrieben. Der UFS-Befehl „Purge“ wäre dafür gedacht. Der Treiber
+  kann ihn nur abfragen, nicht auslösen.
+- **Vorher kopierte Daten.** Bei offenem Bootloader kann jemand mit Zugriff den Speicher kopieren, bevor die PIN eingegeben wird.
+  Gegen eine solche Kopie hilft nur ein Keymaster, das den Schlüssel wirklich verwirft. Laut Spezifikation muss es das nur bei Schlüsseln
+  mit `ROLLBACK_RESISTANCE`. Ob Xiaomis Keymaster 4.0 solche anlegt und `deleteAllKeys` ausführt, ist unbekannt.
+- **Unterbrechung.** Geht das Tablet in den ersten Augenblicken aus, bevor überschrieben wurde, bleibt der Schlüssel erhalten.
+- **Arbeitsspeicher.** Bis zum Abschalten liegen Schlüssel noch im Speicher.
+
+In den ersten beiden Fällen sind die Dateien der Benutzer weiterhin durch deren Passphrase geschützt. Eine lange Passphrase bleibt wichtig.
 
 ## Was absichtlich nicht abgeschwächt wurde
 

@@ -49,3 +49,33 @@ jobs:
         env:
           AVB: ${{ runner.temp }}/avb
           SCRIPT: ${{ runner.temp }}/script
+
+  duress:
+    name: Duress wipe
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Same commits as in GRAPHENEOS_TAG in scripts/lib.sh. Update them together.
+      - name: Fetch and patch vold and parts of frameworks/base (tag 2026121600)
+        run: |
+          fetch() {
+              local dir="$RUNNER_TEMP/$1" project=$1 commit=$2
+              shift 2
+              git init --quiet "$dir"
+              git -C "$dir" remote add origin "https://github.com/GrapheneOS/platform_${project/\//_}"
+              if [[ $# -gt 0 ]]; then git -C "$dir" sparse-checkout set "$@"; fi
+              git -C "$dir" fetch --quiet --depth=1 --filter=blob:none origin "$commit"
+              git -C "$dir" checkout --quiet FETCH_HEAD
+              git -C "$dir" -c user.name=Basalt -c user.email=basalt@invalid \
+                  am --quiet --keep-cr "$PWD/patches/$project"/*.patch
+          }
+          fetch system/vold 78c09ca03544af8a02e1ed059ebb70f76f541b51
+          fetch frameworks/base 7bd69b2386513c122654246ce47ee84a3b73f0c0 \
+              services/core/java/com/android/server/locksettings \
+              services/core/java/com/android/server/recoverysystem \
+              services/usb/java/com/android/server/usb/hal/port
+      - run: sudo tests/duress/run_vold_test.sh "$RUNNER_TEMP/system/vold"
+      - run: tests/duress/run_java_test.sh "$RUNNER_TEMP/frameworks/base"
