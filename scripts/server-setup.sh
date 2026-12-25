@@ -5,11 +5,16 @@
 # It installs the packages and starts a service that waits for /root/basalt.bundle, then
 # downloads the sources and builds the kernel and an unsigned userdebug build. Upload with
 #   scp basalt.bundle root@<address>:/root/
+# or with the upload button of an SSH window in the browser. The file is also found in
+# /home/<user>/.
+#
+# Can run at every start of the server, as the startup scripts of Google Cloud do.
 #
 # basalt-status            shows the current step and the last lines of the log
-# basalt-build retry       continues after an error, finished steps are skipped
+# sudo basalt-build retry       continues after an error, finished steps are skipped
 #
-# Everything needed to look for an error is in /root/basalt-logs.tar.gz afterwards.
+# Everything needed to look for an error is in basalt-logs.tar.gz afterwards, in the
+# directory of the upload.
 # No keys are created here: a rented server is not a good place for them.
 
 set -o errexit -o nounset -o pipefail
@@ -29,6 +34,16 @@ done
 # The sandbox of the Android build needs user namespaces, Ubuntu 24.04 blocks them.
 echo "kernel.apparmor_restrict_unprivileged_userns = 0" > /etc/sysctl.d/60-basalt.conf
 sysctl --quiet --load /etc/sysctl.d/60-basalt.conf || true
+
+# Linking and the analysis need more memory than small servers have.
+memory=$(awk '/^(MemTotal|SwapTotal)/ {sum += $2} END {print int(sum / 1048576)}' /proc/meminfo)
+if [[ $memory -lt 90 && ! -e /swapfile ]]; then
+    fallocate -l "$((96 - memory))G" /swapfile
+    chmod 600 /swapfile
+    mkswap /swapfile > /dev/null
+    echo "/swapfile none swap sw 0 0" >> /etc/fstab
+    swapon /swapfile
+fi
 
 id builder > /dev/null 2>&1 || useradd --create-home --shell /bin/bash builder
 mkdir -p /srv/basalt/steps
@@ -50,8 +65,11 @@ finish() { # <message> <exit code>
     for f in log src/out/error.log src/out/soong.log src/out/verbose.log.gz src/out/build_error; do
         [[ ! -e $BASE/$f ]] || files+=("$f")
     done
-    tar -C "$BASE" -czf /root/basalt-logs.tar.gz "${files[@]}"
-    status "The server costs money until you destroy it. Download /root/basalt-logs.tar.gz first."
+    local logs
+    logs=$(cat "$BASE/upload-dir")/basalt-logs.tar.gz
+    tar -C "$BASE" -czf "$logs" "${files[@]}"
+    chown --reference="$(dirname "$logs")" "$logs"
+    status "The server costs money until you destroy it. Download $logs first."
     exit "$2"
 }
 
@@ -72,11 +90,15 @@ step() { # <name> <attempts> <command>...
 }
 
 if [[ ! -d $BASE/basalt ]]; then
-    status "waiting for /root/basalt.bundle"
+    status "waiting for basalt.bundle"
     # An incomplete upload can't be cloned, so this waits until it is complete.
-    until [[ -s /root/basalt.bundle ]] && cp /root/basalt.bundle "$BASE/basalt.bundle" &&
-        chown builder: "$BASE/basalt.bundle" &&
-        as_builder git clone --quiet "$BASE/basalt.bundle" "$BASE/basalt" 2> /dev/null; do
+    while true; do
+        for bundle in /root/basalt.bundle /home/*/basalt.bundle; do
+            [[ -s $bundle ]] && cp "$bundle" "$BASE/basalt.bundle" &&
+                chown builder: "$BASE/basalt.bundle" &&
+                as_builder git clone --quiet "$BASE/basalt.bundle" "$BASE/basalt" 2> /dev/null &&
+                dirname "$bundle" > "$BASE/upload-dir" && break 2
+        done
         sleep 10
     done
     status "source code received"

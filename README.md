@@ -42,7 +42,10 @@ Beim ersten vollständigen Build ist mit Fehlern im Userspace zu rechnen, weil d
 ## Auf einem Mietserver bauen
 
 `scripts/server-setup.sh` richtet einen neuen Server mit Ubuntu 24.04 ein und baut selbstständig, sobald `basalt.bundle` hochgeladen ist.
-Passend ist zum Beispiel bei DigitalOcean „CPU-Optimized“ mit 48 vCPUs, 96 GB RAM und 600 GB SSD.
+Fehlt Arbeitsspeicher, legt es Auslagerungsspeicher an. Nötig sind mindestens 32 GB RAM und 500 GB SSD.
+
+Zum Beispiel: Google Cloud `e2-highmem-8` (8 vCPUs, 64 GB, im kostenlosen Testguthaben möglich), Hetzner `CPX62` (16 vCPUs, 32 GB, 640 GB),
+DigitalOcean CPU-Optimized (48 vCPUs, 96 GB, 600 GB).
 
 1. Server mit SSH-Schlüssel anlegen und den Inhalt von `scripts/server-setup.sh` bei „User data“ (Startskript) einfügen.
 2. Quellcode hochladen: `scp basalt.bundle root@<IP-Adresse>:/root/`
