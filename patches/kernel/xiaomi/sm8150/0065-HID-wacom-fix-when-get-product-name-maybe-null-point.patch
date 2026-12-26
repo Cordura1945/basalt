@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: WangYuli <wangyuli@uniontech.com>
 Date: Mon, 25 Nov 2024 13:26:16 +0800
-Subject: [PATCH 065/326] HID: wacom: fix when get product name maybe null
+Subject: [PATCH 065/347] HID: wacom: fix when get product name maybe null
  pointer
 
 commit 59548215b76be98cf3422eea9a67d6ea578aca3d upstream.

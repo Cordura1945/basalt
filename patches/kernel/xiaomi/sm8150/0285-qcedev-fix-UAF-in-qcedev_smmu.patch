@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Perez-Zoghbi <quic_dperezzo@quicinc.com>
 Date: Mon, 22 Jul 2024 16:13:32 -0700
-Subject: [PATCH 285/326] qcedev: fix UAF in qcedev_smmu
+Subject: [PATCH 285/347] qcedev: fix UAF in qcedev_smmu
 
 External researcher found UAF in qcedev_smmu.c on an error condition in
 qcedev_check_and_map_buffer. When an error occurs, we free binfo, but it

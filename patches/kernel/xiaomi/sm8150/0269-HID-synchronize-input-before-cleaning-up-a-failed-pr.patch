@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Yousef Alhouseen <alhouseenyousef@gmail.com>
 Date: Sun, 28 Jun 2026 02:58:46 +0200
-Subject: [PATCH 269/326] HID: synchronize input before cleaning up a failed
+Subject: [PATCH 269/347] HID: synchronize input before cleaning up a failed
  probe
 
 [ Upstream commit 207853d46f7ef2e28042344a1468da8754c3ddbf ]

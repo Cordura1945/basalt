@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Henry Martin <bsdhenrymartin@gmail.com>
 Date: Mon, 26 Oct 2026 11:09:28 +0800
-Subject: [PATCH 241/326] netlink: fix out-of-bounds bitmap access clearing
+Subject: [PATCH 241/347] netlink: fix out-of-bounds bitmap access clearing
  stale mc groups
 
 [ Upstream commit 6430fb7f1cc4e329e386521b7b208df443de92f2 ]

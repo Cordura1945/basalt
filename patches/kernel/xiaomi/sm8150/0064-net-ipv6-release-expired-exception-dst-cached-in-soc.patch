@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Jiri Wiesner <jwiesner@suse.de>
 Date: Thu, 28 Nov 2024 09:59:50 +0100
-Subject: [PATCH 064/326] net/ipv6: release expired exception dst cached in
+Subject: [PATCH 064/347] net/ipv6: release expired exception dst cached in
  socket
 
 [ Upstream commit 3301ab7d5aeb0fe270f73a3d4810c9d1b6a9f045 ]

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Baul Lee <baul.lee@xbow.com>
 Date: Sun, 26 Jul 2026 16:45:00 +0900
-Subject: [PATCH 159/326] ALSA: usb-audio: fix OOB write in
+Subject: [PATCH 159/347] ALSA: usb-audio: fix OOB write in
  snd_usbmidi_akai_output()
 
 commit 0970274613fb463d376211450cab066d34ebfe6a upstream.

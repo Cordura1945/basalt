@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Taeyang Lee <0wn@theori.io>
 Date: Fri, 16 Jan 2026 16:03:58 +0900
-Subject: [PATCH 106/326] crypto: authencesn - reject too-short AAD
+Subject: [PATCH 106/347] crypto: authencesn - reject too-short AAD
  (assoclen<8) to match ESP/ESN spec
 
 [ Upstream commit 2397e9264676be7794f8f7f1e9763d90bd3c7335 ]

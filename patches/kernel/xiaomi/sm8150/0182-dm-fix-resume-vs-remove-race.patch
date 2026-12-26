@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Mikulas Patocka <mpatocka@redhat.com>
 Date: Mon, 27 Jul 2026 22:26:36 +0200
-Subject: [PATCH 182/326] dm: fix resume-vs-remove race
+Subject: [PATCH 182/347] dm: fix resume-vs-remove race
 
 commit 44b43ec132f1cf3275ecc182d0c82f50c3c4c3d5 upstream.
 

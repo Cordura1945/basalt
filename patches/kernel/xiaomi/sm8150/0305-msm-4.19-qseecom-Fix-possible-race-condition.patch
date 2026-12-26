@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Divisha Bisht <quic_divibish@quicinc.com>
 Date: Tue, 27 Aug 2024 11:51:37 +0530
-Subject: [PATCH 305/326] msm-4.19: qseecom: Fix possible race condition
+Subject: [PATCH 305/347] msm-4.19: qseecom: Fix possible race condition
 
 Fix possible race condition in data->type value in case of multithreaded
 listener or app IOCTLs.

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Fedor Pchelkin <pchelkin@ispras.ru>
 Date: Mon, 28 Jul 2025 11:06:47 +0300
-Subject: [PATCH 251/326] netlink: avoid infinite retry looping in
+Subject: [PATCH 251/347] netlink: avoid infinite retry looping in
  netlink_unicast()
 
 commit 759dfc7d04bab1b0b86113f1164dc1fec192b859 upstream.

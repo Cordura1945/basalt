@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Sonali Pradhan <sonalipradhan@google.com>
 Date: Mon, 20 Jul 2026 16:56:54 +0000
-Subject: [PATCH 162/326] usb: gadget: f_ncm: Use unsigned int for ndp_index
+Subject: [PATCH 162/347] usb: gadget: f_ncm: Use unsigned int for ndp_index
 
 commit 6b1c8a9403a26cb0fed7a648916c74dc236da591 upstream.
 

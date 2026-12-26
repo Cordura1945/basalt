@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Alan Stern <stern@rowland.harvard.edu>
 Date: Sat, 10 Oct 2026 13:44:15 -0400
-Subject: [PATCH 306/326] HID: core: Fix out-of-bounds left shift by 32 in
+Subject: [PATCH 306/347] HID: core: Fix out-of-bounds left shift by 32 in
  s32ton()
 
 commit 5fe63b415c636c7f4f6848a8e53bdd4bbf0c300d upstream.

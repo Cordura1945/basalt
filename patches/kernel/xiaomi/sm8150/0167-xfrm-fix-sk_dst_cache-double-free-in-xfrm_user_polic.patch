@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: "Xiang Mei (Microsoft)" <xmei5@asu.edu>
 Date: Sat, 27 Jun 2026 02:40:23 +0000
-Subject: [PATCH 167/326] xfrm: fix sk_dst_cache double-free in
+Subject: [PATCH 167/347] xfrm: fix sk_dst_cache double-free in
  xfrm_user_policy()
 
 [ Upstream commit c283e9ada7fcb7dd4b10592623086b2e6d2f9925 ]

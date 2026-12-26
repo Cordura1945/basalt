@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Nikita Zhandarovich <n.zhandarovich@fintech.ru>
 Date: Fri, 28 Feb 2025 16:46:57 +0300
-Subject: [PATCH 083/326] wifi: cfg80211: regulatory: improve invalid hints
+Subject: [PATCH 083/347] wifi: cfg80211: regulatory: improve invalid hints
  checking
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

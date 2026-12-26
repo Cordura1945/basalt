@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Rosen Penev <rosenp@gmail.com>
 Date: Mon, 25 May 2026 14:58:40 -0700
-Subject: [PATCH 195/326] netfilter: nf_conntrack: use get_unaligned_be32() in
+Subject: [PATCH 195/347] netfilter: nf_conntrack: use get_unaligned_be32() in
  tcp_sack()
 
 [ Upstream commit d3bf9eae486490832bd08fd62ab0ac601f346bd4 ]

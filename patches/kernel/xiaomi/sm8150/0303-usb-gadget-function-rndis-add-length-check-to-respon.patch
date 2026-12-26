@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Griffin Kroah-Hartman <griffin@kroah.com>
 Date: Wed, 8 Jul 2026 13:08:58 +0200
-Subject: [PATCH 303/326] usb: gadget: function: rndis: add length check to
+Subject: [PATCH 303/347] usb: gadget: function: rndis: add length check to
  response query
 
 commit 95f90eea070837f7c72207d5520f805bdefc3bc5 upstream.

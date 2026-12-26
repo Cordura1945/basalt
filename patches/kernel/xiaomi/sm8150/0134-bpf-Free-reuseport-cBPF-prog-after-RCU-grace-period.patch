@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Kuniyuki Iwashima <kuniyu@google.com>
 Date: Sun, 26 Apr 2026 01:26:43 +0000
-Subject: [PATCH 134/326] bpf: Free reuseport cBPF prog after RCU grace period.
+Subject: [PATCH 134/347] bpf: Free reuseport cBPF prog after RCU grace period.
 
 [ Upstream commit 18fc650ccd7fe3376eca89203668cfb8268f60df ]
 

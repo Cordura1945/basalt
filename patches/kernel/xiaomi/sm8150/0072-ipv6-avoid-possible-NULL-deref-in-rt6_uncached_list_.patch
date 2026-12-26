@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Fri, 13 Sep 2024 08:31:47 +0000
-Subject: [PATCH 072/326] ipv6: avoid possible NULL deref in
+Subject: [PATCH 072/347] ipv6: avoid possible NULL deref in
  rt6_uncached_list_flush_dev()
 
 commit 04ccecfa959d3b9ae7348780d8e379c6486176ac upstream.

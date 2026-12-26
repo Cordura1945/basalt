@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Baul Lee <baul.lee@xbow.com>
 Date: Sun, 26 Jul 2026 15:50:24 +0900
-Subject: [PATCH 313/326] HID: core: fix OOB read of field->usage in
+Subject: [PATCH 313/347] HID: core: fix OOB read of field->usage in
  hid_set_field()
 
 commit a13cdb19fcb223ed41bdab3bab42b98dba87e90b upstream.

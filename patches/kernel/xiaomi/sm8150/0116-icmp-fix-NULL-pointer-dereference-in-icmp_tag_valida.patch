@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Weiming Shi <bestswngs@gmail.com>
 Date: Wed, 18 Mar 2026 21:06:01 +0800
-Subject: [PATCH 116/326] icmp: fix NULL pointer dereference in
+Subject: [PATCH 116/347] icmp: fix NULL pointer dereference in
  icmp_tag_validation()
 
 [ Upstream commit 614aefe56af8e13331e50220c936fc0689cf5675 ]

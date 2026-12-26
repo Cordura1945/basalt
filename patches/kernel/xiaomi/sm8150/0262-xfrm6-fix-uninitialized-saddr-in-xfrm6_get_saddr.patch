@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Jiayuan Chen <jiayuan.chen@shopee.com>
 Date: Tue, 27 Jan 2026 19:38:44 +0800
-Subject: [PATCH 262/326] xfrm6: fix uninitialized saddr in xfrm6_get_saddr()
+Subject: [PATCH 262/347] xfrm6: fix uninitialized saddr in xfrm6_get_saddr()
 
 [ Upstream commit 1799d8abeabc68ec05679292aaf6cba93b343c05 ]
 

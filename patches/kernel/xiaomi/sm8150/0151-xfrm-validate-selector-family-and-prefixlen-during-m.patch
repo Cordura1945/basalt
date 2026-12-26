@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Mon, 15 Jun 2026 09:02:37 +0000
-Subject: [PATCH 151/326] xfrm: validate selector family and prefixlen during
+Subject: [PATCH 151/347] xfrm: validate selector family and prefixlen during
  match
 
 [ Upstream commit 40f0b1047918539f0b0f795ac65e35336b4c2c78 ]

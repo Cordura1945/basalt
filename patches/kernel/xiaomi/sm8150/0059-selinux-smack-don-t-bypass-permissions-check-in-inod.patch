@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Scott Mayhew <smayhew@redhat.com>
 Date: Wed, 28 Aug 2024 15:51:29 -0400
-Subject: [PATCH 059/326] selinux,smack: don't bypass permissions check in
+Subject: [PATCH 059/347] selinux,smack: don't bypass permissions check in
  inode_setsecctx hook
 
 commit 76a0e79bc84f466999fa501fce5bf7a07641b8a7 upstream.

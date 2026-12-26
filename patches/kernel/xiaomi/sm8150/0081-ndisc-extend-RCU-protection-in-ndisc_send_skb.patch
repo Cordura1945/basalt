@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Fri, 7 Feb 2025 13:58:39 +0000
-Subject: [PATCH 081/326] ndisc: extend RCU protection in ndisc_send_skb()
+Subject: [PATCH 081/347] ndisc: extend RCU protection in ndisc_send_skb()
 
 [ Upstream commit ed6ae1f325d3c43966ec1b62ac1459e2b8e45640 ]
 

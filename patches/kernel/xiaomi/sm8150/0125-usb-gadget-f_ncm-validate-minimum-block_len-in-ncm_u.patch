@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
 Date: Tue, 7 Apr 2026 11:02:54 +0200
-Subject: [PATCH 125/326] usb: gadget: f_ncm: validate minimum block_len in
+Subject: [PATCH 125/347] usb: gadget: f_ncm: validate minimum block_len in
  ncm_unwrap_ntb()
 
 commit 8f993d30b95dc9557a8a96ceca11abed674c8acb upstream.

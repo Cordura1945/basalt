@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Jiayuan Chen <jiayuan.chen@linux.dev>
 Date: Wed, 26 Aug 2026 22:11:26 +0800
-Subject: [PATCH 186/326] tcp: fix corruption of urgent data on multi-segment
+Subject: [PATCH 186/347] tcp: fix corruption of urgent data on multi-segment
  retransmit
 
 [ Upstream commit ce2b807f42ed5e55567b8864ab72963f90779270 ]

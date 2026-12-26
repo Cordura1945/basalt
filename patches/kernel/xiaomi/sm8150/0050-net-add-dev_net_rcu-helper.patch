@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Wed, 5 Feb 2025 15:51:09 +0000
-Subject: [PATCH 050/326] net: add dev_net_rcu() helper
+Subject: [PATCH 050/347] net: add dev_net_rcu() helper
 
 [ Upstream commit 482ad2a4ace2740ca0ff1cbc8f3c7f862f3ab507 ]
 

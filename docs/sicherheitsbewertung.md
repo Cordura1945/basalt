@@ -32,7 +32,7 @@ Kein Teil davon ist auf dem Tablet geprüft, und niemand außerhalb des Projekts
 ## Größte Risiken
 
 1. **Kernel 4.14.** Google und kernel.org pflegen ihn nicht mehr. Der Baum enthält die Fortführung von OpenELA (4.14.357),
-   Rückportierungen von LineageOS und 277 weitere aus neueren Kerneln. Trotzdem bleiben 1.286 CVEs in gebauten Dateien offen, siehe
+   Rückportierungen von LineageOS und 298 weitere aus neueren Kerneln. Trotzdem bleiben 1.286 CVEs in gebauten Dateien offen, siehe
    [Sicherheitskorrekturen](kernel-sicherheitskorrekturen.md). Neue Lücken in Qualcomm-Treibern werden nur geschlossen, wenn jemand daran arbeitet.
 2. **Alte Firmware und Hersteller-Bibliotheken.** Etwa 500 proprietäre Dateien, deren Inhalt niemand prüfen kann.
    Android meldet deshalb für „Vendor“ ehrlich den Stand 2024-10-01.

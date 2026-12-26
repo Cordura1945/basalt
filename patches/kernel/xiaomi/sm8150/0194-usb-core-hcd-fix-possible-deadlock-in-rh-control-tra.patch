@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Oliver Neukum <oneukum@suse.com>
 Date: Wed, 29 Apr 2026 11:44:04 +0200
-Subject: [PATCH 194/326] usb: core: hcd: fix possible deadlock in rh control
+Subject: [PATCH 194/347] usb: core: hcd: fix possible deadlock in rh control
  transfers
 
 [ Upstream commit d5559f43d76b398392b26a15cbc16d731969cd1c ]

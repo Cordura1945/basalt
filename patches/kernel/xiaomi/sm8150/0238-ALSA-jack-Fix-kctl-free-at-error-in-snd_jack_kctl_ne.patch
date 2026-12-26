@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Takashi Iwai <tiwai@suse.de>
 Date: Tue, 13 Oct 2026 14:05:22 +0200
-Subject: [PATCH 238/326] ALSA: jack: Fix kctl free at error in
+Subject: [PATCH 238/347] ALSA: jack: Fix kctl free at error in
  snd_jack_kctl_new()
 
 [ Upstream commit f421be924fec67f74bb0b6988ea8f0a3480df2a7 ]

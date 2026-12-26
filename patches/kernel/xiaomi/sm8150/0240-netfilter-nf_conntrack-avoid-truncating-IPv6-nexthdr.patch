@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?J=C3=A9r=C3=A9my=20Jean?= <Jeremy.Jean@oss.cyber.gouv.fr>
 Date: Sat, 22 Aug 2026 21:40:13 +0000
-Subject: [PATCH 240/326] netfilter: nf_conntrack: avoid truncating IPv6
+Subject: [PATCH 240/347] netfilter: nf_conntrack: avoid truncating IPv6
  nexthdr offset
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

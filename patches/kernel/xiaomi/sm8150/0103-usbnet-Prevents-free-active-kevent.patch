@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lizhi Xu <lizhi.xu@windriver.com>
 Date: Wed, 22 Oct 2025 10:40:07 +0800
-Subject: [PATCH 103/326] usbnet: Prevents free active kevent
+Subject: [PATCH 103/347] usbnet: Prevents free active kevent
 
 [ Upstream commit 420c84c330d1688b8c764479e5738bbdbf0a33de ]
 

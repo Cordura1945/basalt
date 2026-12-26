@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Tue, 2 Jun 2026 16:15:47 +0000
-Subject: [PATCH 135/326] ipv4: restrict IPOPT_SSRR and IPOPT_LSRR options
+Subject: [PATCH 135/347] ipv4: restrict IPOPT_SSRR and IPOPT_LSRR options
 
 [ Upstream commit d3915a1f5a4bc0ac911032903c3c6ab8df9fcc7c ]
 

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Zhengchao Shao <shaozhengchao@huawei.com>
 Date: Mon, 22 Jan 2024 18:20:01 +0800
-Subject: [PATCH 255/326] ipv6: init the accept_queue's spinlocks in
+Subject: [PATCH 255/347] ipv6: init the accept_queue's spinlocks in
  inet6_create
 
 [ Upstream commit 435e202d645c197dcfd39d7372eb2a56529b6640 ]

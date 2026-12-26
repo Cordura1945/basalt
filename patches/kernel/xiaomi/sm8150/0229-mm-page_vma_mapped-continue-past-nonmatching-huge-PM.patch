@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Kyle Zeng <kylebot@openai.com>
 Date: Wed, 11 Nov 2026 10:40:22 -0500
-Subject: [PATCH 229/326] mm/page_vma_mapped: continue past nonmatching huge
+Subject: [PATCH 229/347] mm/page_vma_mapped: continue past nonmatching huge
  PMDs
 
 [ Upstream commit 1a2993227e8a27fc4cdea305bbdae82d290bc885 ]

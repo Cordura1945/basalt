@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Kyle Zeng <kylebot@openai.com>
 Date: Mon, 3 Aug 2026 12:27:57 +0000
-Subject: [PATCH 164/326] ipv6: prevent in6_dev_get() from resurrecting
+Subject: [PATCH 164/347] ipv6: prevent in6_dev_get() from resurrecting
  inet6_dev
 
 commit 0e243671bc7b8eaf00f83dd2f4367436dc0cff98 upstream.

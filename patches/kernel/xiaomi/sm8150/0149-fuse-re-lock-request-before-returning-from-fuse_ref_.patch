@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Joanne Koong <joannelkoong@gmail.com>
 Date: Mon, 18 May 2026 22:28:07 -0700
-Subject: [PATCH 149/326] fuse: re-lock request before returning from
+Subject: [PATCH 149/347] fuse: re-lock request before returning from
  fuse_ref_folio()
 
 commit b5befa80fdbe287a98480effed9564712924add5 upstream.

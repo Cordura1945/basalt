@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lee Jones <lee@kernel.org>
 Date: Fri, 27 Feb 2026 16:30:25 +0000
-Subject: [PATCH 120/326] HID: multitouch: Check to ensure report responses
+Subject: [PATCH 120/347] HID: multitouch: Check to ensure report responses
  match the request
 
 [ Upstream commit e716edafedad4952fe3a4a273d2e039a84e8681a ]

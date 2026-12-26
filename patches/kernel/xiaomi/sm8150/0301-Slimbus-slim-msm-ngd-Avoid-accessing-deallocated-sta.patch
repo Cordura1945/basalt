@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Mehul Raninga <quic_mraninga@quicinc.com>
 Date: Mon, 1 Jul 2024 15:50:18 +0530
-Subject: [PATCH 301/326] Slimbus: slim-msm-ngd: Avoid accessing deallocated
+Subject: [PATCH 301/347] Slimbus: slim-msm-ngd: Avoid accessing deallocated
  stack
 
 The functions ngd_xfer_msg declare a local completion

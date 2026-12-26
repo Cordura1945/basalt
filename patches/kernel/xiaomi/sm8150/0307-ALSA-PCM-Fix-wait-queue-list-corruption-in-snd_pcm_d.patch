@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Ji'an Zhou <eilaimemedsnaimel@gmail.com>
 Date: Thu, 4 Jun 2026 14:25:59 +0000
-Subject: [PATCH 307/326] ALSA: PCM: Fix wait queue list corruption in
+Subject: [PATCH 307/347] ALSA: PCM: Fix wait queue list corruption in
  snd_pcm_drain() on linked streams
 
 [ Upstream commit 88fe2e3658726cb21ff2dcf9770bf672f9b9d31b ]

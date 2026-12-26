@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Wang Liang <wangliang74@huawei.com>
 Date: Thu, 7 Nov 2024 10:34:05 +0800
-Subject: [PATCH 073/326] net: fix data-races around sk->sk_forward_alloc
+Subject: [PATCH 073/347] net: fix data-races around sk->sk_forward_alloc
 
 commit 073d89808c065ac4c672c0a613a71b27a80691cb upstream.
 

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Chao Yu <chao@kernel.org>
 Date: Tue, 17 Feb 2026 11:18:33 -0500
-Subject: [PATCH 108/326] f2fs: fix to avoid UAF in f2fs_write_end_io()
+Subject: [PATCH 108/347] f2fs: fix to avoid UAF in f2fs_write_end_io()
 
 [ Upstream commit ce2739e482bce8d2c014d76c4531c877f382aa54 ]
 

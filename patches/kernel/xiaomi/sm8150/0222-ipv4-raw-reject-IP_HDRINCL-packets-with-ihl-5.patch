@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Michael Bommarito <michael.bommarito@gmail.com>
 Date: Wed, 21 Oct 2026 03:24:37 -0700
-Subject: [PATCH 222/326] ipv4: raw: reject IP_HDRINCL packets with ihl < 5
+Subject: [PATCH 222/347] ipv4: raw: reject IP_HDRINCL packets with ihl < 5
 
 [ Upstream commit 915fab69823a14c170dbaa3b41978768e0fe62fc ]
 

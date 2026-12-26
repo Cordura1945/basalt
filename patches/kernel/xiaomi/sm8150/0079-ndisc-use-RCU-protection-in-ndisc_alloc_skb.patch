@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Fri, 7 Feb 2025 13:58:34 +0000
-Subject: [PATCH 079/326] ndisc: use RCU protection in ndisc_alloc_skb()
+Subject: [PATCH 079/347] ndisc: use RCU protection in ndisc_alloc_skb()
 
 [ Upstream commit 628e6d18930bbd21f2d4562228afe27694f66da9 ]
 

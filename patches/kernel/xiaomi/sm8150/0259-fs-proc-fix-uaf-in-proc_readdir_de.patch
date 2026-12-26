@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Wei Yang <albinwyang@tencent.com>
 Date: Sat, 25 Oct 2025 10:42:33 +0800
-Subject: [PATCH 259/326] fs/proc: fix uaf in proc_readdir_de()
+Subject: [PATCH 259/347] fs/proc: fix uaf in proc_readdir_de()
 
 commit 895b4c0c79b092d732544011c3cecaf7322c36a1 upstream.
 

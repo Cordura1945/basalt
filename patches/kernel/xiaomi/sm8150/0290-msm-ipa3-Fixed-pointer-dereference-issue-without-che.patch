@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Pooja Kumari <kumarip@codeaurora.org>
 Date: Tue, 18 Feb 2020 16:43:34 +0530
-Subject: [PATCH 290/326] msm:ipa3: Fixed pointer dereference issue without
+Subject: [PATCH 290/347] msm:ipa3: Fixed pointer dereference issue without
  checking for null
 
 Checking of null is added before sending it to function.

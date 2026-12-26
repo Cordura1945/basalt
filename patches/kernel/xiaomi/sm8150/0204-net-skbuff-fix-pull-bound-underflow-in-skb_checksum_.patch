@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Shihuang Liu <shlomojune6@gmail.com>
 Date: Sat, 19 Sep 2026 21:36:04 +0800
-Subject: [PATCH 204/326] net: skbuff: fix pull-bound underflow in
+Subject: [PATCH 204/347] net: skbuff: fix pull-bound underflow in
  skb_checksum_setup_ipv6()
 
 [ Upstream commit 3b4e0b0c008a8c1b474730248cd5b873026c74bd ]

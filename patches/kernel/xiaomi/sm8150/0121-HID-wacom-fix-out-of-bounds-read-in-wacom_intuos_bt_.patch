@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Beno=C3=AEt=20Sevens?= <bsevens@google.com>
 Date: Tue, 3 Mar 2026 13:58:28 +0000
-Subject: [PATCH 121/326] HID: wacom: fix out-of-bounds read in
+Subject: [PATCH 121/347] HID: wacom: fix out-of-bounds read in
  wacom_intuos_bt_irq
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

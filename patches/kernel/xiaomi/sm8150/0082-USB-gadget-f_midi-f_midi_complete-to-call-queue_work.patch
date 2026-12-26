@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Jill Donahue <jilliandonahue58@gmail.com>
 Date: Tue, 11 Feb 2025 10:48:05 -0700
-Subject: [PATCH 082/326] USB: gadget: f_midi: f_midi_complete to call
+Subject: [PATCH 082/347] USB: gadget: f_midi: f_midi_complete to call
  queue_work
 
 [ Upstream commit 4ab37fcb42832cdd3e9d5e50653285ca84d6686f ]

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Jingguo Tan <tanjingguo@huawei.com>
 Date: Mon, 18 May 2026 17:06:48 +0800
-Subject: [PATCH 319/326] xfrm: esp: restore combined single-frag length gate
+Subject: [PATCH 319/347] xfrm: esp: restore combined single-frag length gate
 
 commit dfa0d7b0ff1eb6b2c416b8fdb9b4f2cefba57a40 upstream.
 

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Christian Brauner <brauner@kernel.org>
 Date: Tue, 13 Oct 2026 21:21:39 -0400
-Subject: [PATCH 274/326] namespace: don't inherit MNT_UMOUNT in clone_mnt()
+Subject: [PATCH 274/347] namespace: don't inherit MNT_UMOUNT in clone_mnt()
 
 [ Upstream commit e2c6d326216642011da318b9edfd5d57ebd5a56f ]
 

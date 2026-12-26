@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Thu, 16 Apr 2026 10:35:05 +0000
-Subject: [PATCH 130/326] ipv6: fix possible UAF in icmpv6_rcv()
+Subject: [PATCH 130/347] ipv6: fix possible UAF in icmpv6_rcv()
 
 [ Upstream commit f996edd7615e686ada141b7f3395025729ff8ccb ]
 

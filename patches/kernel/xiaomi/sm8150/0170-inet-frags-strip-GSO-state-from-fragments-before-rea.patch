@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Xinyang Ge <xinyang@anthropic.com>
 Date: Thu, 27 Aug 2026 16:07:07 +0200
-Subject: [PATCH 170/326] inet: frags: strip GSO state from fragments before
+Subject: [PATCH 170/347] inet: frags: strip GSO state from fragments before
  reassembly
 
 commit d5dc1e69fd7258ea605c9952e5d5947539159ae3 upstream.

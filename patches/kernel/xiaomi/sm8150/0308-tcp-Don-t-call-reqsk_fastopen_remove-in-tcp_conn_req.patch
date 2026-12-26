@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Kuniyuki Iwashima <kuniyu@google.com>
 Date: Wed, 1 Oct 2025 23:37:54 +0000
-Subject: [PATCH 308/326] tcp: Don't call reqsk_fastopen_remove() in
+Subject: [PATCH 308/347] tcp: Don't call reqsk_fastopen_remove() in
  tcp_conn_request().
 
 [ Upstream commit 2e7cbbbe3d61c63606994b7ff73c72537afe2e1c ]

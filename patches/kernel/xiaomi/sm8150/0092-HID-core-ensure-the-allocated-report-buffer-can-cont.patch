@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Benjamin Tissoires <bentiss@kernel.org>
 Date: Thu, 10 Jul 2025 16:01:33 +0200
-Subject: [PATCH 092/326] HID: core: ensure the allocated report buffer can
+Subject: [PATCH 092/347] HID: core: ensure the allocated report buffer can
  contain the reserved report ID
 
 commit 4f15ee98304b96e164ff2340e1dfd6181c3f42aa upstream.

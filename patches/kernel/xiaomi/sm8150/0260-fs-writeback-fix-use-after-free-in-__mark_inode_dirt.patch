@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Jiufei Xue <jiufei.xue@samsung.com>
 Date: Fri, 28 Nov 2025 17:41:19 +0300
-Subject: [PATCH 260/326] fs: writeback: fix use-after-free in
+Subject: [PATCH 260/347] fs: writeback: fix use-after-free in
  __mark_inode_dirty()
 
 [ Upstream commit d02d2c98d25793902f65803ab853b592c7a96b29 ]

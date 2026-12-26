@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Karl Mehltretter <kmehltretter@gmail.com>
 Date: Thu, 27 Aug 2026 06:17:08 +0200
-Subject: [PATCH 224/326] klist: avoid accesses after waking klist_remove()
+Subject: [PATCH 224/347] klist: avoid accesses after waking klist_remove()
 
 commit 732e3e10234cbe302d0dcbaa98c91c66628209cb upstream.
 

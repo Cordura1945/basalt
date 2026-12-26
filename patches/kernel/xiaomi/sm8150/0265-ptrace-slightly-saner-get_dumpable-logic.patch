@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Linus Torvalds <torvalds@linux-foundation.org>
 Date: Wed, 13 May 2026 11:37:18 -0700
-Subject: [PATCH 265/326] ptrace: slightly saner 'get_dumpable()' logic
+Subject: [PATCH 265/347] ptrace: slightly saner 'get_dumpable()' logic
 
 commit 31e62c2ebbfdc3fe3dbdf5e02c92a9dc67087a3a upstream.
 

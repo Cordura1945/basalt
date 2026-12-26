@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Yuchao Zhang <ndaugoing@gmail.com>
 Date: Fri, 18 Sep 2026 08:54:38 +0800
-Subject: [PATCH 209/326] usb: gadget: f_fs: Fix NULL pointer dereference in
+Subject: [PATCH 209/347] usb: gadget: f_fs: Fix NULL pointer dereference in
  FUNCTIONFS_ENDPOINT_DESC
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

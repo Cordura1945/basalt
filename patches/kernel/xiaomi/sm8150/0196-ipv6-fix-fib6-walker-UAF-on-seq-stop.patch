@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Zihan Xi <zihanx@nebusec.ai>
 Date: Tue, 8 Sep 2026 07:42:56 +0000
-Subject: [PATCH 196/326] ipv6: fix fib6 walker UAF on seq stop
+Subject: [PATCH 196/347] ipv6: fix fib6 walker UAF on seq stop
 
 commit 19b4ed644d68098cc62ab612727f40d30f43476c upstream.
 

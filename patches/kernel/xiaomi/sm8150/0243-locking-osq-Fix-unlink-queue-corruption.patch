@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Peter Zijlstra <peterz@infradead.org>
 Date: Tue, 15 Sep 2026 13:51:12 +0200
-Subject: [PATCH 243/326] locking/osq: Fix unlink queue corruption
+Subject: [PATCH 243/347] locking/osq: Fix unlink queue corruption
 
 [ Upstream commit 408b129aac48b574c0c9d11137a89eefba825d5d ]
 

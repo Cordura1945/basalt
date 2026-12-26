@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Joanne Koong <joannelkoong@gmail.com>
 Date: Tue, 10 Nov 2026 20:46:29 -0500
-Subject: [PATCH 232/326] fuse: don't launder folios of a bad inode
+Subject: [PATCH 232/347] fuse: don't launder folios of a bad inode
 
 [ Upstream commit 01d0f3d294af126f517d92c11e100525537f8be4 ]
 

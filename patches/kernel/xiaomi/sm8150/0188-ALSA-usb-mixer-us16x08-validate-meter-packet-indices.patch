@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Shipei Qu <qu@darknavy.com>
 Date: Wed, 17 Dec 2025 10:46:30 +0800
-Subject: [PATCH 188/326] ALSA: usb-mixer: us16x08: validate meter packet
+Subject: [PATCH 188/347] ALSA: usb-mixer: us16x08: validate meter packet
  indices
 
 [ Upstream commit 5526c1c6ba1d0913c7dfcbbd6fe1744ea7c55f1e ]

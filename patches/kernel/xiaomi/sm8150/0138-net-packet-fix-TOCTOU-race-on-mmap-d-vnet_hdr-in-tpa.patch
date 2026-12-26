@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Bingquan Chen <patzilla007@gmail.com>
 Date: Sat, 25 Apr 2026 06:07:11 -0400
-Subject: [PATCH 138/326] net/packet: fix TOCTOU race on mmap'd vnet_hdr in
+Subject: [PATCH 138/347] net/packet: fix TOCTOU race on mmap'd vnet_hdr in
  tpacket_snd()
 
 [ Upstream commit 2c054e17d9d41f1020376806c7f750834ced4dc5 ]

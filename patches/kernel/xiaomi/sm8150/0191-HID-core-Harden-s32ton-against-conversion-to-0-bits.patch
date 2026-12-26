@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Alan Stern <stern@rowland.harvard.edu>
 Date: Thu, 4 Dec 2025 12:40:34 +0000
-Subject: [PATCH 191/326] HID: core: Harden s32ton() against conversion to 0
+Subject: [PATCH 191/347] HID: core: Harden s32ton() against conversion to 0
  bits
 
 [ Upstream commit a6b87bfc2ab5bccb7ad953693c85d9062aef3fdd ]

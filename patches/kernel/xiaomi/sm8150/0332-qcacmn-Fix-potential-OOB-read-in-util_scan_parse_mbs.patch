@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Surya Prakash Sivaraj <quic_suryapra@quicinc.com>
+Date: Wed, 3 Jul 2024 17:33:50 +0530
+Subject: [PATCH 332/347] qcacmn: Fix potential OOB read in
+ util_scan_parse_mbssid()
+
+If the length of the MBSSID IE is 0, then there is a potential
+OOB read in util_scan_parse_mbssid(), when the Max BSSID indicator
+field is accessed.
+
+To fix this, do not proceed with MBSSID parsing if the length
+of the MBSSID IE is zero.
+
+Change-Id: I2c7a7641b77fed20a910cb77035588a7540caa62
+CRs-Fixed: 3717567
+
+Origin: https://git.codelinaro.org/clo/la/platform/vendor/qcom-opensource/wlan/qca-wifi-host-cmn 9770361f6d90b63fc2fa2a7d8612a3ed4b736f6a
+---
+ .../umac/scan/dispatcher/src/wlan_scan_utils_api.c       | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/drivers/staging/qca-wifi-host-cmn/umac/scan/dispatcher/src/wlan_scan_utils_api.c b/drivers/staging/qca-wifi-host-cmn/umac/scan/dispatcher/src/wlan_scan_utils_api.c
+index 02ab28c5b..60bdaea48 100644
+--- a/drivers/staging/qca-wifi-host-cmn/umac/scan/dispatcher/src/wlan_scan_utils_api.c
++++ b/drivers/staging/qca-wifi-host-cmn/umac/scan/dispatcher/src/wlan_scan_utils_api.c
+@@ -1885,6 +1885,15 @@ static QDF_STATUS util_scan_parse_mbssid(struct wlan_objmgr_pdev *pdev,
+ 		if (!tmp)
+ 			break;
+ 
++		/*
++		 * The max_bssid_indicator field is mandatory, therefore the
++		 * length of the MBSSID element should atleast be 1.
++		 */
++		if (!tmp[1]) {
++			scm_debug_rl("MBSSID IE is of length zero");
++			break;
++		}
++
+ 		mbssid_info.profile_count = 1 << tmp[2];
+ 		mbssid_end_pos = tmp + tmp[1] + 2;
+ 		/* Skip Element ID, Len, MaxBSSID Indicator */

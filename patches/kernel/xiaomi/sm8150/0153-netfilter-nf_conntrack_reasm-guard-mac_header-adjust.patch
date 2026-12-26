@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Xiang Mei <xmei5@asu.edu>
 Date: Sun, 5 Jul 2026 16:36:29 -0700
-Subject: [PATCH 153/326] netfilter: nf_conntrack_reasm: guard mac_header
+Subject: [PATCH 153/347] netfilter: nf_conntrack_reasm: guard mac_header
  adjustment after IPv6 defrag
 
 commit 3b08fed5b7e0d5e3a25d73ef3ba09cd33ade16c9 upstream.

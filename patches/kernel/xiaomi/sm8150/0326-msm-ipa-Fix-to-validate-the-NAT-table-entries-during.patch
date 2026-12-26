@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Avinash Kumar <avku@qti.qualcomm.com>
+Date: Mon, 24 Aug 2026 13:10:44 +0530
+Subject: [PATCH 326/347] msm: ipa: Fix to validate the NAT table entries
+ during NAT table init
+
+During NAT table Initialization parameter pass from HLOS, if max/zero
+table entries passed it was leading to out of bound read. Adding checks
+to validate the table entries before passing to NAT table parameter.
+
+Change-Id: If0b1d0df598f9d308f6daf7addfdd5e0ecb5bc39
+Signed-off-by: Avinash Kumar <avku@qti.qualcomm.com>
+(cherry picked from commit 60e018706c0c1b6d7006e811cef4977cc970ebe6)
+
+Origin: https://git.codelinaro.org/clo/la/kernel/msm-4.19 ea678482681d347288b10ec5c449ef27d9316fa3
+---
+ drivers/platform/msm/ipa/ipa_v3/ipa_nat.c | 18 ++++++++++++++++--
+ 1 file changed, 16 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/platform/msm/ipa/ipa_v3/ipa_nat.c b/drivers/platform/msm/ipa/ipa_v3/ipa_nat.c
+index 627593c25..935adf481 100644
+--- a/drivers/platform/msm/ipa/ipa_v3/ipa_nat.c
++++ b/drivers/platform/msm/ipa/ipa_v3/ipa_nat.c
+@@ -1437,6 +1437,13 @@ int ipa3_nat_init_cmd(
+ 		goto bail;
+ 	}
+ 
++	if (init->expn_table_entries == U16_MAX) {
++		IPAERR_RL("Expn table entries is %u\n",
++			init->expn_table_entries);
++		result = -EPERM;
++		goto bail;
++	}
++
+ 	if (!IPA_VALID_NAT_MEM_IN(nmi)) {
+ 		IPAERR_RL("Bad ipa3_nat_mem_in type\n");
+ 		result = -EPERM;
+@@ -1605,8 +1612,15 @@ int ipa3_ipv6ct_init_cmd(
+ 		return -EPERM;
+ 	}
+ 
+-	if (init->table_entries == 0) {
+-		IPAERR_RL("Table entries is zero\n");
++	if (init->table_entries == 0 ||
++		init->table_entries == U16_MAX) {
++		IPAERR_RL("Table entries is %u\n", init->table_entries);
++		return -EPERM;
++	}
++
++	if (init->expn_table_entries == U16_MAX) {
++		IPAERR_RL("Expn table entries is %u\n",
++			init->expn_table_entries);
+ 		return -EPERM;
+ 	}
+ 

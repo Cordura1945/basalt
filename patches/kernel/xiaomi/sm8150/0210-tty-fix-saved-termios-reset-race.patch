@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Johan Hovold <johan@kernel.org>
 Date: Mon, 5 Oct 2026 18:17:25 -0400
-Subject: [PATCH 210/326] tty: fix saved termios reset race
+Subject: [PATCH 210/347] tty: fix saved termios reset race
 
 [ Upstream commit 8df07fe93573e9e548d6645273e9bcb6eb74059e ]
 

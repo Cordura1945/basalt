@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Yochai Eisenrich <echelonh@gmail.com>
 Date: Mon, 19 Oct 2026 05:48:51 +0000
-Subject: [PATCH 219/326] net: ipv6: ndisc: fix ndisc_ra_useropt to initialize
+Subject: [PATCH 219/347] net: ipv6: ndisc: fix ndisc_ra_useropt to initialize
  nduseropt_padX fields to zero to prevent an info-leak
 
 [ Upstream commit ae05340ccaa9d347fe85415609e075545bec589f ]

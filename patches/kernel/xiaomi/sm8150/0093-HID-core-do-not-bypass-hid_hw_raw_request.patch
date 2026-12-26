@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Benjamin Tissoires <bentiss@kernel.org>
 Date: Thu, 10 Jul 2025 16:01:35 +0200
-Subject: [PATCH 093/326] HID: core: do not bypass hid_hw_raw_request
+Subject: [PATCH 093/347] HID: core: do not bypass hid_hw_raw_request
 
 commit c2ca42f190b6714d6c481dfd3d9b62ea091c946b upstream.
 

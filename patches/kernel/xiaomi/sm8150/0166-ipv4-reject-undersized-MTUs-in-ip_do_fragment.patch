@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Yong Wang <edragain@163.com>
 Date: Fri, 14 Aug 2026 01:35:26 +0800
-Subject: [PATCH 166/326] ipv4: reject undersized MTUs in ip_do_fragment()
+Subject: [PATCH 166/347] ipv4: reject undersized MTUs in ip_do_fragment()
 
 commit c0726f0caf8c6b3208552949e17d23634a2f3129 upstream.
 

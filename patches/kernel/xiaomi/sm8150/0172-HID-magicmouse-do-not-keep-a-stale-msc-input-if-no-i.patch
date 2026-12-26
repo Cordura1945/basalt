@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Jose=20Villase=C3=B1or=20Montfort?= <pepemontfort@gmail.com>
 Date: Wed, 26 Aug 2026 09:47:02 -0400
-Subject: [PATCH 172/326] HID: magicmouse: do not keep a stale msc->input if no
+Subject: [PATCH 172/347] HID: magicmouse: do not keep a stale msc->input if no
  input is claimed
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

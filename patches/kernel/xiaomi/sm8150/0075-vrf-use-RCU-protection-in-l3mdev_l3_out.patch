@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Fri, 7 Feb 2025 13:58:38 +0000
-Subject: [PATCH 075/326] vrf: use RCU protection in l3mdev_l3_out()
+Subject: [PATCH 075/347] vrf: use RCU protection in l3mdev_l3_out()
 
 [ Upstream commit 6d0ce46a93135d96b7fa075a94a88fe0da8e8773 ]
 

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Michael Bommarito <michael.bommarito@gmail.com>
 Date: Wed, 17 Jun 2026 20:50:43 -0400
-Subject: [PATCH 185/326] usb: gadget: configfs: fix out-of-bounds read of
+Subject: [PATCH 185/347] usb: gadget: configfs: fix out-of-bounds read of
  qw_sign
 
 [ Upstream commit f63edb54d8f738f9c21e2068c777ae1c097df6b7 ]

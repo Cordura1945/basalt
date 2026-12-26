@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Xiang Mei <xmei5@asu.edu>
 Date: Sat, 4 Jul 2026 14:03:32 -0700
-Subject: [PATCH 271/326] xfrm6: fix out-of-bounds write in xfrm6_input_addr()
+Subject: [PATCH 271/347] xfrm6: fix out-of-bounds write in xfrm6_input_addr()
  when secpath is full
 
 [ Upstream commit 5d9e3bf34fec9a5d237e4b7cef4a707bc2e091bc ]

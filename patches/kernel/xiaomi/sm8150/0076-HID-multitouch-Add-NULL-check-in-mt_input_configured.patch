@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Charles Han <hanchunchao@inspur.com>
 Date: Fri, 15 Nov 2024 14:26:21 +0800
-Subject: [PATCH 076/326] HID: multitouch: Add NULL check in
+Subject: [PATCH 076/347] HID: multitouch: Add NULL check in
  mt_input_configured
 
 [ Upstream commit 9b8e2220d3a052a690b1d1b23019673e612494c5 ]

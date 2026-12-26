@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Jakub Kicinski <kuba@kernel.org>
 Date: Tue, 5 Nov 2024 17:52:34 -0800
-Subject: [PATCH 062/326] netlink: terminate outstanding dump on socket close
+Subject: [PATCH 062/347] netlink: terminate outstanding dump on socket close
 
 [ Upstream commit 1904fb9ebf911441f90a68e96b22aa73e4410505 ]
 

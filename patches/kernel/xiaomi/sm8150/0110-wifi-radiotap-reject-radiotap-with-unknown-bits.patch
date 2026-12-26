@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Johannes Berg <johannes.berg@intel.com>
 Date: Tue, 17 Feb 2026 13:05:26 +0100
-Subject: [PATCH 110/326] wifi: radiotap: reject radiotap with unknown bits
+Subject: [PATCH 110/347] wifi: radiotap: reject radiotap with unknown bits
 
 commit c854758abe0b8d86f9c43dc060ff56a0ee5b31e0 upstream.
 

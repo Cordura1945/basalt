@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Wed, 1 Apr 2026 15:47:21 +0000
-Subject: [PATCH 123/326] ipv6: avoid overflows in ip6_datagram_send_ctl()
+Subject: [PATCH 123/347] ipv6: avoid overflows in ip6_datagram_send_ctl()
 
 [ Upstream commit 4e453375561fc60820e6b9d8ebeb6b3ee177d42e ]
 

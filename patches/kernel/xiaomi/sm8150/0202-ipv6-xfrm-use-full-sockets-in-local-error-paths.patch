@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Zhiling Zou <zhilinz@nebusec.ai>
 Date: Mon, 3 Aug 2026 21:28:58 +0800
-Subject: [PATCH 202/326] ipv6: xfrm: use full sockets in local error paths
+Subject: [PATCH 202/347] ipv6: xfrm: use full sockets in local error paths
 
 commit 6973a21ee73c5567f883813c8ef414774b45892f upstream.
 

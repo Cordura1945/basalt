@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Nguyen Ngoc Thang <ngocthang2710.1999@gmail.com>
 Date: Sun, 13 Sep 2026 20:44:46 +0700
-Subject: [PATCH 199/326] ALSA: pcm: set timer->private_data before registering
+Subject: [PATCH 199/347] ALSA: pcm: set timer->private_data before registering
  the PCM timer
 
 [ Upstream commit 1e713f9bb2ac583521f06b0eb4e22440b1e3d078 ]

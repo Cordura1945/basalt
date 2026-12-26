@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Desnes Nunes <desnesn@redhat.com>
 Date: Fri, 31 Oct 2025 01:34:36 -0300
-Subject: [PATCH 105/326] usb: storage: Fix memory leak in USB bulk transport
+Subject: [PATCH 105/347] usb: storage: Fix memory leak in USB bulk transport
 
 commit 41e99fe2005182139b1058db71f0d241f8f0078c upstream.
 

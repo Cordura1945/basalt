@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lee Jones <lee@kernel.org>
 Date: Wed, 27 May 2026 17:05:26 +0100
-Subject: [PATCH 133/326] HID: wacom: Fix OOB write in
+Subject: [PATCH 133/347] HID: wacom: Fix OOB write in
  wacom_hid_set_device_mode()
 
 commit c0a8899e02ddebd51e2589835182c239c2e224ae upstream.

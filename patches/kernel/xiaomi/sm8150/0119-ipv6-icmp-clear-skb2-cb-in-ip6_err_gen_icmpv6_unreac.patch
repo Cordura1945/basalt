@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Thu, 26 Mar 2026 20:26:08 +0000
-Subject: [PATCH 119/326] ipv6: icmp: clear skb2->cb[] in
+Subject: [PATCH 119/347] ipv6: icmp: clear skb2->cb[] in
  ip6_err_gen_icmpv6_unreach()
 
 [ Upstream commit 86ab3e55673a7a49a841838776f1ab18d23a67b5 ]

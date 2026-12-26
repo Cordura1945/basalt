@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Vamsi Krishna Gattupalli <quic_vgattupa@quicinc.com>
 Date: Thu, 25 Feb 2021 16:24:16 +0530
-Subject: [PATCH 289/326] msm: adsprpc: Do length check to avoid arbitrary
+Subject: [PATCH 289/347] msm: adsprpc: Do length check to avoid arbitrary
  memory access
 
 Do length check while mapping ion buffers to

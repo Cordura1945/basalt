@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Kuniyuki Iwashima <kuniyu@google.com>
 Date: Fri, 4 Jul 2025 05:48:18 +0000
-Subject: [PATCH 090/326] netlink: Fix wraparounds of sk->sk_rmem_alloc.
+Subject: [PATCH 090/347] netlink: Fix wraparounds of sk->sk_rmem_alloc.
 
 [ Upstream commit ae8f160e7eb24240a2a79fc4c815c6a0d4ee16cc ]
 

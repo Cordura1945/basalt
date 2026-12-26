@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Michal Kosiorek <mkosiorek121@gmail.com>
 Date: Fri, 10 Jul 2026 22:30:15 +0000
-Subject: [PATCH 143/326] xfrm: defensively unhash xfrm_state lists in
+Subject: [PATCH 143/347] xfrm: defensively unhash xfrm_state lists in
  __xfrm_state_delete
 
 [ Upstream commit 14acf9652e5690de3c7486c6db5fb8dafd0a32a3 ]

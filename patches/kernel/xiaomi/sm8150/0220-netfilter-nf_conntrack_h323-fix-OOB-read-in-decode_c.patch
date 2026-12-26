@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Vahagn Vardanian <vahagn@redrays.io>
 Date: Wed, 21 Oct 2026 03:24:20 -0700
-Subject: [PATCH 220/326] netfilter: nf_conntrack_h323: fix OOB read in
+Subject: [PATCH 220/347] netfilter: nf_conntrack_h323: fix OOB read in
  decode_choice()
 
 [ Upstream commit baed0d9ba91d4f390da12d5039128ee897253d60 ]

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Mon, 8 Jun 2026 16:46:13 +0000
-Subject: [PATCH 320/326] ip6_vti: fix incorrect tunnel matching in
+Subject: [PATCH 320/347] ip6_vti: fix incorrect tunnel matching in
  vti6_tnl_lookup()
 
 [ Upstream commit a5c0359f5cbc51a2e2b114d6041e0f3c73f903e9 ]

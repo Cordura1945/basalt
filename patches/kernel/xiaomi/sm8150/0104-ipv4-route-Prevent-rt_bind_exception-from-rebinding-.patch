@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Chuang Wang <nashuiliang@gmail.com>
 Date: Tue, 11 Nov 2025 14:43:24 +0800
-Subject: [PATCH 104/326] ipv4: route: Prevent rt_bind_exception() from
+Subject: [PATCH 104/347] ipv4: route: Prevent rt_bind_exception() from
  rebinding stale fnhe
 
 commit ac1499fcd40fe06479e9b933347b837ccabc2a40 upstream.

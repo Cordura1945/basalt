@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Ziqing Chen <chenziqing@xiaomi.com>
 Date: Tue, 14 Apr 2026 21:24:37 +0800
-Subject: [PATCH 128/326] ALSA: control: Validate buf_len before strnlen() in
+Subject: [PATCH 128/347] ALSA: control: Validate buf_len before strnlen() in
  snd_ctl_elem_init_enum_names()
 
 commit e0da8a8cac74f4b9f577979d131f0d2b88a84487 upstream.

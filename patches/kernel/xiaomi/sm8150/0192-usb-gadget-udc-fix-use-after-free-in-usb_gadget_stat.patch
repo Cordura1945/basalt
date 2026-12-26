@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Jimmy Hu <hhhuuu@google.com>
 Date: Mon, 8 Dec 2025 16:05:23 -0500
-Subject: [PATCH 192/326] usb: gadget: udc: fix use-after-free in
+Subject: [PATCH 192/347] usb: gadget: udc: fix use-after-free in
  usb_gadget_state_work
 
 [ Upstream commit baeb66fbd4201d1c4325074e78b1f557dff89b5b ]

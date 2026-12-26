@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gururaj Pandurangi <panduran@qti.qualcomm.com>
+Date: Mon, 14 Sep 2026 17:36:01 -0700
+Subject: [PATCH 337/347] qcacld-3.0: Fix MMIE length underflow in RMF
+ disconnect frame
+
+lim_process_rmf_disconnect_frame() subtracts the MMIE length from
+the claimed deauth/disassoc frame length without checking that the
+frame length is at least as large as the MMIE. If the cipher-derived
+MMIE length exceeds the claimed frame length, the unsigned
+subtraction underflows and produces a bogus, oversized extracted
+length.
+
+Reject the frame when the claimed length is smaller than the MMIE
+length, before performing the subtraction. The related OOB read in
+extract_roam_event_tlv(), also covered by this CR, is already fixed
+by a separate change.
+
+Change-Id: Idb0c915a6c233e0b4f3af37fc0d4327377e467a5
+CRs-Fixed: 4657002
+(cherry picked from commit 5ad8168650b7af713ae63c1f805afbb332cc1a1c)
+
+Origin: https://git.codelinaro.org/clo/la/platform/vendor/qcom-opensource/wlan/qcacld-3.0 24ecc08e1913862776156977f0f1fa1e435d8aa9
+---
+ drivers/staging/qcacld-3.0/core/mac/src/pe/lim/lim_api.c | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/drivers/staging/qcacld-3.0/core/mac/src/pe/lim/lim_api.c b/drivers/staging/qcacld-3.0/core/mac/src/pe/lim/lim_api.c
+index 44175b47c..aa4ce8113 100644
+--- a/drivers/staging/qcacld-3.0/core/mac/src/pe/lim/lim_api.c
++++ b/drivers/staging/qcacld-3.0/core/mac/src/pe/lim/lim_api.c
+@@ -2433,6 +2433,13 @@ uint8_t *lim_process_rmf_disconnect_frame(struct mac_context *mac,
+ 	mmie_len = (mgmtcipherset & (1 << WLAN_CRYPTO_CIPHER_AES_CMAC) ?
+ 		    cds_get_mmie_size() : cds_get_gmac_mmie_size());
+ 
++	if (deauth_disassoc_frame_len < mmie_len) {
++		pe_err("Frame len %d less than MMIE len %d",
++		       deauth_disassoc_frame_len, mmie_len);
++		*extracted_length = 0;
++		return NULL;
++	}
++
+ 	efrm = orig_ptr + deauth_disassoc_frame_len;
+ 	if (!mac->pmf_offload &&
+ 	    !wlan_crypto_is_mmie_valid(session->vdev, orig_ptr, efrm)) {

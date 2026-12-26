@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Tao Xue <xuetao09@huawei.com>
 Date: Mon, 21 Jul 2025 17:39:08 +0800
-Subject: [PATCH 097/326] usb: gadget : fix use-after-free in
+Subject: [PATCH 097/347] usb: gadget : fix use-after-free in
  composite_dev_cleanup()
 
 commit 151c0aa896c47a4459e07fee7d4843f44c1bb18e upstream.

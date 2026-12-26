@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Kyle Zeng <kylebot@openai.com>
 Date: Wed, 7 Oct 2026 18:14:00 -0700
-Subject: [PATCH 216/326] netlink: avoid hashing the network namespace pointer
+Subject: [PATCH 216/347] netlink: avoid hashing the network namespace pointer
 
 [ Upstream commit f88bb3606e4bd11ee035b682cddc2999e604609a ]
 

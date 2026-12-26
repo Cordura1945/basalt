@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: jinguiw <quic_jinguiw@quicinc.com>
 Date: Tue, 2 Jul 2024 15:22:37 +0530
-Subject: [PATCH 304/326] msm: camera: icp: io buf config num validation
+Subject: [PATCH 304/347] msm: camera: icp: io buf config num validation
 
 There are only limitations for CAM_BUF_IN and CAM_BUF_OUT in
 config validation, but there will be CAM_BUF_IN_OUT type also.

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Al Viro <viro@zeniv.linux.org.uk>
 Date: Sun, 27 Apr 2025 15:41:51 -0400
-Subject: [PATCH 085/326] __legitimize_mnt(): check for MNT_SYNC_UMOUNT should
+Subject: [PATCH 085/347] __legitimize_mnt(): check for MNT_SYNC_UMOUNT should
  be under mount_lock
 
 [ Upstream commit 250cf3693060a5f803c5f1ddc082bb06b16112a9 ]

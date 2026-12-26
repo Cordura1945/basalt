@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Sonali Pradhan <sonalipradhan@google.com>
 Date: Tue, 28 Jul 2026 20:24:32 +0000
-Subject: [PATCH 157/326] ALSA: usb-audio: Clamp frame size in
+Subject: [PATCH 157/347] ALSA: usb-audio: Clamp frame size in
  implicit-feedback mode
 
 commit 8d7a30c50c2e58a6839634ed0acde14466d1dc61 upstream.

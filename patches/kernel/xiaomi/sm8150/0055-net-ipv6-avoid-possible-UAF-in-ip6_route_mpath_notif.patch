@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Sun, 3 Mar 2024 14:48:00 +0000
-Subject: [PATCH 055/326] net/ipv6: avoid possible UAF in
+Subject: [PATCH 055/347] net/ipv6: avoid possible UAF in
  ip6_route_mpath_notify()
 
 [ Upstream commit 685f7d531264599b3f167f1e94bbd22f120e5fab ]

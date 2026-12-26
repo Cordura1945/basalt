@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Sun, 5 Jul 2026 18:17:54 +0000
-Subject: [PATCH 171/326] ipv4: igmp: Fix potential UAF in
+Subject: [PATCH 171/347] ipv4: igmp: Fix potential UAF in
  igmp_gq_start_timer()
 
 commit 7b19c0f81ed1fdaec6bc522569be367199a9edf3 upstream.

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Thu, 8 Jan 2026 10:19:27 +0000
-Subject: [PATCH 193/326] wifi: avoid kernel-infoleak from struct iw_point
+Subject: [PATCH 193/347] wifi: avoid kernel-infoleak from struct iw_point
 
 commit 21cbf883d073abbfe09e3924466aa5e0449e7261 upstream.
 

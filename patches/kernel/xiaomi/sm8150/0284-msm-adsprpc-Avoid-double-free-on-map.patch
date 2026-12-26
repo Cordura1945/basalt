@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Abhinav Parihar <quic_parihar@quicinc.com>
 Date: Mon, 30 Dec 2024 14:48:16 +0530
-Subject: [PATCH 284/326] msm: adsprpc: Avoid double free on map
+Subject: [PATCH 284/347] msm: adsprpc: Avoid double free on map
 
 Decrement and check the ref count of map
 inside the lock. Otherwise, two threads may

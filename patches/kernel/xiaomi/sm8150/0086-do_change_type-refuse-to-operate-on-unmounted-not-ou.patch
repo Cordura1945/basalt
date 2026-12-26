@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Al Viro <viro@zeniv.linux.org.uk>
 Date: Wed, 4 Jun 2025 12:27:08 -0400
-Subject: [PATCH 086/326] do_change_type(): refuse to operate on unmounted/not
+Subject: [PATCH 086/347] do_change_type(): refuse to operate on unmounted/not
  ours mounts
 
 [ Upstream commit 12f147ddd6de7382dad54812e65f3f08d05809fc ]

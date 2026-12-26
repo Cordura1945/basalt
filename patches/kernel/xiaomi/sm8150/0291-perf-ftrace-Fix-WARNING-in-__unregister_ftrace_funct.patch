@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Rik van Riel <riel@surriel.com>
 Date: Wed, 27 May 2026 11:13:01 -0400
-Subject: [PATCH 291/326] perf/ftrace: Fix WARNING in
+Subject: [PATCH 291/347] perf/ftrace: Fix WARNING in
  __unregister_ftrace_function
 
 [ Upstream commit 9581123304b23049437324038698af9fb56ee663 ]

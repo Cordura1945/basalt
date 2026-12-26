@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Al Viro <viro@zeniv.linux.org.uk>
 Date: Thu, 14 Aug 2025 01:44:31 -0400
-Subject: [PATCH 279/326] use uniform permission checks for all mount
+Subject: [PATCH 279/347] use uniform permission checks for all mount
  propagation changes
 
 [ Upstream commit cffd0441872e7f6b1fce5e78fb1c99187a291330 ]

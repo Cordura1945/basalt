@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Wed, 5 Feb 2025 15:51:18 +0000
-Subject: [PATCH 078/326] ipv6: use RCU protection in ip6_default_advmss()
+Subject: [PATCH 078/347] ipv6: use RCU protection in ip6_default_advmss()
 
 [ Upstream commit 3c8ffcd248da34fc41e52a46e51505900115fc2a ]
 

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Ye Bin <yebin10@huawei.com>
 Date: Mon, 11 Aug 2025 22:18:30 +0800
-Subject: [PATCH 100/326] fs/buffer: fix use-after-free when call bh_read()
+Subject: [PATCH 100/347] fs/buffer: fix use-after-free when call bh_read()
  helper
 
 [ Upstream commit 7375f22495e7cd1c5b3b5af9dcc4f6dffe34ce49 ]

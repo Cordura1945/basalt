@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Baul Lee <baul.lee@xbow.com>
 Date: Wed, 5 Aug 2026 10:34:41 +0900
-Subject: [PATCH 314/326] ALSA: usb-audio: fix OOB write on Type II inbound
+Subject: [PATCH 314/347] ALSA: usb-audio: fix OOB write on Type II inbound
  URBs
 
 commit 69ee44e1a23be62318189dc4b37fa4ad94053269 upstream.

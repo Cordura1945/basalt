@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Michael Bommarito <michael.bommarito@gmail.com>
 Date: Thu, 11 Jun 2026 08:54:55 -0400
-Subject: [PATCH 299/326] net: qrtr: fix 32-bit integer overflow in
+Subject: [PATCH 299/347] net: qrtr: fix 32-bit integer overflow in
  qrtr_endpoint_post()
 
 commit 20054869770c7df060c5ecee3e8bbf9029c47191 upstream.

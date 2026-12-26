@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Bjorn Andersson <bjorn.andersson@oss.qualcomm.com>
 Date: Wed, 30 Jul 2025 15:51:51 -0500
-Subject: [PATCH 309/326] soc: qcom: mdt_loader: Deal with zero e_shentsize
+Subject: [PATCH 309/347] soc: qcom: mdt_loader: Deal with zero e_shentsize
 
 commit 25daf9af0ac1bf12490b723b5efaf8dcc85980bc upstream.
 

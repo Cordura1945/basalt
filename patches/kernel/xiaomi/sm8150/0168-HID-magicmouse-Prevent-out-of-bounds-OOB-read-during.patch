@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lee Jones <lee@kernel.org>
 Date: Thu, 16 Apr 2026 14:16:54 +0100
-Subject: [PATCH 168/326] HID: magicmouse: Prevent out-of-bounds (OOB) read
+Subject: [PATCH 168/347] HID: magicmouse: Prevent out-of-bounds (OOB) read
  during DOUBLE_REPORT_ID
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

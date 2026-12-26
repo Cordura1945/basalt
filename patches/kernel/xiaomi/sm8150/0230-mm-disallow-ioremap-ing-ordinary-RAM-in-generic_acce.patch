@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: "David Hildenbrand (Arm)" <david@kernel.org>
 Date: Tue, 10 Nov 2026 12:21:12 -0500
-Subject: [PATCH 230/326] mm: disallow ioremap'ing ordinary RAM in
+Subject: [PATCH 230/347] mm: disallow ioremap'ing ordinary RAM in
  generic_access_phys()
 
 [ Upstream commit 4590752e20aa393cc0d4fe538c0747d14a98c97a ]

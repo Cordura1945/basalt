@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Chris Mason <mason@kernel.org>
 Date: Fri, 13 Nov 2026 23:32:39 -0500
-Subject: [PATCH 235/326] aio: fix NULL deref when a fault races ring
+Subject: [PATCH 235/347] aio: fix NULL deref when a fault races ring
  truncation
 
 [ Upstream commit d53b5aa5cfae27e4d236fc0ab9581085d27f7d33 ]

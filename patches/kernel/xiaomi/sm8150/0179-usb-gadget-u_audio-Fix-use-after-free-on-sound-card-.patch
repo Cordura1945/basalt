@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Sonali Pradhan <sonalipradhan@google.com>
 Date: Fri, 4 Sep 2026 09:40:52 +0000
-Subject: [PATCH 179/326] usb: gadget: u_audio: Fix use-after-free on sound
+Subject: [PATCH 179/347] usb: gadget: u_audio: Fix use-after-free on sound
  card disconnect
 
 commit 858965947081d10d41d9a1010a540d3d5eea958b upstream.

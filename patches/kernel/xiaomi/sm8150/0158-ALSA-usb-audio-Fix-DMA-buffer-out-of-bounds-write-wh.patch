@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Sonali Pradhan <sonalipradhan@google.com>
 Date: Tue, 28 Jul 2026 20:17:16 +0000
-Subject: [PATCH 158/326] ALSA: usb-audio: Fix DMA buffer out-of-bounds write
+Subject: [PATCH 158/347] ALSA: usb-audio: Fix DMA buffer out-of-bounds write
  when fill_max is set
 
 commit d0199ae1666ff9ae2d1d568d64c3430d4c47f0e5 upstream.

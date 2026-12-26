@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Nickolai Zeldovich <nickolai@csail.mit.edu>
 Date: Tue, 10 Nov 2026 19:40:03 -0500
-Subject: [PATCH 233/326] mm/mlock: use a long for the page count in
+Subject: [PATCH 233/347] mm/mlock: use a long for the page count in
  mlock_fixup()
 
 [ Upstream commit 3ae91e3079b1504ef162b2884454d5f1421f4eb9 ]

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: HyeongJun An <sammiee5311@gmail.com>
 Date: Tue, 1 Sep 2026 18:04:09 +0900
-Subject: [PATCH 181/326] ALSA: usb-audio: fix OOB write in
+Subject: [PATCH 181/347] ALSA: usb-audio: fix OOB write in
  snd_usbmidi_us122l_output()
 
 commit e4637ce34607f1733a34a57294966d26b263e626 upstream.

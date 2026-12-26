@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Kuniyuki Iwashima <kuniyu@google.com>
 Date: Mon, 14 Sep 2026 01:14:01 +0000
-Subject: [PATCH 200/326] tcp: Don't call skb_clone_and_charge_r() for close()d
+Subject: [PATCH 200/347] tcp: Don't call skb_clone_and_charge_r() for close()d
  listener in tcp_v6_do_rcv().
 
 [ Upstream commit 8e759cd1f6444a946bd1fd2b2b29eea582eea1d5 ]

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Jack Pham <quic_jackp@quicinc.com>
 Date: Wed, 25 May 2022 13:35:33 -0700
-Subject: [PATCH 287/326] platform: msm: usb_bam: Fix potential use-after-free
+Subject: [PATCH 287/347] platform: msm: usb_bam: Fix potential use-after-free
  in connect_pipe
 
 In the connect_pipe() failure path, the allocated pipe is freed but

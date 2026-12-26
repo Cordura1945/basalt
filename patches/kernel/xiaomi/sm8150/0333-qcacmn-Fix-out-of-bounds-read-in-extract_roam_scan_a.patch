@@ -1,0 +1,51 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Akshay Mohite <mohite@qti.qualcomm.com>
+Date: Mon, 21 Jul 2025 20:11:04 +0530
+Subject: [PATCH 333/347] qcacmn: Fix out of bounds read in
+ extract_roam_scan_ap_stats_tlv
+
+In API extract_roam_scan_ap_stats_tlv(), for loop is implemented
+to extract AP info from a param_buf structure and store it in
+a dst buffer starting from index value ap_idx.
+The loop iterates num_cand times, where num_cand is the number
+of candidate APs to be extracted. However, the issue arises
+when the num_cand value exceeds the remaining number of APs
+in the param_buf structure, starting from the ap_idx index.
+This can cause the loop to access memory outside the bounds
+of the param_buf structure.
+
+To fix this, add a check before the for loop to ensure that
+the num_cand value does not exceed the remaining number of
+APs in the param_buf structure,starting from the
+ap_idx index.
+
+CRs-Fixed: 4218517
+Change-Id: I46504dfd17da652fddd0bcea2f3f062420b3a9ff
+
+Origin: https://git.codelinaro.org/clo/la/platform/vendor/qcom-opensource/wlan/qca-wifi-host-cmn a676bd5e81d78c678a77f4933d82ab095cf51aab
+---
+ .../qca-wifi-host-cmn/wmi/src/wmi_unified_tlv.c       | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/staging/qca-wifi-host-cmn/wmi/src/wmi_unified_tlv.c b/drivers/staging/qca-wifi-host-cmn/wmi/src/wmi_unified_tlv.c
+index 64b25da2f..19eae3a24 100644
+--- a/drivers/staging/qca-wifi-host-cmn/wmi/src/wmi_unified_tlv.c
++++ b/drivers/staging/qca-wifi-host-cmn/wmi/src/wmi_unified_tlv.c
+@@ -12888,9 +12888,14 @@ extract_roam_scan_ap_stats_tlv(wmi_unified_t wmi_handle, void *evt_buf,
+ 		return QDF_STATUS_E_FAILURE;
+ 	}
+ 
+-	if (ap_idx >= param_buf->num_roam_ap_info) {
+-		wmi_err("Invalid roam scan AP tlv ap_idx:%d total_ap:%d",
+-			ap_idx, param_buf->num_roam_ap_info);
++	/*
++	 * Check to validate that the requested number of APs do not exceed the
++	 * remaining APs in param_buf after ap_idx to prevent out of bounds
++	 * access.
++	 */
++	if ((ap_idx + num_cand) > param_buf->num_roam_ap_info) {
++		wmi_err("Invalid roam scan AP tlv ap_idx:%d, num_cand:%d, total_ap:%d",
++			ap_idx, num_cand, param_buf->num_roam_ap_info);
+ 		return QDF_STATUS_E_FAILURE;
+ 	}
+ 

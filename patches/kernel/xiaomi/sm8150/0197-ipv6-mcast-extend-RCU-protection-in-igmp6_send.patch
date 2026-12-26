@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Wed, 16 Sep 2026 17:12:32 +0900
-Subject: [PATCH 197/326] ipv6: mcast: extend RCU protection in igmp6_send()
+Subject: [PATCH 197/347] ipv6: mcast: extend RCU protection in igmp6_send()
 
 [ Upstream commit 087c1faa594fa07a66933d750c0b2610aa1a2946 ]
 

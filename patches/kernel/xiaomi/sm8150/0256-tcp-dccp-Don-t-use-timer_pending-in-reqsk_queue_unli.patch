@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Kuniyuki Iwashima <kuniyu@amazon.com>
 Date: Mon, 14 Oct 2024 15:33:12 -0700
-Subject: [PATCH 256/326] tcp/dccp: Don't use timer_pending() in
+Subject: [PATCH 256/347] tcp/dccp: Don't use timer_pending() in
  reqsk_queue_unlink().
 
 commit e8c526f2bdf1845bedaf6a478816a3d06fa78b8f upstream.

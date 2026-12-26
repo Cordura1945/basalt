@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Shigeru Yoshida <syoshida@redhat.com>
 Date: Thu, 25 Dec 2025 21:22:37 +0530
-Subject: [PATCH 190/326] ipv4: Fix uninit-value access in __ip_make_skb()
+Subject: [PATCH 190/347] ipv4: Fix uninit-value access in __ip_make_skb()
 
 commit fc1092f51567277509563800a3c56732070b6aa4 upstream.
 

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Syed Labeeq Sajid Bukhari <syedlabeeq@gmail.com>
 Date: Thu, 10 Sep 2026 19:03:43 +0500
-Subject: [PATCH 208/326] usb: storage: sierra_ms: reject short SWoC info
+Subject: [PATCH 208/347] usb: storage: sierra_ms: reject short SWoC info
  transfers
 
 commit 8a0200d14acd9db388b85cd016e68a4e60d900ec upstream.

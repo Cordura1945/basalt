@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Junyoung Jang <graypanda.inzag@gmail.com>
 Date: Mon, 9 Nov 2026 21:53:11 +0900
-Subject: [PATCH 244/326] igmp: use the joined device when leaving a multicast
+Subject: [PATCH 244/347] igmp: use the joined device when leaving a multicast
  group
 
 [ Upstream commit 19ec8416a76c08326fe5f814410a1b43046e63be ]

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Jann Horn <jannh@google.com>
 Date: Fri, 3 Jul 2026 20:30:02 +0200
-Subject: [PATCH 169/326] HID: core: fix number/pointer type confusion on long
+Subject: [PATCH 169/347] HID: core: fix number/pointer type confusion on long
  items
 
 commit 28abce951343fcec26e397610868efa4e1395c3f upstream.

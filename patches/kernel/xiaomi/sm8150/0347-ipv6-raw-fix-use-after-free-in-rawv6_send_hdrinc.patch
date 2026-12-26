@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Zhou Qiuyue <n0ps1edzz@gmail.com>
 Date: Sat, 14 Nov 2026 20:37:52 -0500
-Subject: [PATCH 326/326] ipv6: raw: fix use-after-free in rawv6_send_hdrinc()
+Subject: [PATCH 347/347] ipv6: raw: fix use-after-free in rawv6_send_hdrinc()
 
 [ Upstream commit 66dfb2cacda7faae614d688943d85e75abf7f586 ]
 

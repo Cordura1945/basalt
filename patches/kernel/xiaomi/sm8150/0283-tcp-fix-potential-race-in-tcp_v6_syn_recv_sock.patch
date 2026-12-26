@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Fri, 4 Sep 2026 11:34:56 -0700
-Subject: [PATCH 283/326] tcp: fix potential race in tcp_v6_syn_recv_sock()
+Subject: [PATCH 283/347] tcp: fix potential race in tcp_v6_syn_recv_sock()
 
 [ Upstream commit 858d2a4f67ff69e645a43487ef7ea7f28f06deae ]
 

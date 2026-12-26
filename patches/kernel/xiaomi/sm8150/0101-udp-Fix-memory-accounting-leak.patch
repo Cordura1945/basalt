@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Kuniyuki Iwashima <kuniyu@amazon.com>
 Date: Tue, 1 Apr 2025 11:44:43 -0700
-Subject: [PATCH 101/326] udp: Fix memory accounting leak.
+Subject: [PATCH 101/347] udp: Fix memory accounting leak.
 
 commit df207de9d9e7a4d92f8567e2c539d9c8c12fd99d upstream.
 

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@kernel.org>
 Date: Thu, 1 Oct 2026 22:12:53 +0000
-Subject: [PATCH 272/326] ipv4: free inet_opt and ireq_opt after an RCU grace
+Subject: [PATCH 272/347] ipv4: free inet_opt and ireq_opt after an RCU grace
  period
 
 commit e3f33b0a1d89d738e2b913dab519226eaf76e15b upstream.

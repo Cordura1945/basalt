@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Norbert Szetei <norbert@doyensec.com>
 Date: Fri, 4 Sep 2026 10:45:33 +0200
-Subject: [PATCH 178/326] net: skbuff: don't touch shared zerocopy state in
+Subject: [PATCH 178/347] net: skbuff: don't touch shared zerocopy state in
  skb_tx_error()
 
 [ Upstream commit f66bdb1cc0fcd227a062378f8be0b5873aa5600a ]

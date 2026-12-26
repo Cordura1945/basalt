@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Nikolaos Karaolidis <nick@karaolidis.com>
 Date: Wed, 11 Nov 2026 02:50:18 -0500
-Subject: [PATCH 252/326] fs: don't lose inodes that another LRU walker is
+Subject: [PATCH 252/347] fs: don't lose inodes that another LRU walker is
  isolating
 
 [ Upstream commit 8dc4116041e2b377e5e1b62ba98b37636f9f3968 ]

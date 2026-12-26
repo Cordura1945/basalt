@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Yuejie Shi <syjcnss@gmail.com>
 Date: Thu, 30 Jul 2026 11:52:32 +0800
-Subject: [PATCH 163/326] ipv6: fix Route Information option length validation
+Subject: [PATCH 163/347] ipv6: fix Route Information option length validation
 
 commit d1ad8fb2ac6a1afb71dc22d9ae8efb4dda96c824 upstream.
 

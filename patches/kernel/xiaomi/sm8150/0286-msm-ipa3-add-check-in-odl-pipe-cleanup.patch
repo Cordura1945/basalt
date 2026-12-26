@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Jagadeesh Ponduru <quic_jponduru@quicinc.com>
 Date: Tue, 5 Jul 2022 12:57:12 +0530
-Subject: [PATCH 286/326] msm: ipa3: add check in odl pipe cleanup
+Subject: [PATCH 286/347] msm: ipa3: add check in odl pipe cleanup
 
 Adding a change to check whether the pipe has been
 setup or not first before going to teardown the pipe.

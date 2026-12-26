@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Gichoon Han <gichoon.han@samsung.com>
 Date: Tue, 10 Nov 2026 15:00:21 +0900
-Subject: [PATCH 245/326] ALSA: usb-audio: Drop capture packets with bogus
+Subject: [PATCH 245/347] ALSA: usb-audio: Drop capture packets with bogus
  actual_length
 
 commit eed0e9583a290e6adbe3a8480bdae911f31e1ed9 upstream.

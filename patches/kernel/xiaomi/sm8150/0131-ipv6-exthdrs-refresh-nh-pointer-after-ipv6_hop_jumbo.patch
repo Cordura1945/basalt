@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Justin Iurman <justin.iurman@gmail.com>
 Date: Fri, 22 May 2026 13:20:13 +0200
-Subject: [PATCH 131/326] ipv6: exthdrs: refresh nh pointer after
+Subject: [PATCH 131/347] ipv6: exthdrs: refresh nh pointer after
  ipv6_hop_jumbo()
 
 commit d47548a36639095939f4747d4c43f2271366f565 upstream.

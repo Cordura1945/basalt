@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hyunwoo Kim <imv4bel@gmail.com>
 Date: Fri, 6 Nov 2026 17:54:24 +0900
-Subject: [PATCH 276/326] inet: reject unhashed sockets during established
+Subject: [PATCH 276/347] inet: reject unhashed sockets during established
  lookups
 
 [ Upstream commit 4e2b3ef19e0e04adca38442f07dd6bc93c712bf1 ]

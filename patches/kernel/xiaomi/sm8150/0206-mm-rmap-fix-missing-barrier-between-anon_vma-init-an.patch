@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Jinjiang Tu <tujinjiang@huawei.com>
 Date: Tue, 29 Sep 2026 15:47:38 -0400
-Subject: [PATCH 206/326] mm/rmap: fix missing barrier between anon_vma init
+Subject: [PATCH 206/347] mm/rmap: fix missing barrier between anon_vma init
  and vma->anon_vma publish
 
 [ Upstream commit b6ac0b3f6013c168f22cad97e79967accacb08e1 ]

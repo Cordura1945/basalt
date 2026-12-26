@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Xinyu Liu <1171169449@qq.com>
 Date: Wed, 9 Jul 2025 11:55:33 +0800
-Subject: [PATCH 091/326] usb: gadget: configfs: Fix OOB read on empty string
+Subject: [PATCH 091/347] usb: gadget: configfs: Fix OOB read on empty string
  write
 
 commit 3014168731b7930300aab656085af784edc861f6 upstream.

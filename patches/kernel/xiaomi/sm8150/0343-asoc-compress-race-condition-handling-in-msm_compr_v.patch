@@ -1,0 +1,44 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Neha Fakeerappa Bandi <nbandi@qti.qualcomm.com>
+Date: Sun, 29 Mar 2026 23:32:48 -0700
+Subject: [PATCH 343/347] asoc: compress: race condition handling in
+ msm_compr_volume_put function
+
+protect driver data using mutex lock available to protect against
+race condition due to multiple thread access.
+
+Change-Id: I480b0a09efe016012d3da0093de76b0a1d75ae53
+Signed-off-by: Neha Fakeerappa Bandi <nbandi@qti.qualcomm.com>
+(cherry picked from commit f2fb042595e7321e3ea9d1856447354e748c4dca)
+(cherry picked from commit ffffc42dcfb12a750ed42df4240715b18f77cb63)
+(cherry picked from commit d042fa424142db8f1156e4e0bf085bc7f3c6915a)
+(cherry picked from commit db0e5b5bf26e97be78b6a4d5ac48975f590f9add)
+(cherry picked from commit fac0607b387df0ac3cee60dba66174387a396fed)
+(cherry picked from commit 64e1fbeaafe152cc87c4803632b3c9cb480ade02)
+
+Origin: https://git.codelinaro.org/clo/la/platform/vendor/opensource/audio-kernel 3db176d8cacf7b19069f7695df12f197319bee0c
+---
+ techpack/audio/asoc/msm-compress-q6-v2.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/techpack/audio/asoc/msm-compress-q6-v2.c b/techpack/audio/asoc/msm-compress-q6-v2.c
+index 26aaa85e3..7bff60b62 100644
+--- a/techpack/audio/asoc/msm-compress-q6-v2.c
++++ b/techpack/audio/asoc/msm-compress-q6-v2.c
+@@ -3197,7 +3197,7 @@ static int msm_compr_volume_put(struct snd_kcontrol *kcontrol,
+ 			__func__, fe_id);
+ 		return -EINVAL;
+ 	}
+-
++	mutex_lock(&pdata->lock);
+ 	cstream = pdata->cstream[fe_id];
+ 	volume = pdata->volume[fe_id];
+ 
+@@ -3207,6 +3207,7 @@ static int msm_compr_volume_put(struct snd_kcontrol *kcontrol,
+ 		 __func__, fe_id, volume[0], volume[1]);
+ 	if (cstream)
+ 		msm_compr_set_volume(cstream, volume[0], volume[1]);
++	mutex_unlock(&pdata->lock);
+ 	return 0;
+ }
+ 

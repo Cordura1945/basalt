@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Wed, 30 Jul 2025 13:17:38 +0000
-Subject: [PATCH 094/326] ipv6: reject malicious packets in ipv6_gso_segment()
+Subject: [PATCH 094/347] ipv6: reject malicious packets in ipv6_gso_segment()
 
 [ Upstream commit d45cf1e7d7180256e17c9ce88e32e8061a7887fe ]
 

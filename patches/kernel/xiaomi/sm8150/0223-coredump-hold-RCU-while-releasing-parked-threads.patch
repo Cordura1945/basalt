@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Christian Brauner <brauner@kernel.org>
 Date: Wed, 28 Oct 2026 13:13:31 -0400
-Subject: [PATCH 223/326] coredump: hold RCU while releasing parked threads
+Subject: [PATCH 223/347] coredump: hold RCU while releasing parked threads
 
 [ Upstream commit 61d58591aa0188bf2463e263962256316ff8b576 ]
 

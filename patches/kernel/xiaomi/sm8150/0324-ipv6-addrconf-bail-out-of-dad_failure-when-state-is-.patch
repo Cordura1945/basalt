@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Linmao Li <lilinmao@kylinos.cn>
 Date: Wed, 13 May 2026 10:55:09 +0800
-Subject: [PATCH 324/326] ipv6: addrconf: bail out of dad_failure when state is
+Subject: [PATCH 324/347] ipv6: addrconf: bail out of dad_failure when state is
  no longer POSTDAD
 
 [ Upstream commit 627ac78f2741e2ebd2225e2e953b6964a8a9182f ]

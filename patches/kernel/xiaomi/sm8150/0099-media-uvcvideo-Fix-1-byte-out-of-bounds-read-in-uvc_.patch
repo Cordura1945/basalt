@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Youngjun Lee <yjjuny.lee@samsung.com>
 Date: Tue, 10 Jun 2025 21:41:07 +0900
-Subject: [PATCH 099/326] media: uvcvideo: Fix 1-byte out-of-bounds read in
+Subject: [PATCH 099/347] media: uvcvideo: Fix 1-byte out-of-bounds read in
  uvc_parse_format()
 
 commit 782b6a718651eda3478b1824b37a8b3185d2740c upstream.

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@kernel.org>
 Date: Thu, 1 Oct 2026 19:11:38 +0000
-Subject: [PATCH 213/326] flow_dissector: avoid u16 truncation of skb->len when
+Subject: [PATCH 213/347] flow_dissector: avoid u16 truncation of skb->len when
  computing thoff
 
 [ Upstream commit 99bda1ecbd56905f8bd934b9cdccd3bd251192b1 ]

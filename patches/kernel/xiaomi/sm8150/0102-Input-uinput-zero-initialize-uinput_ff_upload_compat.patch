@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Zhen Ni <zhen.ni@easystack.cn>
 Date: Sun, 28 Sep 2025 14:37:37 +0800
-Subject: [PATCH 102/326] Input: uinput - zero-initialize
+Subject: [PATCH 102/347] Input: uinput - zero-initialize
  uinput_ff_upload_compat to avoid info leak
 
 commit d3366a04770eea807f2826cbdb96934dd8c9bf79 upstream.

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Sai Ritvik Tanksalkar <stanksal@purdue.edu>
 Date: Sun, 1 Feb 2026 13:22:40 +0000
-Subject: [PATCH 321/326] pstore/ram: fix buffer overflow in
+Subject: [PATCH 321/347] pstore/ram: fix buffer overflow in
  persistent_ram_save_old()
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

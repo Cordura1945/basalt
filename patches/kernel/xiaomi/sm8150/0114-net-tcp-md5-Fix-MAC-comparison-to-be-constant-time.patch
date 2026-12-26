@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Biggers <ebiggers@kernel.org>
 Date: Tue, 10 Mar 2026 13:17:08 -0700
-Subject: [PATCH 114/326] net/tcp-md5: Fix MAC comparison to be constant-time
+Subject: [PATCH 114/347] net/tcp-md5: Fix MAC comparison to be constant-time
 
 commit 46d0d6f50dab706637f4c18a470aac20a21900d3 upstream.
 

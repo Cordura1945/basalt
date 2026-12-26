@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hyunwoo Kim <imv4bel@gmail.com>
 Date: Tue, 10 Nov 2026 23:04:44 +0900
-Subject: [PATCH 249/326] tcp: fix NULL pointer dereference when restarting a
+Subject: [PATCH 249/347] tcp: fix NULL pointer dereference when restarting a
  Fast Open listener
 
 commit aa40afa831ebfe45e40a23721711059f2ac584d4 upstream.

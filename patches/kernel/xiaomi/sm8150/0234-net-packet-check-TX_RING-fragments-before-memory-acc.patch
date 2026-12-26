@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Kyle Zeng <kylebot@openai.com>
 Date: Thu, 12 Nov 2026 20:22:59 +0000
-Subject: [PATCH 234/326] net/packet: check TX_RING fragments before memory
+Subject: [PATCH 234/347] net/packet: check TX_RING fragments before memory
  accounting
 
 [ Upstream commit dc4dd12f80e499dc034710cd8195489abcf0b059 ]

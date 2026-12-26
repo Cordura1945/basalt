@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hui Peng <benquike@gmail.com>
 Date: Sun, 20 Sep 2026 23:17:02 +0000
-Subject: [PATCH 207/326] usb: core: clear both ep_in and ep_out for non-ep0
+Subject: [PATCH 207/347] usb: core: clear both ep_in and ep_out for non-ep0
  control endpoints
 
 commit 0e8baa78d872f2db440d8b9ded946ab8dceb89eb upstream.

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Miguel=20Pe=C3=B1aranda?= <mig.penaranda07@gmail.com>
 Date: Mon, 10 Aug 2026 14:12:09 +0200
-Subject: [PATCH 174/326] usb: usbfs: fix use-after-free of usb_device in
+Subject: [PATCH 174/347] usb: usbfs: fix use-after-free of usb_device in
  usbdev_release()
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

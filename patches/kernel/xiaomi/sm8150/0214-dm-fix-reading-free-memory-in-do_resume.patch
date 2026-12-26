@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Mikulas Patocka <mpatocka@redhat.com>
 Date: Tue, 13 Oct 2026 10:58:20 -0400
-Subject: [PATCH 214/326] dm: fix reading free memory in do_resume
+Subject: [PATCH 214/347] dm: fix reading free memory in do_resume
 
 [ Upstream commit c9417c1c5269e2bd0570fbe53e4ec03a8d31f008 ]
 

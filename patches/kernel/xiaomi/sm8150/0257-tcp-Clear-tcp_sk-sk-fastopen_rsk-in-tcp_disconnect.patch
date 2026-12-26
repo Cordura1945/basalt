@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Kuniyuki Iwashima <kuniyu@google.com>
 Date: Mon, 15 Sep 2025 17:56:46 +0000
-Subject: [PATCH 257/326] tcp: Clear tcp_sk(sk)->fastopen_rsk in
+Subject: [PATCH 257/347] tcp: Clear tcp_sk(sk)->fastopen_rsk in
  tcp_disconnect().
 
 [ Upstream commit 45c8a6cc2bcd780e634a6ba8e46bffbdf1fc5c01 ]

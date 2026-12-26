@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Aleksandr Nogikh <nogikh@google.com>
 Date: Thu, 21 May 2026 16:22:40 +0200
-Subject: [PATCH 136/326] signal: clear JOBCTL_PENDING_MASK for caller in
+Subject: [PATCH 136/347] signal: clear JOBCTL_PENDING_MASK for caller in
  zap_other_threads()
 
 [ Upstream commit 90918794a4e2c3b440f8fcf3847765a8b1d81b25 ]

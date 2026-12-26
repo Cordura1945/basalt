@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: David Dull <monderasdor@gmail.com>
 Date: Sat, 7 Mar 2026 20:26:21 +0200
-Subject: [PATCH 112/326] netfilter: x_tables: guard option walkers against
+Subject: [PATCH 112/347] netfilter: x_tables: guard option walkers against
  1-byte tail reads
 
 [ Upstream commit cfe770220ac2dbd3e104c6b45094037455da81d4 ]

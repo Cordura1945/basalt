@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Chen Ridong <chenridong@huawei.com>
 Date: Tue, 8 Oct 2024 12:46:39 +0000
-Subject: [PATCH 060/326] security/keys: fix slab-out-of-bounds in
+Subject: [PATCH 060/347] security/keys: fix slab-out-of-bounds in
  key_task_permission
 
 [ Upstream commit 4a74da044ec9ec8679e6beccc4306b936b62873f ]

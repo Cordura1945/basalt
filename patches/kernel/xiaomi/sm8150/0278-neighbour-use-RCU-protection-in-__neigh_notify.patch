@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Fri, 7 Feb 2025 13:58:35 +0000
-Subject: [PATCH 278/326] neighbour: use RCU protection in __neigh_notify()
+Subject: [PATCH 278/347] neighbour: use RCU protection in __neigh_notify()
 
 [ Upstream commit becbd5850c03ed33b232083dd66c6e38c0c0e569 ]
 

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Sun, 5 Jul 2026 18:17:55 +0000
-Subject: [PATCH 322/326] ipv6: mcast: Fix potential UAF in MLD delayed work
+Subject: [PATCH 322/347] ipv6: mcast: Fix potential UAF in MLD delayed work
 
 [ Upstream commit 9b26518b6896a16b809b1e42986f4ebac7bccc1e ]
 

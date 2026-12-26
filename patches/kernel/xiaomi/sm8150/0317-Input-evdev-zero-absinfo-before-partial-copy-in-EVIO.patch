@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Iv=C3=A1n=20Ezequiel=20Rodriguez?= <ivanrwcm25@gmail.com>
 Date: Tue, 1 Sep 2026 10:06:27 -0300
-Subject: [PATCH 317/326] Input: evdev - zero absinfo before partial copy in
+Subject: [PATCH 317/347] Input: evdev - zero absinfo before partial copy in
  EVIOCSABS
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

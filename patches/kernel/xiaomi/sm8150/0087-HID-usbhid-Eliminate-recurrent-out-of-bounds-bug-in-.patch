@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Terry Junge <linuxhid@cosmicgizmosystems.com>
 Date: Wed, 12 Mar 2025 15:23:31 -0700
-Subject: [PATCH 087/326] HID: usbhid: Eliminate recurrent out-of-bounds bug in
+Subject: [PATCH 087/347] HID: usbhid: Eliminate recurrent out-of-bounds bug in
  usbhid_parse()
 
 commit fe7f7ac8e0c708446ff017453add769ffc15deed upstream.

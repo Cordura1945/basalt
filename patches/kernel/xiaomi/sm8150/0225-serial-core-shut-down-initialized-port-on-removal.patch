@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Igor Putko <igorpetindev@gmail.com>
 Date: Wed, 4 Nov 2026 21:01:59 -0500
-Subject: [PATCH 225/326] serial: core: shut down initialized port on removal
+Subject: [PATCH 225/347] serial: core: shut down initialized port on removal
 
 [ Upstream commit 810d467c11f0c85107874d08dfdd11acba6aa0c0 ]
 

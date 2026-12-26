@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Yu Zhang <yuz08559@gmail.com>
 Date: Tue, 20 Oct 2026 12:30:50 +1000
-Subject: [PATCH 248/326] usb: gadget: f_mass_storage: take filesem in nofua
+Subject: [PATCH 248/347] usb: gadget: f_mass_storage: take filesem in nofua
  store to fix backing-file UAF
 
 commit 450fa94d7ae9fc91c3df525f5d1322bf8fecf7b2 upstream.

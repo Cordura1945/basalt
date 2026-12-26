@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Qi Tang <tpluszz77@gmail.com>
 Date: Sat, 23 May 2026 22:32:45 +0800
-Subject: [PATCH 132/326] ipv6: validate extension header length before copying
+Subject: [PATCH 132/347] ipv6: validate extension header length before copying
  to cmsg
 
 commit dd433671fef381fdaf7b530c631e6b782d66e224 upstream.

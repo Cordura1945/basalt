@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Tue, 8 Oct 2024 14:31:10 +0000
-Subject: [PATCH 061/326] net: do not delay dst_entries_add() in dst_release()
+Subject: [PATCH 061/347] net: do not delay dst_entries_add() in dst_release()
 
 commit ac888d58869bb99753e7652be19a151df9ecb35d upstream.
 

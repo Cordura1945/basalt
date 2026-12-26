@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Yochai Eisenrich <echelonh@gmail.com>
 Date: Thu, 19 Mar 2026 22:06:10 +0200
-Subject: [PATCH 118/326] net: fix fanout UAF in packet_release() via NETDEV_UP
+Subject: [PATCH 118/347] net: fix fanout UAF in packet_release() via NETDEV_UP
  race
 
 [ Upstream commit 42156f93d123436f2a27c468f18c966b7e5db796 ]

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Norbert Szetei <norbert@doyensec.com>
 Date: Wed, 16 Sep 2026 21:57:53 +0200
-Subject: [PATCH 205/326] ipv6: do not let ipv6_find_hdr() return an offset
+Subject: [PATCH 205/347] ipv6: do not let ipv6_find_hdr() return an offset
  past the packet end
 
 commit ee319bd3a0e976af5087cbe59ebc50a66f31d202 upstream.

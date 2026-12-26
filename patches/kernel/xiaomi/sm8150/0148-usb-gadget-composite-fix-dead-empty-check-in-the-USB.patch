@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Maoyi Xie <maoyixie.tju@gmail.com>
 Date: Wed, 27 May 2026 23:08:32 +0800
-Subject: [PATCH 148/326] usb: gadget: composite: fix dead empty check in the
+Subject: [PATCH 148/347] usb: gadget: composite: fix dead empty check in the
  USB_DT_OTG handler
 
 commit f8f680609c2b3ab795ffcd6f21585b6dfc46d395 upstream.

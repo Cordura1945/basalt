@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: "Michael S. Tsirkin" <mst@redhat.com>
 Date: Wed, 7 Oct 2026 18:42:49 -0400
-Subject: [PATCH 273/326] ipv4: validate checksum_start before completing
+Subject: [PATCH 273/347] ipv4: validate checksum_start before completing
  checksum
 
 commit 6785011f8b16abf40b1e9d8b2e332232b3e68822 upstream.

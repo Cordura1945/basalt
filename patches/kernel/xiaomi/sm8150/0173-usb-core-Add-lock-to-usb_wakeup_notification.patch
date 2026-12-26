@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Griffin Kroah-Hartman <griffin@kroah.com>
 Date: Mon, 13 Jul 2026 17:43:53 +0200
-Subject: [PATCH 173/326] usb: core: Add lock to usb_wakeup_notification()
+Subject: [PATCH 173/347] usb: core: Add lock to usb_wakeup_notification()
 
 commit e263e18a9e7b1ff3e7301f0801c6ff87c31adfb6 upstream.
 

@@ -23,7 +23,7 @@ kleine Schicht darüber. Je seltener sie wächst, desto länger bleibt sie pfleg
 
 ### Kernel-Korrekturen abgleichen
 
-Neue Korrekturen erscheinen in kernel.org 5.10, OpenELA 4.14 und 5.4 und für Qualcomm-Treiber im LineageOS-Kernel für den SM8250. Beim Übernehmen:
+Neue Korrekturen erscheinen in kernel.org 5.10, OpenELA 4.14 und 5.4 und für Qualcomm-Treiber im LineageOS-Kernel für den SM8250 und in den Zweigen für verwandte Chips auf `git.codelinaro.org`. Deren Patches passen oft nur ungefähr und landen dann leicht in der falschen Funktion, deshalb jeden Treffer von Hand prüfen. Beim Übernehmen:
 
 - Jede Korrektur bleibt ein eigener Patch mit ursprünglichem Autor und den Zeilen `CVE:` und `Origin:`. Anpassungen erklärt eine Zeile `[Basalt: …]`.
 - In den Quellen nach späteren Commits suchen, die die Korrektur mit `Fixes:` nennen. Beim ersten Abgleich brachten mehrere Korrekturen selbst Fehler mit.

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Zihan Xi <zihanx@nebusec.ai>
 Date: Thu, 27 Aug 2026 18:25:14 +0000
-Subject: [PATCH 275/326] ipv4: avoid divide by zero in fib_rebalance
+Subject: [PATCH 275/347] ipv4: avoid divide by zero in fib_rebalance
 
 commit 5046d2880fec7d49ebed2fd2866747ee1d06ad71 upstream.
 

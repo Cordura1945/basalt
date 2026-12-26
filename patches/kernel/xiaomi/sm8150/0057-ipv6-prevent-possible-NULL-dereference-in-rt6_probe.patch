@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Sat, 15 Jun 2024 15:14:54 +0000
-Subject: [PATCH 057/326] ipv6: prevent possible NULL dereference in
+Subject: [PATCH 057/347] ipv6: prevent possible NULL dereference in
  rt6_probe()
 
 [ Upstream commit b86762dbe19a62e785c189f313cda5b989931f37 ]

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Christian Brauner <brauner@kernel.org>
 Date: Fri, 30 Oct 2026 17:15:21 +0100
-Subject: [PATCH 246/326] aio: don't let exit_aio() return before complete() is
+Subject: [PATCH 246/347] aio: don't let exit_aio() return before complete() is
  done
 
 commit ac4b449b39e605123c12ea10042cafc9b6f39603 upstream.

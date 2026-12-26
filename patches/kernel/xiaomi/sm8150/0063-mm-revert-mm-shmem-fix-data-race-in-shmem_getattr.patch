@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Andrew Morton <akpm@linux-foundation.org>
 Date: Fri, 15 Nov 2024 16:57:24 -0800
-Subject: [PATCH 063/326] mm: revert "mm: shmem: fix data-race in
+Subject: [PATCH 063/347] mm: revert "mm: shmem: fix data-race in
  shmem_getattr()"
 
 commit d1aa0c04294e29883d65eac6c2f72fe95cc7c049 upstream.

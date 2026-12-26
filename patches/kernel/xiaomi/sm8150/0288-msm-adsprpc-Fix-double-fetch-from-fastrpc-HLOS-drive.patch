@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Vamsi Krishna Gattupalli <quic_vgattupa@quicinc.com>
 Date: Thu, 24 Mar 2022 09:55:49 +0530
-Subject: [PATCH 288/326] msm: adsprpc: Fix double fetch from fastrpc HLOS
+Subject: [PATCH 288/347] msm: adsprpc: Fix double fetch from fastrpc HLOS
  driver
 
 Fix possible Buffer overflow due to double fetch from

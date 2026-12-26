@@ -6,7 +6,7 @@
 
 | | GrapheneOS-Baum + nabu | LineageOS nabu + GrapheneOS-Patches |
 |---|---|---|
-| Umfang der Übertragung | 33 Patches außerhalb des Kernels, 49 im Kernel, dazu 277 übernommene Sicherheitskorrekturen | Allein `frameworks/base` hat bei GrapheneOS 552 eigene Commits, die auf 426 eigene von LineageOS treffen. Über alle Projekte mehr als 800 |
+| Umfang der Übertragung | 33 Patches außerhalb des Kernels, 49 im Kernel, dazu 298 übernommene Sicherheitskorrekturen | Allein `frameworks/base` hat bei GrapheneOS 552 eigene Commits, die auf 426 eigene von LineageOS treffen. Über alle Projekte mehr als 800 |
 | Monatliche Updates | GrapheneOS-Tag wechseln, Patches erneut anwenden | Jede Sicherheitsfunktion bei jedem Update neu zusammenführen |
 | Fehlerfolgen | Fällt als Gerätefehler auf | Fällt eventuell nicht auf: Eine Schutzfunktion fehlt still |
 | Risiko | LineageOS testet nabu auf `android-17.0.0_r1`, dieser Port nutzt `r2` (QPR2) | Hardware sofort erprobt |
@@ -18,7 +18,7 @@ gewählt, weil GrapheneOS nur seinen neuesten Zweig mit Sicherheitsupdates verso
 
 | Bereich | Änderung | Grund |
 |---|---|---|
-| Kernel | 49 Patches: Härtung aus dem früheren GrapheneOS-Kernel für denselben Chip (Pixel 4), SELinux-Erweiterungen, USB-Sperre, `dm-user`, `MADV_DONTNEED_LOCKED`, 48-Bit-Adressraum. Dazu 277 [Sicherheitskorrekturen](kernel-sicherheitskorrekturen.md) aus neueren Kerneln | GrapheneOS setzt diese Schnittstellen voraus |
+| Kernel | 49 Patches: Härtung aus dem früheren GrapheneOS-Kernel für denselben Chip (Pixel 4), SELinux-Erweiterungen, USB-Sperre, `dm-user`, `MADV_DONTNEED_LOCKED`, 48-Bit-Adressraum. Dazu 298 [Sicherheitskorrekturen](kernel-sicherheitskorrekturen.md) aus neueren Kerneln | GrapheneOS setzt diese Schnittstellen voraus |
 | `system/core` | `schedtune` wieder aufgenommen | Kernel 4.14 kennt `uclamp` nicht |
 | `system/bpf`, `Connectivity` | Kernelversion für BPF-Programme einstellbar | Android 17 verlangt neuere Kernel |
 | `system/vold`, `system/security`, `hardware/interfaces` | Hardwaregebundene Schlüssel für Keymaster 4.0 | sonst keine Verschlüsselung |

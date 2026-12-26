@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Paolo Abeni <pabeni@redhat.com>
 Date: Thu, 19 Jan 2023 19:55:45 +0100
-Subject: [PATCH 310/326] net: fix UaF in netns ops registration error path
+Subject: [PATCH 310/347] net: fix UaF in netns ops registration error path
 
 [ Upstream commit 71ab9c3e2253619136c31c89dbb2c69305cc89b1 ]
 

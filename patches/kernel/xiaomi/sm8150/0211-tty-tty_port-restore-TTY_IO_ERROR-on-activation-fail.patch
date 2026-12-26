@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Johan Hovold <johan@kernel.org>
 Date: Mon, 5 Oct 2026 17:21:45 -0400
-Subject: [PATCH 211/326] tty: tty_port: restore TTY_IO_ERROR on activation
+Subject: [PATCH 211/347] tty: tty_port: restore TTY_IO_ERROR on activation
  failure
 
 [ Upstream commit 56964f6a31238fb41d5830bb42520c5b10ff7d8f ]

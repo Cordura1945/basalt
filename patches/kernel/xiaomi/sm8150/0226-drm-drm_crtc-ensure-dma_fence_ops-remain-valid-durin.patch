@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Andr=C3=A9=20Draszik?= <andre.draszik@linaro.org>
 Date: Tue, 21 Jul 2026 09:21:26 +0100
-Subject: [PATCH 226/326] drm/drm_crtc: ensure dma_fence_ops remain valid
+Subject: [PATCH 226/347] drm/drm_crtc: ensure dma_fence_ops remain valid
  during device unbind
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

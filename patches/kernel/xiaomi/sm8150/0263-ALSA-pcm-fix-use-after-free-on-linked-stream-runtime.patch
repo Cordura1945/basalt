@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Mehul Rao <mehulrao@gmail.com>
 Date: Mon, 16 Mar 2026 13:00:45 -0400
-Subject: [PATCH 263/326] ALSA: pcm: fix use-after-free on linked stream
+Subject: [PATCH 263/347] ALSA: pcm: fix use-after-free on linked stream
  runtime in snd_pcm_drain()
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

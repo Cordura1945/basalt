@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Chunkai Deng <chunkai.deng@oss.qualcomm.com>
 Date: Thu, 18 Jun 2026 00:16:39 -0700
-Subject: [PATCH 295/326] rpmsg: glink: smem: order FIFO read after
+Subject: [PATCH 295/347] rpmsg: glink: smem: order FIFO read after
  availability check
 
 commit 786439ad58763e04b91bc2ec5f590e463939f197 upstream.

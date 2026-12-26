@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Chris Mason <mason@kernel.org>
 Date: Sat, 14 Nov 2026 00:44:05 -0500
-Subject: [PATCH 277/326] mm/memory: reject remote COW faults on PFN mappings
+Subject: [PATCH 277/347] mm/memory: reject remote COW faults on PFN mappings
 
 [ Upstream commit 8db6921cc07b74197a3866d62ed262b68aeadcf3 ]
 

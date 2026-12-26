@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Thorsten Blum <thorsten.blum@linux.dev>
 Date: Mon, 13 Oct 2025 13:40:10 +0200
-Subject: [PATCH 187/326] crypto: asymmetric_keys - prevent overflow in
+Subject: [PATCH 187/347] crypto: asymmetric_keys - prevent overflow in
  asymmetric_key_generate_id
 
 [ Upstream commit df0845cf447ae1556c3440b8b155de0926cbaa56 ]

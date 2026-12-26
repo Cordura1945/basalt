@@ -1,8 +1,8 @@
 # Sicherheitskorrekturen im Kernel
 
-Stand 25. Dezember 2026. Verglichen wurde der festgelegte LineageOS-Kernel `2f6fa004a57d` mit den 49 Basalt-Patches davor.
+Stand 26. Dezember 2026. Verglichen wurde der festgelegte LineageOS-Kernel `2f6fa004a57d` mit den 49 Basalt-Patches davor.
 
-**Ergebnis:** 277 Korrekturen sind einzeln übernommen (Patches 0050 bis 0326), 240 davon mit CVE-Nummer. Der Kernel baut damit, und die
+**Ergebnis:** 298 Korrekturen sind einzeln übernommen (Patches 0050 bis 0347), 240 davon mit CVE-Nummer. Der Kernel baut damit, und die
 28 Prüfungen in QEMU bestehen. **Auf einem Tablet lief er noch nicht.** 1.286 CVEs bleiben offen, siehe unten.
 
 ## Quellen
@@ -13,16 +13,19 @@ Stand 25. Dezember 2026. Verglichen wurde der festgelegte LineageOS-Kernel `2f6f
 | kernel.org 5.10 | 5.10.276 vom 1. Dezember 2026 | 191 Korrekturen |
 | OpenELA 5.4 | 5.4.305 vom 2. November 2026 | 60 Korrekturen |
 | kernel.org 4.19 | 4.19.325, wird nicht mehr gepflegt | 7 Korrekturen |
-| Qualcomm-Treiber | LineageOS-Kernel für den SM8250 vom 9. Dezember 2026, dort sind Qualcomms Korrekturen eingepflegt | 19 Korrekturen |
+| Qualcomm, neuester Stand für den SM8150 | Kernel, Ton- und WLAN-Treiber mit Tag `LA.UM.9.1.r1-16400-SMxxx0.QSSI14.0` | Im LineageOS-Kernel schon vollständig enthalten, nichts zu übernehmen |
+| Qualcomm, über LineageOS | LineageOS-Kernel für den SM8250 vom 9. Dezember 2026, dort sind Qualcomms Korrekturen eingepflegt | 19 Korrekturen |
+| Qualcomm, direkt | Neuere Zweige für verwandte Chips auf `git.codelinaro.org`, bis 16. Dezember 2026 | 21 Korrekturen |
 | CVE-Zuordnung | Liste der kernel.org-CVEs vom 24. Dezember 2026 | – |
 
-Qualcomms eigener Server `git.codelinaro.org` war in der Umgebung gesperrt. Korrekturen, die es nur dort gibt und nicht im
-Kernel für den SM8250, fehlen deshalb in diesem Vergleich.
+Für den SM8150 hat Qualcomm nach diesem Tag keinen neueren veröffentlicht. Spätere Fehler in denselben Treibern sind nur in den Zweigen für andere
+Chips behoben (`SMxx50`, `KAMORTA`, `SDM660`, `LAHAINA`, `MANNAR`). Aus deren Kernel, WLAN- und Ton-Treibern wurden die Korrekturen
+gesucht, deren Titel auf einen Speicher-, Längen- oder Sperrfehler hinweist. Qualcomm nennt in den Commits meist keine CVE-Nummer, deshalb fehlt sie in der Liste.
 
 ## Auswahl
 
 Zuerst kam, was auf dem Tablet erreichbar ist: aus dem Netz (IPv4, IPv6, WLAN, VPN), durch angesteckte USB-Geräte, durch Apps (Sockets, Binder,
-Grafik, DSP, `futex`, Dateisysteme, Ton) und durch Hardware-Dienste. Teile, die nabu nicht baut, blieben außen vor. 37 Patches mussten von Hand
+Grafik, DSP, `futex`, Dateisysteme, Ton) und durch Hardware-Dienste. Teile, die nabu nicht baut, blieben außen vor. 41 Patches mussten von Hand
 an 4.14 angepasst werden, jeder nennt den Grund in einer Zeile `[Basalt: …]`. Spätere Korrekturen der übernommenen Korrekturen (`Fixes:`) wurden
 gesucht und, soweit sie 4.14 betreffen, mit übernommen. Keine Kerneloption wurde geändert.
 
@@ -45,6 +48,10 @@ Bekannte Lücken in erreichbaren oder größeren Teilen, die noch Arbeit brauche
 
 - **Kamera (Qualcomm):** Die Bandbreiten-Einstellung des Bildprozessors liest Daten zweimal aus gemeinsamem Speicher, und die
   Speicherverwaltung zählt Verweise nicht vollständig. Erreichbar über den Kameradienst. Quellen: `4d0d0f5dfe18` und `55069d35504c` im SM8250-Kernel.
+- **Ton (Qualcomm):** Vier Korrekturen für gleichzeitige Zugriffe in den Treibern für Spracherkennung (LSM) und komprimierte Wiedergabe passen nicht zum
+  Code in 4.14 und müssten neu geschrieben werden. Erreichbar über den Audiodienst. Quellen: `b7a1578`, `a2a24e4`, `a104ea1` und `1c6f0f0` in Qualcomms audio-kernel.
+- **WLAN (Qualcomm):** Zwei Längenprüfungen für eigene Beacons (Hotspot und Wi-Fi Direct, Daten kommen aus der Firmware) und einige nicht freigegebene
+  Verweise fehlen. Quellen: `d59f0d5`, `4117e36` und `9f16b48` in Qualcomms WLAN-Treiber.
 - **USB:** CVE-2024-26659 (Fehlerbehandlung im xHCI-Treiber) und CVE-2025-68287 (dwc3) brauchen größere Umbauten.
 - **Netz:** CVE-2025-40074 (Lebensdauer von Netzwerkgeräten in Routen) hängt an Umbauten, die 4.14 nicht hat.
 - **ext4 und f2fs:** Viele Prüfungen gegen absichtlich beschädigte Dateisysteme fehlen. Android bindet solche nur von internen Partitionen ein.
@@ -56,7 +63,7 @@ Bekannte Lücken in erreichbaren oder größeren Teilen, die noch Arbeit brauche
 - Alle Patches passen in Reihenfolge auf den festgelegten Commit und ergeben denselben Quelltext wie die Arbeitskopie.
 - Vollständiger Build mit LTO, CFI und Shadow Call Stack, die 318 geforderten Optionen sind unverändert.
 - 28 von 28 Prüfungen in QEMU. Sie prüfen die Basalt-Funktionen und dass der Kernel startet, **nicht** jede einzelne Korrektur.
-- Qualcomm-Treiber (GPU, DSP, Kamera, TrustZone-Schnittstelle), WLAN und USB laufen in QEMU nicht oder nur teilweise. Sie sind nur kompiliert und durchgesehen und
+- Qualcomm-Treiber (GPU, DSP, Kamera, Ton, TrustZone-Schnittstelle), WLAN und USB laufen in QEMU nicht oder nur teilweise. Sie sind nur kompiliert und durchgesehen und
   müssen auf dem Tablet getestet werden.
 
 ## Übernommene Korrekturen
@@ -341,4 +348,25 @@ Bekannte Lücken in erreichbaren oder größeren Teilen, die noch Arbeit brauche
 | 0323 | ipv6: mcast: Fix use-after-free when processing MLD queries | CVE-2026-53275 | [kernel.org 5.10.y](https://github.com/gregkh/linux/commit/dfaf1f5e7eb81be87582bd6a57d34e61a57d5dea) | ja |
 | 0324 | ipv6: addrconf: bail out of dad\_failure when state is no longer POSTDAD | CVE-2026-74398 | [kernel.org 5.10.y](https://github.com/gregkh/linux/commit/47b05836705b63dab93d9ac7c69a3a507375ef80) |  |
 | 0325 | usb: core: config: Prevent OOB read in SS endpoint companion parsing | CVE-2025-39760 | [kernel.org 5.10.y](https://github.com/gregkh/linux/commit/5c3097ede7835d3caf6543eb70ff689af4550cd2) | ja |
-| 0326 | ipv6: raw: fix use-after-free in rawv6\_send\_hdrinc() | CVE-2026-99320 | [kernel.org 5.10.y](https://github.com/gregkh/linux/commit/cf0ac98b750292a2389cd21af7cf0e89c712ee09) |  |
+| 0326 | msm: ipa: Fix to validate the NAT table entries during NAT table init | – | [Qualcomm](https://git.codelinaro.org/clo/la/kernel/msm-4.19/-/commit/ea678482681d347288b10ec5c449ef27d9316fa3) |  |
+| 0327 | qseecom: Clear sec\_buf\_fd after dma\_free\_coherent() | – | [Qualcomm](https://git.codelinaro.org/clo/la/kernel/msm-4.19/-/commit/95efbe5dccf048e48c16eaa56183e8e46a0301f0) |  |
+| 0328 | kgsl: Validate set\_draw\_state packet size before parsing | – | [Qualcomm](https://git.codelinaro.org/clo/la/kernel/msm-4.19/-/commit/276922f2034b3b9d191ac4b9593390ad5daec0fd) |  |
+| 0329 | kgsl: snapshot: limit recursion depth in IB parser | – | [Qualcomm](https://git.codelinaro.org/clo/la/kernel/msm-4.19/-/commit/7333355644e74894e12c0dd3c8c481752ffff627) |  |
+| 0330 | net: qrtr: fix OOB Read in qrtr\_endpoint\_post | – | [Qualcomm](https://git.codelinaro.org/clo/la/kernel/msm-4.19/-/commit/37bf25e5bd2b0078d7b300990ee14dc5bd9e62ed) |  |
+| 0331 | qcacmn: Add NULL check for dbr\_psoc\_obj pointer | – | [Qualcomm](https://git.codelinaro.org/clo/la/platform/vendor/qcom-opensource/wlan/qca-wifi-host-cmn/-/commit/0b8090e2e770ea21ef0d4ffe1d0b8798808b961a) |  |
+| 0332 | qcacmn: Fix potential OOB read in util\_scan\_parse\_mbssid() | – | [Qualcomm](https://git.codelinaro.org/clo/la/platform/vendor/qcom-opensource/wlan/qca-wifi-host-cmn/-/commit/9770361f6d90b63fc2fa2a7d8612a3ed4b736f6a) |  |
+| 0333 | qcacmn: Fix out of bounds read in extract\_roam\_scan\_ap\_stats\_tlv | – | [Qualcomm](https://git.codelinaro.org/clo/la/platform/vendor/qcom-opensource/wlan/qca-wifi-host-cmn/-/commit/a676bd5e81d78c678a77f4933d82ab095cf51aab) |  |
+| 0334 | qcacld-3.0: Add a sanity check to prevent integer overflow | – | [Qualcomm](https://git.codelinaro.org/clo/la/platform/vendor/qcom-opensource/wlan/qcacld-3.0/-/commit/a2e071e2d5f94dc308c417a4ae1500556eda4e5d) |  |
+| 0335 | qcacld-3.0: Fix potential OOB memory access | – | [Qualcomm](https://git.codelinaro.org/clo/la/platform/vendor/qcom-opensource/wlan/qcacld-3.0/-/commit/c69a241cd99da17fe666564deaaebe07bf40fefc) |  |
+| 0336 | qcacld-3.0: Add Validation for WMA Handle and PSOC in Wake Event | – | [Qualcomm](https://git.codelinaro.org/clo/la/platform/vendor/qcom-opensource/wlan/qcacld-3.0/-/commit/8be762469ab18b40e4cea9223a1bf86fa203159d) |  |
+| 0337 | qcacld-3.0: Fix MMIE length underflow in RMF disconnect frame | – | [Qualcomm](https://git.codelinaro.org/clo/la/platform/vendor/qcom-opensource/wlan/qcacld-3.0/-/commit/24ecc08e1913862776156977f0f1fa1e435d8aa9) |  |
+| 0338 | qcacld-3.0: Fix OOB heap read in lim\_process\_auth\_wrapped\_data | – | [Qualcomm](https://git.codelinaro.org/clo/la/platform/vendor/qcom-opensource/wlan/qcacld-3.0/-/commit/bcb69085ab4f8a508094ade53d052dbe72b67d5f) |  |
+| 0339 | dsp: q6asm increase the locking range | – | [Qualcomm](https://git.codelinaro.org/clo/la/platform/vendor/opensource/audio-kernel/-/commit/19475bc169d4a3806e3a12d0917d1bc8fc3d8786) |  |
+| 0340 | audio-kernel: avoid out of bound read while checking a bit | – | [Qualcomm](https://git.codelinaro.org/clo/la/platform/vendor/opensource/audio-kernel/-/commit/0fd04bae821fa5a27e4896fd02a3a04982b9c83e) |  |
+| 0341 | dsp: q6adm: Checking array sizeof channel\_type | – | [Qualcomm](https://git.codelinaro.org/clo/la/platform/vendor/opensource/audio-kernel/-/commit/c3f431c2c71092950f625e5869fa418bbe09463f) | ja |
+| 0342 | asoc: handle heap overflow in effect driver | – | [Qualcomm](https://git.codelinaro.org/clo/la/platform/vendor/opensource/audio-kernel/-/commit/62a56196062d4c8cd71b3b9cc05fa6a72b07cc15) |  |
+| 0343 | asoc: compress: race condition handling in msm\_compr\_volume\_put function | – | [Qualcomm](https://git.codelinaro.org/clo/la/platform/vendor/opensource/audio-kernel/-/commit/3db176d8cacf7b19069f7695df12f197319bee0c) |  |
+| 0344 | net: qrtr: fix another OOB Read in qrtr\_endpoint\_post | – | [Qualcomm](https://git.codelinaro.org/clo/la/kernel/msm-4.19/-/commit/c6a8b4809d4d81f7be1ca1f4041bad7228d4048b) | ja |
+| 0345 | asoc: msm-lsm-client: check for param size before copying | – | [Qualcomm](https://git.codelinaro.org/clo/la/platform/vendor/opensource/audio-kernel/-/commit/2bec615f5c58bc8e7ecffdb6feabcd7cd10b059b) | ja |
+| 0346 | qcacmn: Fix OOB reads in util\_gen\_new\_ie | – | [Qualcomm](https://git.codelinaro.org/clo/la/platform/vendor/qcom-opensource/wlan/qca-wifi-host-cmn/-/commit/9f52922253d73e9666c00f66ba23b0e8f9241980) | ja |
+| 0347 | ipv6: raw: fix use-after-free in rawv6\_send\_hdrinc() | CVE-2026-99320 | [kernel.org 5.10.y](https://github.com/gregkh/linux/commit/cf0ac98b750292a2389cd21af7cf0e89c712ee09) |  |

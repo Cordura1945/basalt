@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Nikolaos Karaolidis <nick@karaolidis.com>
 Date: Wed, 11 Nov 2026 00:04:30 -0500
-Subject: [PATCH 253/326] fs: rotate inodes whose page cache could not be
+Subject: [PATCH 253/347] fs: rotate inodes whose page cache could not be
  dropped
 
 [ Upstream commit 8ee09f597763acfd31c62a578ba88b792fc41b24 ]

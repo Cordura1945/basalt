@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Sonali Pradhan <sonalipradhan@google.com>
 Date: Wed, 28 Oct 2026 07:48:21 +0000
-Subject: [PATCH 247/326] usb: gadget: f_midi: fix UAF race during IN request
+Subject: [PATCH 247/347] usb: gadget: f_midi: fix UAF race during IN request
  handling
 
 commit 78a8d6537f1de34770e460edee360b556ef40427 upstream.

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Thi=C3=A9baud=20Weksteen?= <tweek@google.com>
 Date: Thu, 5 Dec 2024 12:09:19 +1100
-Subject: [PATCH 069/326] selinux: ignore unknown extended permissions
+Subject: [PATCH 069/347] selinux: ignore unknown extended permissions
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit

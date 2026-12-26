@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Bjorn Andersson <bjorn.andersson@oss.qualcomm.com>
 Date: Fri, 22 Aug 2025 14:49:39 -0400
-Subject: [PATCH 282/326] soc: qcom: mdt_loader: Ensure we don't read past the
+Subject: [PATCH 282/347] soc: qcom: mdt_loader: Ensure we don't read past the
  ELF header
 
 [ Upstream commit 9f9967fed9d066ed3dae9372b45ffa4f6fccfeef ]

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Jeongjun Park <aha310510@gmail.com>
 Date: Tue, 22 Apr 2025 20:30:25 +0900
-Subject: [PATCH 084/326] tracing: Fix oob write in trace_seq_to_buffer()
+Subject: [PATCH 084/347] tracing: Fix oob write in trace_seq_to_buffer()
 
 commit f5178c41bb43444a6008150fe6094497135d07cb upstream.
 

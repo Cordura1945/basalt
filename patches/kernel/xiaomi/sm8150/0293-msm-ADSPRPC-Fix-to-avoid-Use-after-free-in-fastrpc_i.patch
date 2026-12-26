@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Vamsi Krishna Gattupalli <quic_vgattupa@quicinc.com>
 Date: Mon, 4 Oct 2021 11:44:01 +0530
-Subject: [PATCH 293/326] msm: ADSPRPC: Fix to avoid Use after free in
+Subject: [PATCH 293/347] msm: ADSPRPC: Fix to avoid Use after free in
  fastrpc_init_process
 
 Allow single thread to execute FASTRPC_INIT_CREATE

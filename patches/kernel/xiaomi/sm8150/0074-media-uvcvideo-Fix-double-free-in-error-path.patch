@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Laurent Pinchart <laurent.pinchart@ideasonboard.com>
 Date: Fri, 8 Nov 2024 01:51:30 +0200
-Subject: [PATCH 074/326] media: uvcvideo: Fix double free in error path
+Subject: [PATCH 074/347] media: uvcvideo: Fix double free in error path
 
 commit c6ef3a7fa97ec823a1e1af9085cf13db9f7b3bac upstream.
 

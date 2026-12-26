@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
 Date: Mon, 6 Apr 2026 17:33:03 +0200
-Subject: [PATCH 124/326] xfrm_user: fix info leak in build_mapping()
+Subject: [PATCH 124/347] xfrm_user: fix info leak in build_mapping()
 
 [ Upstream commit 1beb76b2053b68c491b78370794b8ff63c8f8c02 ]
 

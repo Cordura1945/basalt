@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Eric Dumazet <edumazet@google.com>
 Date: Fri, 7 Feb 2025 13:58:36 +0000
-Subject: [PATCH 080/326] arp: use RCU protection in arp_xmit()
+Subject: [PATCH 080/347] arp: use RCU protection in arp_xmit()
 
 [ Upstream commit a42b69f692165ec39db42d595f4f65a4c8f42e44 ]
 

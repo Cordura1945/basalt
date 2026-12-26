@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?G=C3=BCnther=20Noack?= <gnoack@google.com>
 Date: Fri, 9 Jan 2026 11:57:14 +0100
-Subject: [PATCH 109/326] HID: magicmouse: Do not crash on missing msc->input
+Subject: [PATCH 109/347] HID: magicmouse: Do not crash on missing msc->input
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit

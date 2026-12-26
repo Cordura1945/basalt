@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Ignat Korchagin <ignat@cloudflare.com>
 Date: Mon, 14 Oct 2024 16:38:06 +0100
-Subject: [PATCH 066/326] net: inet6: do not leave a dangling sk pointer in
+Subject: [PATCH 066/347] net: inet6: do not leave a dangling sk pointer in
  inet6_create()
 
 [ Upstream commit 9df99c395d0f55fb444ef39f4d6f194ca437d884 ]

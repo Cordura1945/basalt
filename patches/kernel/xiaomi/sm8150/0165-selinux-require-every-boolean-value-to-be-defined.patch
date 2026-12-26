@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Bryam Vargas <hexlabsecurity@proton.me>
 Date: Fri, 31 Jul 2026 12:44:12 -0500
-Subject: [PATCH 165/326] selinux: require every boolean value to be defined
+Subject: [PATCH 165/347] selinux: require every boolean value to be defined
 
 commit a93d37a09b863810653f93d371fb197457d59deb upstream.
 

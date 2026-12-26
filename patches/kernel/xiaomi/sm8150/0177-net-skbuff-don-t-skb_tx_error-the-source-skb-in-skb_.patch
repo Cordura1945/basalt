@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Norbert Szetei <norbert@doyensec.com>
 Date: Fri, 4 Sep 2026 11:09:11 +0200
-Subject: [PATCH 177/326] net: skbuff: don't skb_tx_error() the source skb in
+Subject: [PATCH 177/347] net: skbuff: don't skb_tx_error() the source skb in
  skb_zerocopy()
 
 [ Upstream commit 8ece906150128d5ec2462aabcc978c568433eca4 ]
