@@ -8,7 +8,14 @@
 # or with the upload button of an SSH window in the browser. The file is also found in
 # /home/<user>/.
 #
-# Can run at every start of the server, as the startup scripts of Google Cloud do.
+# Can run at every start of the server, as the startup scripts of Google Cloud do. A newer
+# basalt.bundle replaces the source code at the next start of the service, and all steps run
+# again.
+#
+# Settings in /etc/basalt.conf, optional (scripts/azure-start.sh writes them):
+#   BASALT_REPORT=<URL>/           status.txt and basalt-logs.tar.gz are uploaded to this URL
+#   BASALT_REPORT_QUERY=?<query>   is added after the file name
+#   BASALT_REPORT_HEADER=<header>  is sent with every upload
 #
 # basalt-status            shows the current step and the last lines of the log
 # sudo basalt-build retry       continues after an error, finished steps are skipped
@@ -45,9 +52,42 @@ if [[ $memory -lt 90 && ! -e /swapfile ]]; then
     swapon /swapfile
 fi
 
+# The build runs as a normal user and can't use the space that is reserved for root, 5% of the
+# disk by default.
+[[ $(findmnt --noheadings --output FSTYPE /) != ext4 ]] ||
+    tune2fs -m 1 "$(findmnt --noheadings --output SOURCE /)" > /dev/null
+
 id builder > /dev/null 2>&1 || useradd --create-home --shell /bin/bash builder
 mkdir -p /srv/basalt/steps
-chown -R builder: /srv/basalt
+chown builder: /srv/basalt /srv/basalt/steps
+# A script that is running keeps its old file this way.
+rm -f /usr/local/bin/basalt-{build,status,report}
+
+cat > /usr/local/bin/basalt-report <<'EOF'
+#!/bin/bash
+# Upload the status and the logs, started by basalt-report.timer.
+set -o errexit -o nounset -o pipefail
+[[ ! -e /etc/basalt.conf ]] || source /etc/basalt.conf
+[[ -n ${BASALT_REPORT:-} ]] || exit 0
+readonly DIR=/var/lib/basalt-report LOGS=/root/basalt-logs.tar.gz
+mkdir -p "$DIR"
+exec 9> "$DIR/lock"
+flock 9
+
+upload() { # <file> <name> <type>
+    curl --fail --silent --show-error --retry 5 --max-time 1800 --output /dev/null \
+        --header "Content-Type: $3" ${BASALT_REPORT_HEADER:+--header "$BASALT_REPORT_HEADER"} \
+        --upload-file "$1" "$BASALT_REPORT$2${BASALT_REPORT_QUERY:-}"
+}
+
+if [[ -e $LOGS && ! $DIR/uploaded -nt $LOGS ]]; then
+    touch "$DIR/uploading"
+    upload "$LOGS" basalt-logs.tar.gz application/gzip
+    mv "$DIR/uploading" "$DIR/uploaded"
+fi
+{ date -u '+Updated %F %T UTC'; basalt-status; } > "$DIR/status.txt"
+upload "$DIR/status.txt" status.txt "text/plain; charset=utf-8"
+EOF
 
 cat > /usr/local/bin/basalt-build <<'EOF'
 #!/bin/bash
@@ -70,6 +110,7 @@ finish() { # <message> <exit code>
     tar -C "$BASE" -czf "$logs" "${files[@]}"
     chown --reference="$(dirname "$logs")" "$logs"
     status "The server costs money until you destroy it. Download $logs first."
+    basalt-report || true
     exit "$2"
 }
 
@@ -89,19 +130,32 @@ step() { # <name> <attempts> <command>...
     finish "$name: FAILED" 1
 }
 
-if [[ ! -d $BASE/basalt ]]; then
+# Succeeds if there is source code to build. Takes over a new or changed basalt.bundle. An
+# incomplete upload can't be cloned and is ignored.
+receive_source() {
+    local bundle commit
+    for bundle in /root/basalt.bundle /home/*/basalt.bundle; do
+        [[ -s $bundle ]] || continue
+        commit=$(git bundle list-heads "$bundle" HEAD 2> /dev/null | cut -d' ' -f1)
+        [[ -n $commit && $commit != "$(cat "$BASE/commit" 2> /dev/null)" ]] || continue
+        rm -rf "$BASE/basalt.new"
+        cp "$bundle" "$BASE/basalt.bundle" && chown builder: "$BASE/basalt.bundle" &&
+            as_builder git clone --quiet "$BASE/basalt.bundle" "$BASE/basalt.new" 2> /dev/null ||
+            continue
+        rm -rf "$BASE/basalt" "$BASE"/steps/*
+        mv "$BASE/basalt.new" "$BASE/basalt"
+        dirname "$bundle" > "$BASE/upload-dir"
+        echo "$commit" > "$BASE/commit"
+        status "source code received, commit ${commit:0:12}"
+    done
+    [[ -d $BASE/basalt ]]
+}
+
+if ! receive_source; then
     status "waiting for basalt.bundle"
-    # An incomplete upload can't be cloned, so this waits until it is complete.
-    while true; do
-        for bundle in /root/basalt.bundle /home/*/basalt.bundle; do
-            [[ -s $bundle ]] && cp "$bundle" "$BASE/basalt.bundle" &&
-                chown builder: "$BASE/basalt.bundle" &&
-                as_builder git clone --quiet "$BASE/basalt.bundle" "$BASE/basalt" 2> /dev/null &&
-                dirname "$bundle" > "$BASE/upload-dir" && break 2
-        done
+    until receive_source; do
         sleep 10
     done
-    status "source code received"
 fi
 
 as_builder git config --global user.name builder
@@ -125,7 +179,7 @@ echo "---"
 tail -n 15 /srv/basalt/log 2> /dev/null | tr '\r' '\n' | tail -n 15 | cut -c1-200
 df -h /srv/basalt | tail -n 1
 EOF
-chmod 755 /usr/local/bin/basalt-build /usr/local/bin/basalt-status
+chmod 755 /usr/local/bin/basalt-{build,status,report}
 
 cat > /etc/systemd/system/basalt-build.service <<'EOF'
 [Unit]
@@ -141,7 +195,27 @@ TimeoutStopSec=30
 [Install]
 WantedBy=multi-user.target
 EOF
+cat > /etc/systemd/system/basalt-report.service <<'EOF'
+[Unit]
+Description=Upload the status of the Basalt build
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/basalt-report
+EOF
+cat > /etc/systemd/system/basalt-report.timer <<'EOF'
+[Unit]
+Description=Upload the status of the Basalt build regularly
+
+[Timer]
+OnActiveSec=10
+OnUnitInactiveSec=2min
+
+[Install]
+WantedBy=timers.target
+EOF
 systemctl daemon-reload
+systemctl enable --now basalt-report.timer
 systemctl enable basalt-build.service
 systemctl start --no-block basalt-build.service
 echo "Ready. Upload basalt.bundle to /root/ to start the build."
