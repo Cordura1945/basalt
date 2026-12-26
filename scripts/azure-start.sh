@@ -19,7 +19,8 @@ set -o errexit -o nounset -o pipefail
 readonly GROUP=basalt
 readonly REPOSITORY=${BASALT_REPOSITORY:-https://github.com/Cordura1945/basalt}
 readonly BRANCH=${BASALT_BRANCH:-claude/azure-server}   # until the default branch has this file
-read -ra REGIONS <<< "${BASALT_REGIONS:-germanywestcentral swedencentral westeurope northeurope francecentral polandcentral italynorth spaincentral norwayeast switzerlandnorth uksouth eastus2 eastus centralus northcentralus westus3 westus2 canadacentral}"
+# These are tried first, then all others that the account can see.
+read -ra REGIONS <<< "${BASALT_REGIONS:-swedencentral spaincentral westeurope eastus germanywestcentral northeurope francecentral polandcentral italynorth}"
 
 WORK=$(mktemp -d)
 fail() {
@@ -143,7 +144,8 @@ exec /var/lib/cloud/scripts/per-boot/basalt.sh
 EOF
 }
 
-# Print the sizes that the account can use in a region, best first: "<size> <cores> <GB>".
+# Print the sizes that the account can use in a region, best first:
+# "<size> <cores> <GB> <disk controller>".
 # The first line is a comment with the limit.
 usable_sizes() { # <region>
     azure vm list-usage --location "$1" --output json > "$WORK/usage" 2> "$WORK/error" &&
@@ -165,7 +167,6 @@ for sku in json.load(open(sys.argv[2])):
     memory = float(have.get("MemoryGB") or 0)
     if (not 4 <= cores <= 8 or not 32 <= memory <= 64 or have.get("PremiumIO") != "True"
             or have.get("CpuArchitectureType", "x64") != "x64"
-            or "SCSI" not in have.get("DiskControllerTypes", "SCSI")
             or "V2" not in have.get("HyperVGenerations", "V2")):
         continue
     if sku.get("restrictions") and any(r.get("type") == "Location" for r in sku["restrictions"]):
@@ -175,41 +176,124 @@ for sku in json.load(open(sys.argv[2])):
         blocked += 1
         continue
     amd = re.search(r"\da", sku["name"]) is not None
-    sizes.append((-cores, -memory, not amd, "d" in sku["name"].split("_")[1], -int(sku["name"][-1]), sku["name"]))
+    sizes.append((-cores, -memory, not amd, "d" in sku["name"].split("_")[1], -int(sku["name"][-1]), sku["name"],
+                  "SCSI" if "SCSI" in have.get("DiskControllerTypes", "SCSI") else "NVMe"))
 print(f"# {total} Kerne frei, {len(sizes)} passende Größen, {blocked} gesperrt")
-for cores, memory, *_, name in sorted(sizes)[:6]:
-    print(name, -cores, int(-memory))
+for cores, memory, *_, name, controller in sorted(sizes):
+    print(name, -cores, int(-memory), controller)
 EOF
 }
 
+create_network() { # <region>
+    local name=basalt-$1
+    azure network nsg create --resource-group "$GROUP" --name "$name" --location "$1" > /dev/null
+    azure network vnet create --resource-group "$GROUP" --name "$name" --location "$1" \
+        --address-prefixes 10.0.0.0/24 --subnet-name basalt --subnet-prefixes 10.0.0.0/24 \
+        --network-security-group "$name" > /dev/null
+    azure network public-ip create --resource-group "$GROUP" --name "$name" --location "$1" \
+        --sku Standard > /dev/null
+    azure network nic create --resource-group "$GROUP" --name "$name" --location "$1" \
+        --vnet-name "$name" --subnet basalt --network-security-group "$name" \
+        --public-ip-address "$name" > /dev/null
+}
+
+# The address costs credit, also without a server.
+delete_network() { # <region>
+    azure network nic delete --resource-group "$GROUP" --name "basalt-$1" || true
+    azure network public-ip delete --resource-group "$GROUP" --name "basalt-$1" || true
+}
+
+# Request the server. "az vm create" hides the reason of a refusal (azure-cli issue 34083).
+request_server() { # <region> <size> <disk controller>
+    python3 - "$1" "$2" "$3" "$WORK" "/subscriptions/$ACCOUNT/resourceGroups/$GROUP" > "$WORK/request" <<'EOF'
+import base64, json, sys
+
+region, size, controller, work, group = sys.argv[1:]
+print(json.dumps({"location": region, "properties": {
+    "hardwareProfile": {"vmSize": size},
+    "storageProfile": {
+        "imageReference": {"publisher": "Canonical", "offer": "ubuntu-24_04-lts", "sku": "server", "version": "latest"},
+        **({"diskControllerType": controller} if controller != "SCSI" else {}),
+        "osDisk": {"createOption": "FromImage", "diskSizeGB": 512, "caching": "ReadWrite",
+                   "managedDisk": {"storageAccountType": "Premium_LRS"}, "deleteOption": "Delete"}},
+    # A name and a key are required, but the server accepts no connections.
+    "osProfile": {"computerName": "basalt", "adminUsername": "basaltadmin",
+                  "customData": base64.b64encode(open(work + "/user-data", "rb").read()).decode(),
+                  "linuxConfiguration": {"disablePasswordAuthentication": True, "ssh": {"publicKeys": [
+                      {"path": "/home/basaltadmin/.ssh/authorized_keys", "keyData": open(work + "/key.pub").read().strip()}]}}},
+    "networkProfile": {"networkInterfaces": [
+        {"id": f"{group}/providers/Microsoft.Network/networkInterfaces/basalt-{region}",
+         "properties": {"primary": True, "deleteOption": "Delete"}}]}}}))
+EOF
+    azure rest --method put --body "@$WORK/request" \
+        --url "https://management.azure.com/subscriptions/$ACCOUNT/resourceGroups/$GROUP/providers/Microsoft.Compute/virtualMachines/basalt-$1?api-version=2024-07-01" \
+        > /dev/null 2> "$WORK/error" || return 1
+
+    # Azure looks for a free machine only now.
+    local state
+    for ((i = 0; i < 90; i++)); do
+        state=$(azure vm show --resource-group "$GROUP" --name "basalt-$1" --query provisioningState --output tsv) || state=
+        case $state in
+        Succeeded) return 0 ;;
+        Failed | Canceled)
+            azure vm get-instance-view --resource-group "$GROUP" --name "basalt-$1" --output json \
+                --query 'instanceView.statuses[0].{code: code, message: message}' > "$WORK/error" 2>&1 || true
+            azure vm delete --resource-group "$GROUP" --name "basalt-$1" --yes
+            return 1
+            ;;
+        esac
+        sleep "${POLL_DELAY:-10}"
+    done
+    fail "Der Server startet nicht."
+}
+
 create_server() {
-    local region size cores memory
+    local region size cores memory controller reason unknown=0 network constrained=1
+    ssh-keygen -q -t rsa -b 3072 -N '' -C basalt -f "$WORK/key"
+    if [[ -z ${BASALT_REGIONS:-} ]]; then
+        for region in $(azure account list-locations --output tsv \
+            --query "[?metadata.regionType=='Physical'].name"); do
+            [[ " ${REGIONS[*]} " == *" $region "* ]] || REGIONS+=("$region")
+        done
+    fi
     for region in "${REGIONS[@]}"; do
         if ! usable_sizes "$region" > "$WORK/sizes"; then
             echo "     $region: keine Auskunft"
             continue
         fi
         echo "     $region: $(sed -n '1s/^# //p' "$WORK/sizes")"
-        while read -r size cores memory <&3; do
-            echo "       Versuch: $size mit $cores Kernen und $memory GB"
-            # The user name and the key are required, but the server accepts no connections.
-            if azure vm create --resource-group "$GROUP" --name "basalt-$region" --location "$region" \
-                --size "$size" --image Canonical:ubuntu-24_04-lts:server:latest \
-                --os-disk-size-gb 512 --storage-sku Premium_LRS --os-disk-caching ReadWrite \
-                --os-disk-delete-option Delete --nic-delete-option Delete \
-                --admin-username basaltadmin --generate-ssh-keys --nsg-rule NONE \
-                --public-ip-sku Standard --custom-data "$WORK/user-data" \
-                < /dev/null > /dev/null 2> "$WORK/error"; then
+        network=
+        while read -r size cores memory controller <&3; do
+            [[ $size != *-* || -n $constrained ]] || continue
+            if [[ -z $network ]]; then
+                create_network "$region" 2> "$WORK/error" || { echo "       kein Netzwerk: $(tr '\n' ' ' < "$WORK/error" | cut -c1-200)"; break; }
+                network=1
+            fi
+            printf '       %s, %s Kerne, %s GB: ' "${size#Standard_}" "$cores" "$memory"
+            if request_server "$region" "$size" "$controller"; then
+                echo "angelegt"
                 return 0
             fi
-            if ! grep -qiE "quota|SkuNotAvailable|NotAvailableForSubscription|AllocationFailed|OverconstrainedAllocation|DisallowedBy|LocationNotAvailable|not available|not supported" "$WORK/error"; then
-                cat "$WORK/error"
-                fail "Der Server wurde nicht angelegt."
-            fi
-            echo "       abgelehnt: $(tr '\n' ' ' < "$WORK/error" | cut -c1-300)"
+            reason=$(grep -oE '"code": *"[^"]+"' "$WORK/error" | tail -n 1 | cut -d'"' -f4) || true
+            echo "${reason:-unbekannter Fehler}"
+            case $reason in
+            *SkuNotAvailable* | *AllocationFailed* | *OverconstrainedAllocation* | *NotAvailableForSubscription* | *NotAvailableForResourceType*) ;;
+            *Quota* | OperationNotAllowed)
+                # All cores of a size like E8-4 can count, not only the four that are usable.
+                [[ $size != *-* ]] || constrained=
+                grep -oE '"message": *"[^"]+"' "$WORK/error" | tail -n 1 | cut -c1-400 || true
+                ;;
+            *DisallowedBy*) break ;;
+            *)
+                cut -c1-1500 "$WORK/error"
+                unknown=$((unknown + 1))
+                [[ $unknown -lt 3 ]] || { delete_network "$region"; fail "Der Server wurde nicht angelegt."; }
+                ;;
+            esac
         done 3< <(grep -v '^#' "$WORK/sizes")
+        [[ -z $network ]] || delete_network "$region"
     done
-    fail "Das Konto erlaubt keinen passenden Server."
+    fail "Das Konto bekommt in keiner Region einen passenden Server."
 }
 
 case ${1:-start} in
@@ -236,7 +320,7 @@ start)
         echo "2/3  Ablage für Stand und Protokoll anlegen"
         create_storage
         write_user_data
-        echo "3/3  Passenden Server suchen und anlegen (bis zu 15 Minuten)"
+        echo "3/3  Passenden Server suchen und anlegen (bis zu 20 Minuten)"
         create_server
         echo
         echo "FERTIG. Der Server baut jetzt allein weiter, das Fenster kann zu."
