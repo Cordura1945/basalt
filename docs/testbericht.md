@@ -17,17 +17,19 @@ ganze ROM.
 
 ## Kernel
 
-- Gebaut mit clang r416183b, LTO, CFI und Shadow Call Stack. Quelle ist LineageOS `2f6fa004a57d` mit 49 Patches.
+- Gebaut mit clang r416183b, LTO, CFI und Shadow Call Stack. Quelle ist LineageOS `2f6fa004a57d` mit 347 Patches: 49 für die
+  Basalt-Funktionen und 298 [Sicherheitskorrekturen](kernel-sicherheitskorrekturen.md).
 - 318 geforderte Optionen geprüft, keine Abweichung (Android-Vorgaben für 4.14 und eigene Härtung).
 - Das nabu-Overlay lässt sich auf alle vier Gerätebeschreibungen des SM8150 anwenden.
-- `Image`, SHA-256 `753cd558294debf375bb042943a0a5f5e4cfc92f26291cfe5650d4b26a3585b7` (mit dem Modulschlüssel dieses Test-Builds).
+- `Image`, SHA-256 `8fceeea6bce35726a31c368507dc530f06768fe0a8f7de3cd281ddd508ed2c47` (mit dem Modulschlüssel dieses Test-Builds).
 - `dtbo.img`, SHA-256 `1ce42b442eb9d5e53262c7bf2fdbeb69a73bbdaf5880c70ef334ac13e2615e08`. Sie und die vier `dtb`-Dateien waren in zwei Builds aus
   verschiedenen Verzeichnissen identisch.
 
 ### In QEMU ausgeführt
 
 Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber andere Treiber sowie weder LTO noch CFI. Er sagt nichts
-über Display, WLAN oder andere Teile des Tablets.
+über Display, WLAN oder andere Teile des Tablets. Die 28 Prüfungen wurden mit den Sicherheitskorrekturen wiederholt. Sie prüfen nicht jede einzelne
+Korrektur.
 
 | Prüfung | Ergebnis |
 |---|---|
@@ -53,6 +55,15 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 | `generate-keys.sh` verschlüsselte die Signaturschlüssel mit leerer statt mit der eingegebenen Passphrase | **Wer die Dateien hat, hätte Updates signieren können** | Reihenfolge der Zuweisungen korrigiert, Test hinzugefügt |
 | `build.sh`, `generate-keys.sh`, `google-start.sh` und `release.sh` nicht als ausführbar gespeichert | Befehle aus der Anleitung und der Build auf dem Mietserver brechen ab | Dateirechte gesetzt, wird geprüft |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
+
+## Sicherheitskorrekturen im Kernel
+
+- OpenELA 4.14.357 ist im LineageOS-Kernel vollständig enthalten. 298 Korrekturen kommen aus neueren Kerneln und von Qualcomm, 240 davon mit CVE.
+- Beim Übernehmen gefunden: Mehrere Korrekturen hatten selbst Fehler, die spätere Commits beheben, etwa bei HID, Ton und TCP Fast Open. Diese sind enthalten.
+  Eine Qualcomm-Korrektur im DSP-Treiber las einen Zeiger, bevor er gesetzt war. Die Reihenfolge ist im Patch berichtigt.
+- **Offen:** 1.286 CVEs in Dateien, die nabu baut, davon 589 ohne Rückportierung auf 5.10 oder älter. Einzelheiten und die bekannten Lücken in Kamera, USB und Netz
+  stehen in [Sicherheitskorrekturen](kernel-sicherheitskorrekturen.md).
+- **Nicht auf Hardware getestet.** Betroffen sind auch GPU, DSP, Kamera, USB, Ton und die Schnittstelle zur TrustZone. Diese Teile zuerst prüfen.
 
 ## Weitere Prüfungen
 

@@ -1,0 +1,72 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Rakesh Naidu Bhaviripudi <quic_rakeshb@quicinc.com>
+Date: Tue, 28 Feb 2023 17:22:39 +0530
+Subject: [PATCH 298/347] msm: kgsl: Fix buffer overflow while capturing memory
+ entries
+
+We calculate the number of memory entries of a process first
+to make sure we have enough memory. When saving the entries,
+we use the ID of the entry as an array index. This can result
+into array out of bound access as ID can be greater than
+the number of memory entries calculated earlier.
+Fix this by using the right array index.
+
+Change-Id: I915e565330c21a2604354a05592ae15d62991617
+Signed-off-by: Rakesh Naidu Bhaviripudi <quic_rakeshb@quicinc.com>
+Signed-off-by: Hemasri Yallanki <quic_hyallank@quicinc.com>
+
+Origin: https://github.com/LineageOS/android_kernel_xiaomi_sm8250 lineage-24.0 6f98a7970d8ce838c1081807e18468fbe6821720
+---
+ drivers/gpu/msm/adreno_snapshot.c | 26 +++++++++-----------------
+ 1 file changed, 9 insertions(+), 17 deletions(-)
+
+diff --git a/drivers/gpu/msm/adreno_snapshot.c b/drivers/gpu/msm/adreno_snapshot.c
+index 330f4463f..15068673a 100644
+--- a/drivers/gpu/msm/adreno_snapshot.c
++++ b/drivers/gpu/msm/adreno_snapshot.c
+@@ -488,28 +488,15 @@ struct mem_entry {
+ 	unsigned int type;
+ } __packed;
+ 
+-static int _save_mem_entries(int id, void *ptr, void *data)
+-{
+-	struct kgsl_mem_entry *entry = ptr;
+-	struct mem_entry *m = (struct mem_entry *) data;
+-	unsigned int index = id - 1;
+-
+-	m[index].gpuaddr = entry->memdesc.gpuaddr;
+-	m[index].size = entry->memdesc.size;
+-	m[index].type = kgsl_memdesc_get_memtype(&entry->memdesc);
+-
+-	return 0;
+-}
+-
+ static size_t snapshot_capture_mem_list(struct kgsl_device *device,
+ 		u8 *buf, size_t remain, void *priv)
+ {
+ 	struct kgsl_snapshot_mem_list_v2 *header =
+ 		(struct kgsl_snapshot_mem_list_v2 *)buf;
+-	int num_mem = 0;
+-	int ret = 0;
+-	unsigned int *data = (unsigned int *)(buf + sizeof(*header));
++	int id, index = 0, ret = 0, num_mem = 0;
+ 	struct kgsl_process_private *process = priv;
++	struct mem_entry *m = (struct mem_entry *)(buf + sizeof(*header));
++	struct kgsl_mem_entry *entry;
+ 
+ 	/* we need a process to search! */
+ 	if (process == NULL)
+@@ -535,7 +522,12 @@ static size_t snapshot_capture_mem_list(struct kgsl_device *device,
+ 	 * Walk through the memory list and store the
+ 	 * tuples(gpuaddr, size, memtype) in snapshot
+ 	 */
+-	idr_for_each(&process->mem_idr, _save_mem_entries, data);
++	idr_for_each_entry(&process->mem_idr, entry, id) {
++		m[index].gpuaddr = entry->memdesc.gpuaddr;
++		m[index].size = entry->memdesc.size;
++		m[index].type = kgsl_memdesc_get_memtype(&entry->memdesc);
++		index++;
++	}
+ 
+ 	ret = sizeof(*header) + (num_mem * sizeof(struct mem_entry));
+ out:

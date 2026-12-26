@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Perez-Zoghbi <quic_dperezzo@quicinc.com>
+Date: Mon, 22 Jul 2024 16:13:32 -0700
+Subject: [PATCH 285/347] qcedev: fix UAF in qcedev_smmu
+
+External researcher found UAF in qcedev_smmu.c on an error condition in
+qcedev_check_and_map_buffer. When an error occurs, we free binfo, but it
+is still kept in the registeredbufs list. The fix removes it from the
+list before freeing binfo.
+
+Change-Id: I0327e456bd46106b12c36a5a21305407aae428dd
+Signed-off-by: Daniel Perez-Zoghbi <quic_dperezzo@quicinc.com>
+
+Origin: https://github.com/LineageOS/android_kernel_xiaomi_sm8250 lineage-24.0 f983b5a134dac0b7deb6193be017162fd1e7e4b8
+---
+ drivers/crypto/msm/qcedev_smmu.c | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/crypto/msm/qcedev_smmu.c b/drivers/crypto/msm/qcedev_smmu.c
+index 41965e8fe..7994cbee2 100644
+--- a/drivers/crypto/msm/qcedev_smmu.c
++++ b/drivers/crypto/msm/qcedev_smmu.c
+@@ -413,8 +413,12 @@ int qcedev_check_and_map_buffer(void *handle,
+ 	return 0;
+ 
+ unmap:
+-	if (!found)
++	if (!found) {
+ 		qcedev_unmap_buffer(handle, mem_client, binfo);
++		mutex_lock(&qce_hndl->registeredbufs.lock);
++		list_del(&binfo->list);
++		mutex_unlock(&qce_hndl->registeredbufs.lock);
++	}
+ 
+ error:
+ 	kfree(binfo);

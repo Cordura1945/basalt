@@ -1,0 +1,75 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Vamsi Krishna Gattupalli <quic_vgattupa@quicinc.com>
+Date: Mon, 4 Oct 2021 11:44:01 +0530
+Subject: [PATCH 293/347] msm: ADSPRPC: Fix to avoid Use after free in
+ fastrpc_init_process
+
+Allow single thread to execute FASTRPC_INIT_CREATE
+to avoid UAF scenario.
+
+Change-Id: Id4ba1a406ace04d46482cd8b14c9d9ef5c96c4a1
+Acked-by: Nishant Chaubey <chaubey@qti.qualcomm.com>
+Signed-off-by: Vamsi Krishna Gattupalli <quic_vgattupa@quicinc.com>
+
+Origin: https://github.com/LineageOS/android_kernel_xiaomi_sm8250 lineage-24.0 6f1c3ed7087df0571494a046c49e1a3060be5fa0
+---
+ drivers/char/adsprpc.c | 18 ++++++++++++++++++
+ 1 file changed, 18 insertions(+)
+
+diff --git a/drivers/char/adsprpc.c b/drivers/char/adsprpc.c
+index 8b424cd63..e65f21fed 100644
+--- a/drivers/char/adsprpc.c
++++ b/drivers/char/adsprpc.c
+@@ -415,6 +415,8 @@ struct fastrpc_file {
+ 	int wake_enable;
+ 	/* To indicate attempt has been made to allocate memory for debug_buf */
+ 	int debug_buf_alloced_attempted;
++	/* Flag to indicate dynamic process creation status*/
++	bool in_process_create;
+ };
+ 
+ static struct fastrpc_apps gfa;
+@@ -2252,6 +2254,15 @@ static int fastrpc_init_process(struct fastrpc_file *fl,
+ 			int siglen;
+ 		} inbuf;
+ 
++		spin_lock(&fl->hlock);
++		if (fl->in_process_create) {
++			err = -EALREADY;
++			pr_err("Already in create init process\n");
++			spin_unlock(&fl->hlock);
++			return err;
++		}
++		fl->in_process_create = true;
++		spin_unlock(&fl->hlock);
+ 		inbuf.pgid = fl->tgid;
+ 		inbuf.namelen = strlen(current->comm) + 1;
+ 		inbuf.filelen = init->filelen;
+@@ -2456,6 +2467,11 @@ static int fastrpc_init_process(struct fastrpc_file *fl,
+ 		fastrpc_mmap_free(file, 0);
+ 		mutex_unlock(&fl->map_mutex);
+ 	}
++	if (init->flags == FASTRPC_INIT_CREATE) {
++		spin_lock(&fl->hlock);
++		fl->in_process_create = false;
++		spin_unlock(&fl->hlock);
++	}
+ 	return err;
+ }
+ 
+@@ -3270,6 +3286,7 @@ static int fastrpc_file_free(struct fastrpc_file *fl)
+ 	}
+ 	spin_lock(&fl->hlock);
+ 	fl->file_close = 1;
++	fl->in_process_create = false;
+ 	spin_unlock(&fl->hlock);
+ 	if (!IS_ERR_OR_NULL(fl->init_mem))
+ 		fastrpc_buf_free(fl->init_mem, 0);
+@@ -3657,6 +3674,7 @@ static int fastrpc_device_open(struct inode *inode, struct file *filp)
+ 	fl->cid = -1;
+ 	fl->dev_minor = dev_minor;
+ 	fl->init_mem = NULL;
++	fl->in_process_create = false;
+ 	memset(&fl->perf, 0, sizeof(fl->perf));
+ 	fl->qos_request = 0;
+ 	fl->dsp_proc_init = 0;

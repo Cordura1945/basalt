@@ -1,0 +1,81 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Mehul Raninga <quic_mraninga@quicinc.com>
+Date: Mon, 1 Jul 2024 15:50:18 +0530
+Subject: [PATCH 301/347] Slimbus: slim-msm-ngd: Avoid accessing deallocated
+ stack
+
+The functions ngd_xfer_msg declare a local completion
+variable called done. However, this variable is accessed
+beyond the scope of these functions.
+
+To address this issue:
+1. Instead of keeping done as a local variable,
+move it to msm_slim_ctrl.
+2. Initialize done during the probe phase.
+3. Use this variable for handling transfer and
+synchronization messages.
+
+Change-Id: If97b71e2db730ab21bfd07479d2737b0546e1f8e
+Signed-off-by: Mehul Raninga <quic_mraninga@quicinc.com>
+Signed-off-by: Chintan Kothari <quic_ckothari@quicinc.com>
+
+[Basalt: only the completion of this change; sync_done belongs to another one]
+
+Origin: https://github.com/LineageOS/android_kernel_xiaomi_sm8250 lineage-24.0 bad018aefc79de4fed3365f4727275f675308863
+---
+ drivers/slimbus/slim-msm-ngd.c | 8 ++++++--
+ drivers/slimbus/slim-msm.h     | 1 +
+ 2 files changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/slimbus/slim-msm-ngd.c b/drivers/slimbus/slim-msm-ngd.c
+index 08206019d..cca636a8d 100644
+--- a/drivers/slimbus/slim-msm-ngd.c
++++ b/drivers/slimbus/slim-msm-ngd.c
+@@ -470,7 +470,6 @@ static int ngd_check_hw_status(struct msm_slim_ctrl *dev)
+ 
+ static int ngd_xfer_msg(struct slim_controller *ctrl, struct slim_msg_txn *txn)
+ {
+-	DECLARE_COMPLETION_ONSTACK(done);
+ 	DECLARE_COMPLETION_ONSTACK(tx_sent);
+ 
+ 	struct msm_slim_ctrl *dev = slim_get_ctrldata(ctrl);
+@@ -484,6 +483,8 @@ static int ngd_xfer_msg(struct slim_controller *ctrl, struct slim_msg_txn *txn)
+ 	bool report_sat = false;
+ 	bool sync_wr = true;
+ 
++	reinit_completion(&dev->xfer_done);
++
+ 	if (txn->mc & SLIM_MSG_CLK_PAUSE_SEQ_FLG)
+ 		return -EPROTONOSUPPORT;
+ 
+@@ -642,7 +643,9 @@ static int ngd_xfer_msg(struct slim_controller *ctrl, struct slim_msg_txn *txn)
+ 		wbuf[i++] = txn->wbuf[0];
+ 		if (txn->mc != SLIM_USR_MC_DISCONNECT_PORT)
+ 			wbuf[i++] = txn->wbuf[1];
+-		ret = ngd_get_tid(ctrl, txn, &wbuf[i++], &done);
++
++		txn->comp = &dev->xfer_done;
++		ret = ngd_get_tid(ctrl, txn, &wbuf[i++], &dev->xfer_done);
+ 		if (ret) {
+ 			SLIM_ERR(dev, "TID for connect/disconnect fail:%d\n",
+ 					ret);
+@@ -1940,6 +1943,7 @@ static int ngd_slim_probe(struct platform_device *pdev)
+ 
+ 	init_completion(&dev->reconf);
+ 	init_completion(&dev->ctrl_up);
++	init_completion(&dev->xfer_done);
+ 	init_completion(&dev->qmi_up);
+ 	mutex_init(&dev->tx_lock);
+ 	mutex_init(&dev->ssr_lock);
+diff --git a/drivers/slimbus/slim-msm.h b/drivers/slimbus/slim-msm.h
+index 7559ddac9..470b13a5a 100644
+--- a/drivers/slimbus/slim-msm.h
++++ b/drivers/slimbus/slim-msm.h
+@@ -311,6 +311,7 @@ struct msm_slim_ctrl {
+ 	bool			chan_active;
+ 	enum msm_ctrl_state	state;
+ 	struct completion	ctrl_up;
++	struct completion	xfer_done;
+ 	int			nsats;
+ 	u32			ver;
+ 	struct msm_slim_qmi	qmi;

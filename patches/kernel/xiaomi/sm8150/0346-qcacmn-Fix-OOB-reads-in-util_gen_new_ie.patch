@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Krupali Dhanvijay <quic_kdhanvij@quicinc.com>
+Date: Fri, 2 Feb 2024 12:29:05 +0530
+Subject: [PATCH 346/347] qcacmn: Fix OOB reads in util_gen_new_ie
+
+In util_gen_new_ie, there are several possible out-of-bound reads
+with invalid information elements such as improper/missing check when
+updating tmp_old, missing check prior to starting while loop and missing
+length check.
+
+To fix these OOB issues add and improve length checks in util_gen_new_ie.
+
+Change-Id: I39b9cd82ab6a7bd1a4c8d7cd5039a998a290b85f
+CRs-Fixed: 3717568
+(cherry picked from commit 9a7916c74a445ff3ed1b1c494e2d8e1039c11b0a)
+
+[Basalt: ported to the older parser of this driver, which has no split profiles and no non-inheritance list. The loops stop when less than an element header is left, and the vendor comparison needs five bytes in both elements]
+
+Origin: https://git.codelinaro.org/clo/la/platform/vendor/qcom-opensource/wlan/qca-wifi-host-cmn 9f52922253d73e9666c00f66ba23b0e8f9241980
+---
+ .../umac/scan/dispatcher/src/wlan_scan_utils_api.c         | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/staging/qca-wifi-host-cmn/umac/scan/dispatcher/src/wlan_scan_utils_api.c b/drivers/staging/qca-wifi-host-cmn/umac/scan/dispatcher/src/wlan_scan_utils_api.c
+index 60bdaea48..e82ed3ec8 100644
+--- a/drivers/staging/qca-wifi-host-cmn/umac/scan/dispatcher/src/wlan_scan_utils_api.c
++++ b/drivers/staging/qca-wifi-host-cmn/umac/scan/dispatcher/src/wlan_scan_utils_api.c
+@@ -1758,7 +1758,8 @@ static uint32_t util_gen_new_ie(uint8_t *ie, uint32_t ielen,
+ 	tmp_old = util_scan_find_ie(WLAN_ELEMID_SSID, ie, ielen);
+ 	tmp_old = (tmp_old) ? tmp_old + tmp_old[1] + 2 : ie;
+ 
+-	while (tmp_old + tmp_old[1] + 2 - ie <= ielen) {
++	while (tmp_old + 2 - ie <= ielen &&
++	       tmp_old + tmp_old[1] + 2 - ie <= ielen) {
+ 		if (tmp_old[0] == 0) {
+ 			tmp_old++;
+ 			continue;
+@@ -1785,6 +1786,7 @@ static uint32_t util_gen_new_ie(uint8_t *ie, uint32_t ielen,
+ 			 */
+ 			tmp_rem_len = subie_len - (tmp - sub_copy);
+ 			if (tmp_old[0] == WLAN_ELEMID_VENDOR &&
++			    tmp_old[1] >= 5 && tmp[1] >= 5 &&
+ 			    tmp_rem_len >= 7) {
+ 				if (!qdf_mem_cmp(tmp_old + 2, tmp + 2, 5)) {
+ 					/* same vendor ie, copy from
+@@ -1825,7 +1827,8 @@ static uint32_t util_gen_new_ie(uint8_t *ie, uint32_t ielen,
+ 	 * copied to new ie, skip ssid, capability, bssid-index ie
+ 	 */
+ 	tmp_new = sub_copy;
+-	while (tmp_new + tmp_new[1] + 2 - sub_copy <= subie_len) {
++	while (tmp_new + 2 - sub_copy <= subie_len &&
++	       tmp_new + tmp_new[1] + 2 - sub_copy <= subie_len) {
+ 		if (!(tmp_new[0] == WLAN_ELEMID_NONTX_BSSID_CAP ||
+ 		      tmp_new[0] == WLAN_ELEMID_SSID ||
+ 		      tmp_new[0] == WLAN_ELEMID_MULTI_BSSID_IDX ||
