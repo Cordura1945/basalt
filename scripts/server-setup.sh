@@ -177,6 +177,11 @@ finish() { # <message> <exit code>
     done
     local logs
     logs=$(cat "$BASE/upload-dir")/basalt-logs.tar.gz
+    # Make stops at the first file that two modules install, this list shows all of them.
+    if [[ $2 -ne 0 && -s $BASE/src/out/soong/installs-nabu.mk ]]; then
+        grep -E '^out/[^ ]+:' "$BASE/src/out/soong/installs-nabu.mk" | cut -d ' ' -f 1-2 > "$BASE/installs" || true
+        files+=(installs)
+    fi
     # The build files of the whole tree show whether similar errors follow.
     local list=$BASE/src/out/.module_paths/Android.bp.list
     if [[ $2 -ne 0 && -s $list ]]; then

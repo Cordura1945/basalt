@@ -1,0 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Fri, 25 Dec 2026 15:00:00 +0000
+Subject: [PATCH] Remove the Info app of GrapheneOS
+
+Basalt is not an official GrapheneOS. The app shows its release notes and community links.
+---
+ target/product/handheld_product.mk | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/target/product/handheld_product.mk b/target/product/handheld_product.mk
+index 2a4602d..5578085 100644
+--- a/target/product/handheld_product.mk
++++ b/target/product/handheld_product.mk
+@@ -30,7 +30,6 @@ PRODUCT_PACKAGES += \
+     DeskClock \
+     ExactCalculator \
+     Gallery2 \
+-    InfoApp \
+     LatinIME \
+     Music \
+     PdfViewerGOS \
