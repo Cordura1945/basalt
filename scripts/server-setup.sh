@@ -263,7 +263,6 @@ step kernel 1 6h "$BASE/basalt/scripts/build-kernel.sh" "$BASE/src"
 { df -h "$BASE"; as_builder du --one-file-system --human-readable --max-depth=2 --threshold=1G "$BASE/src" 2>&1 | sort --human-numeric-sort; } >> "$BASE/log" || true
 # KEEP_GOING collects as many errors as possible in one paid run. The second attempt only
 # repeats what failed, that helps when a program was ended because of too little memory.
-finish "temporary stop to read the list of installed files" 1
 # Without GOMEMLIMIT the analysis lets its garbage grow to twice what it needs, more than there is.
 step build 2 3d env KEEP_GOING=1 GOMEMLIMIT=50GiB "$BASE/basalt/scripts/build.sh" "$BASE/src" userdebug
 finish "build finished, unsigned files are in $BASE/src/releases" 0
