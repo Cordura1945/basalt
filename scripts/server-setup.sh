@@ -203,6 +203,8 @@ step() { # <name> <attempts> <time limit of an attempt> <command>...
             status "$name: finished"
             return 0
         fi
+        # Errors in the build files don't go away by themselves.
+        ! tail -n 20 "$BASE/log" | grep -q "soong bootstrap failed" || break
         sleep "${RETRY_DELAY:-60}"
     done
     finish "$name: FAILED" 1

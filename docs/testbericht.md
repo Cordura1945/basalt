@@ -53,6 +53,9 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 | `generate-keys.sh` verschlüsselte die Signaturschlüssel mit leerer statt mit der eingegebenen Passphrase | **Wer die Dateien hat, hätte Updates signieren können** | Reihenfolge der Zuweisungen korrigiert, Test hinzugefügt |
 | `build.sh`, `generate-keys.sh`, `google-start.sh` und `release.sh` nicht als ausführbar gespeichert | Befehle aus der Anleitung und der Build auf dem Mietserver brechen ab | Dateirechte gesetzt, wird geprüft |
 | Verweise auf Bausteine, die nur LineageOS hat (`external/nos`, `libtinyxml`, `libqspa`, `libgui_vendor`), und ein doppelt vergebener Modulname | Build bricht nach dem Download ab | Unbenutzte Teile entfernt, `libtinyxml` ergänzt |
+| Eigenheiten des LineageOS-Buildsystems (Modultyp `mkdir`, Eigenschaft `export_cflags`, für alle sichtbare Namespaces), doppelte Protobuf-Namen, Bibliotheken ohne Vendor-Variante | Build bricht beim Auswerten der Bauanleitungen ab (auf dem Mietserver gefunden) | Umgebaut, unbenutzte Teile von `hardware/lineage/compat` entfernt |
+| `trim_vendor.py` hielt die gleichnamige Bibliothek in `system_ext` für die in `vendor` | **Der Bluetooth-Dienst hätte nie gestartet** | Prüfung trennt die beiden Seiten, `vendor.qti.hardware.fm@1.0.so` bleibt erhalten |
+| Ein Abbruch mitten in `repo sync` hinterließ Sperrdateien und fehlende Dateien | Neuer Anlauf bricht ab oder baut mit unvollständigen Quellen | `sync.sh` räumt vorher auf, mit harten Abbrüchen getestet |
 | `check-host.sh` verlangte auch bei schon geladenen Quellen 400 GB freien Platz | Jeder neue Anlauf mit geändertem Quellcode wäre abgebrochen | Grenze hängt jetzt davon ab, ob die Quellen da sind |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
 
@@ -65,7 +68,7 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 - **Verweise in den Bauanleitungen:** Alle Namen, auf die Geräte-, Qualcomm- und Vendor-Teile verweisen, gegen die Quellen geprüft, soweit sie
   hier erreichbar waren. Rund 90 Namen aus reinen AOSP-Projekten sind nur nach der Projektliste geprüft.
 - **Hardware-Dienste (VINTF):** Alle Dienste des Tablets stehen in den Listen, die Android zulässt. Eigene Prüfung, nicht das Werkzeug von AOSP.
-- **Vendor-Dateien:** Nach dem Entfernen von 306 Dateien fehlt keiner der rund 500 übrigen Bibliotheken eine Abhängigkeit.
+- **Vendor-Dateien:** Nach dem Entfernen von 304 Dateien fehlt keiner der rund 500 übrigen Bibliotheken eine Abhängigkeit.
 - **Prüfer für signierte Images:** 6 von 6 Fällen richtig. Er lehnt Testschlüssel, abgeschaltete Prüfung, fehlende oder veränderte Partitionen und einen
   fehlenden Rollback-Index ab. Verwendet wurden selbst erzeugte kleine Images.
 - **Sicherungsskript:** Gegen ein nachgebildetes Gerät getestet, die Kopien waren identisch.

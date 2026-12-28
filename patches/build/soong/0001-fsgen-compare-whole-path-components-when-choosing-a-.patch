@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Mon, 28 Dec 2026 05:51:38 +0000
+Subject: [PATCH] fsgen: compare whole path components when choosing a prebuilt
+ type
+
+PRODUCT_COPY_FILES entries for vendor/firmware_mnt matched "firmware" and
+became a prebuilt_firmware with the install path ../firmware_mnt, which
+aborts the analysis. The Qualcomm HALs mount the modem partition there.
+---
+ fsgen/prebuilt_etc_modules_gen.go | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/fsgen/prebuilt_etc_modules_gen.go b/fsgen/prebuilt_etc_modules_gen.go
+index 9b8d221..7bbf9da 100644
+--- a/fsgen/prebuilt_etc_modules_gen.go
++++ b/fsgen/prebuilt_etc_modules_gen.go
+@@ -419,7 +419,7 @@ func createPrebuiltEtcModulesInDirectory(ctx android.LoadHookContext, partition,
+ 		for _, etcInstallPath := range android.SortedKeys(etcInstallPathToFactoryList) {
+ 			// Do not break when found but iterate until the end to find a module with more
+ 			// specific install path
+-			if strings.HasPrefix(destDir, etcInstallPath) {
++			if etcInstallPath == "" || isSubdirectory(etcInstallPath, destDir) {
+ 				etcInstallPathKey = etcInstallPath
+ 			}
+ 		}

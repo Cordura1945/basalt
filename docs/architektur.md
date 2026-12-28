@@ -23,9 +23,11 @@ gewählt, weil GrapheneOS nur seinen neuesten Zweig mit Sicherheitsupdates verso
 | `system/bpf`, `Connectivity` | Kernelversion für BPF-Programme einstellbar | Android 17 verlangt neuere Kernel |
 | `system/vold`, `system/security`, `hardware/interfaces` | Hardwaregebundene Schlüssel für Keymaster 4.0 | sonst keine Verschlüsselung |
 | `libion`, `libdmabufheap` | ION-Speicher | alte Qualcomm-HALs |
+| `dng_sdk`, `libjxl`, `google-highway`, `skia`, `XMP-Toolkit-SDK` | Bibliotheken auch für die Vendor-Partition | eine Kameradatei von Xiaomi braucht `libdng_sdk` |
 | `bootable/recovery` | Qualcomm-Displaytreiber | sonst bleibt die Recovery dunkel |
 | `frameworks/base` | USB-Sperre auch für HIDL-USB-HAL | Das Original wirft hier einen Fehler im Systemdienst |
 | `build/make` | Namespaces im BoardConfig, Animation und Info-App entfernt | Qualcomm-Baum, eigener Name |
+| `build/soong` | Pfade in `PRODUCT_COPY_FILES` werden genau verglichen | sonst bricht der Build bei `vendor/firmware_mnt` ab |
 | `SetupWizard2`, `Settings` | Eigener Name, keine Aufforderung zum Sperren | Eigenes Projekt, Schutz vor einem unbrauchbaren Tablet |
 | Gerätebaum | Verified Boot eingeschaltet, Telefonfunktionen und LineageOS-Apps entfernt, Rechte verschärft, Updates über `dm-user` | Sicherheitsmodell von GrapheneOS |
 
