@@ -241,6 +241,8 @@ step check-host 1 10m "$BASE/basalt/scripts/check-host.sh" "$BASE/src"
 step sync 4 12h "$BASE/basalt/scripts/sync.sh" "$BASE/src" -j8
 step kernel 1 6h "$BASE/basalt/scripts/build-kernel.sh" "$BASE/src"
 [[ -e $BASE/steps/build ]] || ! update_source || exit 0
+# The build needs most of the disk. This shows what could be deleted.
+{ df -h "$BASE"; as_builder du --one-file-system --human-readable --max-depth=2 --threshold=1G "$BASE/src" 2>&1 | sort --human-numeric-sort; } >> "$BASE/log" || true
 # KEEP_GOING collects as many errors as possible in one paid run. The second attempt only
 # repeats what failed, that helps when a program was ended because of too little memory.
 step build 2 3d env KEEP_GOING=1 "$BASE/basalt/scripts/build.sh" "$BASE/src" userdebug
