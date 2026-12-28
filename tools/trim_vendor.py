@@ -77,6 +77,12 @@ def bits(path):
         return 64 if f.read(5)[4] == 2 else 32
 
 
+def key(root, path, name=None):
+    """Programs only find libraries on their own side, vendor or system."""
+    vendor = path.relative_to(root).parts[0] in ("vendor", "odm")
+    return bits(path), vendor, name or path.name
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="only check, do not write")
@@ -119,31 +125,31 @@ def main():
             continue
         kept_lines.append(line)
 
-    installed_paths = {p for n, s in modules.items() if n not in dropped for p in s}
+    # The makefile leaves these out already, but some of them need files that were just removed.
+    fm = {p for v in read_sections(args.device_tree / "proprietary-files-fm.txt").values() for p in v}
+    unused = {name for name, sources in modules.items() if sources <= fm}
+
+    installed_paths = {p for n, s in modules.items() if n not in dropped | unused for p in s}
     installed_paths |= {m[1] for l in kept_lines
-                        if (m := re.match(r"\s*vendor/xiaomi/[^/]+/proprietary/([^:]+):", l))}
+                        if (m := re.match(r"\s*vendor/xiaomi/[^/]+/proprietary/([^:]+):", l))} - fm
     root = args.vendor_tree / "proprietary"
-    removed_libs = {(bits(root / p), Path(p).name) for p in removed
+    removed_libs = {key(root, root / p) for p in removed
                     if (root / p).is_file() and is_elf(root / p)}
-    files = [root / p for p in installed_paths if (root / p).is_file()]
+    files = [(root, root / p) for p in installed_paths if (root / p).is_file()]
     for tree in args.other_vendor_trees:
-        files += [p for p in (tree / "proprietary").rglob("*") if p.is_file()]
-    installed_libs = {(bits(f), f.name) for f in files if is_elf(f)}
+        files += [(tree / "proprietary", p) for p in (tree / "proprietary").rglob("*") if p.is_file()]
+    files = sorted((r, f) for r, f in files if is_elf(f))
+    installed_libs = {key(r, f) for r, f in files}
     errors = []
-    for f in sorted(files):
-        if not is_elf(f):
-            continue
+    for r, f in files:
         for lib in needed(f):
-            key = (bits(f), lib)
-            if key in removed_libs and key not in installed_libs:
+            wanted = key(r, f, lib)
+            if wanted in removed_libs and wanted not in installed_libs:
                 errors.append(f"{f} needs {lib}")
     if errors:
         print("\n".join(errors))
         sys.exit(f"{len(errors)} dependencies on removed files")
 
-    # The makefile leaves these out already, but some of them need files that were just removed.
-    fm = {p for v in read_sections(args.device_tree / "proprietary-files-fm.txt").values() for p in v}
-    unused = {name for name, sources in modules.items() if sources <= fm}
     blueprint = args.vendor_tree / "Android.bp"
     definitions = drop_modules(blueprint.read_text(), dropped | unused)
     if not args.check:
