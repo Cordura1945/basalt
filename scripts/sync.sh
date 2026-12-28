@@ -13,6 +13,35 @@
 set -o errexit -o nounset -o pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
+# Remove what an interrupted "repo sync" leaves behind. "repo" itself does not notice these:
+# - Git refuses to work with old lock files.
+# - A repository without any result has to be created again, because clone-depth is only used for
+#   new ones. The complete history of the prebuilt tools would be downloaded otherwise.
+# - Files are missing when writing them was interrupted (index.lock or no index), and it refuses to
+#   continue when applying a patch was interrupted (rebase-apply).
+clean_interrupted() {
+    local dir path
+    [[ -d .repo/projects ]] || return 0
+    while IFS= read -r dir; do
+        path=${dir#.repo/projects/}
+        path=${path%.git}
+        if [[ $(cat "$dir/HEAD" 2> /dev/null) == [0-9a-f]* ]]; then
+            [[ -e $dir/index.lock || ! -e $dir/index || -d $dir/rebase-apply ]] || continue
+            echo "incomplete, writing the files again: $path"
+            rm -rf "$dir"/*.lock "$dir/rebase-apply"
+            mkdir -p "$path"
+            git --git-dir="$dir" --work-tree="$path" reset --quiet --hard
+            continue
+        elif [[ -e $dir/shallow || -e $dir/packed-refs ||
+            -n $(find "$dir/refs" -type f ! -name '*.lock' -print -quit 2> /dev/null) ]]; then
+            continue
+        fi
+        echo "incomplete, starting again: $path"
+        rm -rf "$dir"
+    done < <(find .repo/projects -type d -name '*.git' -prune)
+    find .repo/projects .repo/project-objects -type f \( -name '*.lock' -o -name 'tmp_pack_*' \) -delete
+}
+
 [[ $# -ge 1 ]] || die "usage: sync.sh <directory> [repo sync arguments]"
 mkdir -p "$1"
 cd "$1"
@@ -37,6 +66,7 @@ cp "$BASALT_DIR/manifests/basalt.xml" .repo/local_manifests/basalt.xml
 state=$({ echo "$GRAPHENEOS_MANIFEST_COMMIT"; cat .repo/local_manifests/basalt.xml; } | sha256sum)
 if [[ $(cat .repo/basalt-synced 2> /dev/null) != "$state" ]]; then
     rm -f .repo/basalt-synced
+    clean_interrupted
     repo sync --current-branch --no-tags "$@"
     echo "$state" > .repo/basalt-synced
 fi
