@@ -16,6 +16,10 @@
 #   BASALT_REPORT=<URL>/           status.txt and basalt-logs.tar.gz are uploaded to this URL
 #   BASALT_REPORT_QUERY=?<query>   is added after the file name
 #   BASALT_REPORT_HEADER=<header>  is sent with every upload
+#   REPOSITORY=<URL>               the script that wrote the settings gets the source code at
+#                                  every start and starts the service itself
+#
+# An Azure server stops itself when nothing is being built, if it has the permission.
 #
 # basalt-status            shows the current step and the last lines of the log
 # sudo basalt-build retry       continues after an error, finished steps are skipped
@@ -61,7 +65,7 @@ id builder > /dev/null 2>&1 || useradd --create-home --shell /bin/bash builder
 mkdir -p /srv/basalt/steps
 chown builder: /srv/basalt /srv/basalt/steps
 # A script that is running keeps its old file this way.
-rm -f /usr/local/bin/basalt-{build,status,report}
+rm -f /usr/local/bin/basalt-{build,status,report,stop,guard}
 
 cat > /usr/local/bin/basalt-report <<'EOF'
 #!/bin/bash
@@ -89,6 +93,41 @@ fi
 upload "$DIR/status.txt" status.txt "text/plain; charset=utf-8"
 EOF
 
+cat > /usr/local/bin/basalt-stop <<'EOF'
+#!/bin/bash
+# Stop this Azure server so that only its disk costs money. A normal shutdown isn't enough.
+set -o errexit -o nounset -o pipefail
+readonly METADATA=http://169.254.169.254/metadata
+ask() { curl --fail --silent --show-error --noproxy '*' --max-time 30 --header Metadata:true "$METADATA/$1"; }
+server=$(ask "instance/compute/resourceId?api-version=2021-02-01&format=text")
+token=$(ask "identity/oauth2/token?api-version=2018-02-01&resource=https%3A%2F%2Fmanagement.azure.com%2F" |
+    python3 -c 'import json, sys; print(json.load(sys.stdin)["access_token"])')
+curl --fail --silent --show-error --max-time 60 --request POST --data '' \
+    --header @<(echo "Authorization: Bearer $token") \
+    "https://management.azure.com$server/deallocate?api-version=2024-07-01"
+EOF
+
+cat > /usr/local/bin/basalt-guard <<'EOF'
+#!/bin/bash
+# Stop the server when nothing is being built, started by basalt-guard.timer.
+set -o nounset -o pipefail
+# This number is the same on all Azure servers.
+[[ $(cat /sys/class/dmi/id/chassis_asset_tag 2> /dev/null) == 7783-7084-3265-9085-8269-3286-77 ]] || exit 0
+uptime=$(cut -d. -f1 /proc/uptime)
+[[ $uptime -ge 900 ]] || exit 0
+[[ $(systemctl is-active basalt-build) != @(active|activating|deactivating) ]] || exit 0
+# The setup can still be running after the start.
+[[ $uptime -ge 3600 || $(systemctl is-active cloud-final) != activating ]] || exit 0
+status() { echo "$(date -u '+%F %T UTC')  $*" >> /srv/basalt/status; }
+status "nothing to do, stopping the server"
+basalt-report || true
+if ! error=$(basalt-stop 2>&1); then
+    status "THE SERVER COULD NOT BE STOPPED and still costs money: $error"
+    basalt-report || true
+    exit 1
+fi
+EOF
+
 cat > /usr/local/bin/basalt-build <<'EOF'
 #!/bin/bash
 # Started by basalt-build.service. "basalt-build retry" starts the service again.
@@ -96,7 +135,11 @@ set -o nounset -o pipefail
 readonly BASE=/srv/basalt
 [[ ${1:-} != retry ]] || { systemctl reset-failed basalt-build; exec systemctl start --no-block basalt-build; }
 
-as_builder() { runuser -u builder -- env HOME=/home/builder "$@"; }
+# runuser and su would reset the limit for open files of the service to 1024.
+as_builder() {
+    setpriv --reuid=builder --regid=builder --init-groups \
+        env HOME=/home/builder USER=builder LOGNAME=builder SHELL=/bin/bash LANG=C.UTF-8 "$@"
+}
 status() { echo "$(date -u '+%F %T UTC')  $*" | tee -a "$BASE/status"; }
 
 finish() { # <message> <exit code>
@@ -109,18 +152,18 @@ finish() { # <message> <exit code>
     logs=$(cat "$BASE/upload-dir")/basalt-logs.tar.gz
     tar -C "$BASE" -czf "$logs" "${files[@]}"
     chown --reference="$(dirname "$logs")" "$logs"
-    status "The server costs money until you destroy it. Download $logs first."
+    status "The server costs money until it is stopped or deleted. Download $logs first."
     basalt-report || true
     exit "$2"
 }
 
-step() { # <name> <attempts> <command>...
-    local name=$1 attempts=$2 try
-    shift 2
+step() { # <name> <attempts> <time limit of an attempt> <command>...
+    local name=$1 attempts=$2 limit=$3 try
+    shift 3
     [[ ! -e $BASE/steps/$name ]] || return 0
     for ((try = 1; try <= attempts; try++)); do
         status "$name: started (attempt $try of $attempts)"
-        if as_builder "$@" >> "$BASE/log" 2>&1; then
+        if as_builder timeout --kill-after=5m "$limit" "$@" >> "$BASE/log" 2>&1; then
             touch "$BASE/steps/$name"
             status "$name: finished"
             return 0
@@ -164,11 +207,11 @@ as_builder git config --global color.ui false
 as_builder mkdir -p "$BASE/src"
 cd "$BASE/src"
 
-step check-host 1 "$BASE/basalt/scripts/check-host.sh" "$BASE/src"
-step sync 4 "$BASE/basalt/scripts/sync.sh" "$BASE/src" -j8
-step kernel 1 "$BASE/basalt/scripts/build-kernel.sh" "$BASE/src"
+step check-host 1 10m "$BASE/basalt/scripts/check-host.sh" "$BASE/src"
+step sync 4 12h "$BASE/basalt/scripts/sync.sh" "$BASE/src" -j8
+step kernel 1 6h "$BASE/basalt/scripts/build-kernel.sh" "$BASE/src"
 # KEEP_GOING collects as many errors as possible in one paid run.
-step build 1 env KEEP_GOING=1 "$BASE/basalt/scripts/build.sh" "$BASE/src" userdebug
+step build 1 3d env KEEP_GOING=1 "$BASE/basalt/scripts/build.sh" "$BASE/src" userdebug
 finish "build finished, unsigned files are in $BASE/src/releases" 0
 EOF
 
@@ -179,7 +222,7 @@ echo "---"
 tail -n 15 /srv/basalt/log 2> /dev/null | tr '\r' '\n' | tail -n 15 | cut -c1-200
 df -h /srv/basalt | tail -n 1
 EOF
-chmod 755 /usr/local/bin/basalt-{build,status,report}
+chmod 755 /usr/local/bin/basalt-{build,status,report,stop,guard}
 
 cat > /etc/systemd/system/basalt-build.service <<'EOF'
 [Unit]
@@ -190,6 +233,9 @@ After=network-online.target
 [Service]
 ExecStart=/usr/local/bin/basalt-build
 LimitNOFILE=65536
+TasksMax=infinity
+# Without this, systemd ends the whole build when the system runs out of memory once.
+OOMPolicy=continue
 TimeoutStopSec=30
 
 [Install]
@@ -214,8 +260,40 @@ OnUnitInactiveSec=2min
 [Install]
 WantedBy=timers.target
 EOF
+cat > /etc/systemd/system/basalt-guard.service <<'EOF'
+[Unit]
+Description=Stop the server when nothing is being built
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/basalt-guard
+EOF
+cat > /etc/systemd/system/basalt-guard.timer <<'EOF'
+[Unit]
+Description=Check regularly whether something is being built
+
+[Timer]
+OnActiveSec=5min
+OnUnitInactiveSec=5min
+
+[Install]
+WantedBy=timers.target
+EOF
+# Automatic updates restart services that use an updated library.
+mkdir -p /etc/needrestart/conf.d
+echo "\$nrconf{override_rc}{qr(^basalt)} = 0;" > /etc/needrestart/conf.d/basalt.conf
+# Programs of the build must not use the permission to stop the server.
+if command -v iptables > /dev/null; then
+    rule=(OUTPUT -d 169.254.169.254 -m owner --uid-owner builder -j REJECT)
+    iptables -C "${rule[@]}" 2> /dev/null || iptables -I "${rule[@]}"
+fi
 systemctl daemon-reload
-systemctl enable --now basalt-report.timer
-systemctl enable basalt-build.service
-systemctl start --no-block basalt-build.service
-echo "Ready. Upload basalt.bundle to /root/ to start the build."
+systemctl enable --now basalt-report.timer basalt-guard.timer
+if grep -q ^REPOSITORY= /etc/basalt.conf 2> /dev/null; then
+    # Otherwise the old source code would be built until the new one is there.
+    systemctl disable basalt-build.service
+else
+    systemctl enable basalt-build.service
+    systemctl start --no-block basalt-build.service
+    echo "Ready. Upload basalt.bundle to /root/ to start the build."
+fi

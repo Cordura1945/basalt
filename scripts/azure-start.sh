@@ -12,6 +12,9 @@
 # limits and takes the best server that fits. It refuses to run without the spending limit of
 # the free account, because the server would cost real money then.
 #
+# The server stops itself when the build has ended or failed. For this it gets the permission to
+# start and stop itself. Its disk still costs a little credit then.
+#
 # Nobody can connect to the server: it accepts nothing from the internet and only sends its
 # status and log to a storage account. Whoever knows the address can read these two files.
 
@@ -247,6 +250,50 @@ EOF
     fail "Der Server startet nicht."
 }
 
+allow_stop() { # <server>
+    local identity server
+    identity=$(azure vm identity assign --resource-group "$GROUP" --name "$1" \
+        --query systemAssignedIdentity --output tsv) &&
+        server=$(azure vm show --resource-group "$GROUP" --name "$1" --query id --output tsv) || return 1
+    # Azure needs some time until it knows a new identity.
+    for ((i = 0; i < 6; i++)); do
+        ! azure role assignment create --assignee-object-id "$identity" \
+            --assignee-principal-type ServicePrincipal --scope "$server" \
+            --role "Desktop Virtualization Power On Off Contributor" > /dev/null 2> "$WORK/error" || return 0
+        sleep "${POLL_DELAY:-10}"
+    done
+    cat "$WORK/error"
+    return 1
+}
+
+# Wait until the server downloads the sources of Android. All checks have passed then.
+wait_for_build() { # <time of the start, UTC>
+    local url line='' failed=0 i
+    KEY=$(storage_key)
+    url="${BASALT_STATUS_URL:-https://$STORAGE.blob.core.windows.net/basalt/status.txt?$(access_token r)}"
+    echo "Warten, bis der Build wirklich läuft (meistens 5 bis 10 Minuten, bitte offen lassen)"
+    for ((i = 0; i < 40; i++)); do
+        sleep "${POLL_DELAY:-30}"
+        line=$(curl --silent --fail --max-time 20 "$url" | sed '/^---$/,$d' |
+            grep -E '^[0-9-]+ [0-9:]+ UTC' | tail -n 1) || line=
+        [[ ${line:0:19} > $1 ]] || continue
+        case $line in
+        *FAILED* | *"costs money"*)
+            # At first, the server can report the end of an earlier attempt.
+            failed=$((failed + 1))
+            [[ $failed -lt 12 ]] || fail "Der Build ist abgebrochen."
+            ;;
+        *"sync: started"* | *"sync: finished"* | *"kernel: "* | *"build: started"*)
+            echo "Der Build läuft: $line"
+            return 0
+            ;;
+        *) failed=0 ;;
+        esac
+    done
+    echo "Letzte Meldung: ${line:-keine}"
+    fail "Der Server hat den Build noch nicht begonnen."
+}
+
 create_server() {
     local region size cores memory controller reason unknown=0 network constrained=1
     ssh-keygen -q -t rsa -b 3072 -N '' -C basalt -f "$WORK/key"
@@ -307,6 +354,8 @@ esac
 command -v az > /dev/null || fail "Das hier ist nicht die Cloud Shell von Azure."
 check_account
 
+readonly CANNOT_STOP="ACHTUNG: Der Server kann sich NICHT selbst anhalten. Bitte nach dem Build anhalten mit: bash azure-start.sh pause"
+ending="Am Ende oder bei einem Fehler hält er sich selbst an."
 case ${1:-start} in
 start)
     server=$(find_server)
@@ -321,10 +370,14 @@ start)
         create_storage
         write_user_data
         echo "3/3  Passenden Server suchen und anlegen (bis zu 20 Minuten)"
+        begin=$(date -u '+%F %T')
         create_server
+        allow_stop "$(find_server)" || ending=$CANNOT_STOP
+        wait_for_build "$begin"
         echo
         echo "FERTIG. Der Server baut jetzt allein weiter, das Fenster kann zu."
-        echo "In etwa 10 Minuten gibt es den ersten Stand. Diese Adressen bitte aufheben:"
+        echo "$ending"
+        echo "Diese Adressen bitte aufheben:"
     fi
     echo
     show_links
@@ -339,6 +392,8 @@ retry | pause)
         azure vm deallocate --resource-group "$GROUP" --name "$server"
         echo "FERTIG. Der Server ist angehalten. Weiter geht es mit: retry"
     else
+        allow_stop "$server" || ending=$CANNOT_STOP
+        begin=$(date -u '+%F %T')
         state=$(azure vm show --show-details --resource-group "$GROUP" --name "$server" \
             --query powerState --output tsv)
         if [[ $state == "VM running" ]]; then
@@ -346,7 +401,13 @@ retry | pause)
         else
             azure vm start --resource-group "$GROUP" --name "$server"
         fi
-        echo "FERTIG. Der Server startet neu, holt den neuesten Quellcode und baut weiter."
+        echo "Der Server startet neu und holt den neuesten Quellcode."
+        wait_for_build "$begin"
+        echo
+        echo "FERTIG. Der Server baut jetzt allein weiter, das Fenster kann zu."
+        echo "$ending"
+        echo
+        show_links
     fi
     ;;
 delete)
