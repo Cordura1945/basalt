@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Bruno Martins <bgcngm@gmail.com>
+Date: Sun, 7 Dec 2025 21:26:56 +0000
+Subject: [PATCH 2/2] dng_area_task: Provide backwards compatibility with
+ legacy blobs
+
+Change-Id: I93df0c6f285b304d788e302dfbd8dd346ad168ca
+---
+ source/dng_area_task.cpp | 10 ++++++++++
+ source/dng_area_task.h   |  6 ++++++
+ 2 files changed, 16 insertions(+)
+
+diff --git a/source/dng_area_task.cpp b/source/dng_area_task.cpp
+index 6eaaef5..fe10f24 100644
+--- a/source/dng_area_task.cpp
++++ b/source/dng_area_task.cpp
+@@ -285,6 +285,16 @@ void dng_area_task::ProcessOnThread (uint32 threadIndex,
+ 
+ 	}
+ 
++void dng_area_task::ProcessOnThread (uint32 threadIndex,
++									 const dng_rect &area,
++									 const dng_point &tileSize,
++									 dng_abort_sniffer *sniffer)
++	{
++	
++	ProcessOnThread (threadIndex, area, tileSize, sniffer, nullptr);
++	
++	}
++
+ /*****************************************************************************/
+ 
+ dng_base_tile_iterator * dng_area_task::MakeTileIterator (uint32 /* threadIndex */,
+diff --git a/source/dng_area_task.h b/source/dng_area_task.h
+index 0bd24d4..f72d457 100644
+--- a/source/dng_area_task.h
++++ b/source/dng_area_task.h
+@@ -234,6 +234,12 @@ class dng_area_task
+ 							  dng_abort_sniffer *sniffer,
+ 							  dng_area_task_progress *progress);
+ 
++		/// Provide backwards compatibility with old blobs.
++		void ProcessOnThread (uint32 threadIndex,
++							  const dng_rect &area,
++							  const dng_point &tileSize,
++							  dng_abort_sniffer *sniffer);
++
+ 		/// Factory method to make a tile iterator. This iterator will be used
+ 		/// by a thread to process tiles in an area in a specific order. The
+ 		/// default implementation uses a forward iterator that visits tiles

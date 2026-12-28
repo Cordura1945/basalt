@@ -1,0 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: imranpopz <imranpopz32@gmail.com>
+Date: Tue, 30 Dec 2025 06:18:26 +0000
+Subject: [PATCH] libjxl: Make it available to vendor
+
+Change-Id: Ia7e49a497ce6d047c21ddab192c5ed2849a9e193
+---
+ Android.bp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Android.bp b/Android.bp
+index 7ffadeb..b0d7a02 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -17,6 +17,7 @@ license {
+ cc_library {
+     name: "libjxl",
+     host_supported: true,
++    vendor_available: true,
+     cflags: [
+         "-DJPEGXL_ENABLE_SKCMS=1",
+     ],
