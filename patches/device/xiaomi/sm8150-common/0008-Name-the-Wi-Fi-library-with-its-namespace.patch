@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Mon, 28 Dec 2026 05:02:59 +0000
+Subject: [PATCH] Name the Wi-Fi library with its namespace
+
+LineageOS changed Soong so that the global namespace can use the modules of
+the exported namespaces. Without that change the full name is needed.
+---
+ BoardConfigCommon.mk | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/BoardConfigCommon.mk b/BoardConfigCommon.mk
+index b5aecb7..1ffcc15 100644
+--- a/BoardConfigCommon.mk
++++ b/BoardConfigCommon.mk
+@@ -219,9 +219,9 @@ DEVICE_MATRIX_FILE += hardware/qcom-caf/common/compatibility_matrix.xml
+ # Wi-Fi
+ BOARD_WLAN_DEVICE := qcwcn
+ BOARD_HOSTAPD_DRIVER := NL80211
+-BOARD_HOSTAPD_PRIVATE_LIB := lib_driver_cmd_$(BOARD_WLAN_DEVICE)
++BOARD_HOSTAPD_PRIVATE_LIB := //hardware/qcom-caf/wlan/qcwcn:lib_driver_cmd_$(BOARD_WLAN_DEVICE)
+ BOARD_WPA_SUPPLICANT_DRIVER := NL80211
+-BOARD_WPA_SUPPLICANT_PRIVATE_LIB := lib_driver_cmd_$(BOARD_WLAN_DEVICE)
++BOARD_WPA_SUPPLICANT_PRIVATE_LIB := //hardware/qcom-caf/wlan/qcwcn:lib_driver_cmd_$(BOARD_WLAN_DEVICE)
+ WIFI_DRIVER_DEFAULT := qca_cld3
+ WIFI_DRIVER_STATE_CTRL_PARAM := "/dev/wlan"
+ WIFI_DRIVER_STATE_OFF := "OFF"
