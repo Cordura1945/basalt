@@ -57,6 +57,11 @@ if [[ $memory -lt 90 && ! -e /swapfile ]]; then
     echo "/swapfile none swap sw 0 0" >> /etc/fstab
     swapon /swapfile
 fi
+# Compressed swap in memory: the analysis alone needs about 30 GB and spent much of its time
+# waiting for the disk. Only faster, the build also works without it.
+for setting in compressor=zstd max_pool_percent=30 enabled=1; do
+    echo "${setting#*=}" > "/sys/module/zswap/parameters/${setting%=*}" || true
+done 2> /dev/null
 
 # The build runs as a normal user and can't use the space that is reserved for root, 5% of the
 # disk by default.
@@ -265,6 +270,7 @@ tail -n 15 /srv/basalt/log 2> /dev/null | tr '\r' '\n' | tail -n 15 | cut -c1-20
 df -h /srv/basalt | tail -n 1
 free -h
 uptime
+grep -i zswap /proc/meminfo
 ps -eo rss,etime,comm --sort=-rss | head -n 5
 EOF
 chmod 755 /usr/local/bin/basalt-{build,status,report,stop,guard}
