@@ -171,7 +171,12 @@ finish() { # <message> <exit code>
     done
     local logs
     logs=$(cat "$BASE/upload-dir")/basalt-logs.tar.gz
-    tar -C "$BASE" -czf "$logs" "${files[@]}"
+    # The build files of the whole tree show whether similar errors follow.
+    local list=$BASE/src/out/.module_paths/Android.bp.list
+    if [[ $2 -ne 0 && -s $list ]]; then
+        files+=(-C "$BASE/src" build/blueprint external/{go-cmp,golang-protobuf,pogreb,starlark-go} -T "$list")
+    fi
+    tar -C "$BASE" --exclude=.git -czf "$logs" "${files[@]}"
     chown --reference="$(dirname "$logs")" "$logs"
     status "The server costs money until it is stopped or deleted. Download $logs first."
     if [[ $2 -ne 0 && -x $GET_SOURCE ]]; then
