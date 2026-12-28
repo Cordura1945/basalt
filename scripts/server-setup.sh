@@ -262,6 +262,9 @@ cat /srv/basalt/status 2> /dev/null || echo "not started yet"
 echo "---"
 tail -n 15 /srv/basalt/log 2> /dev/null | tr '\r' '\n' | tail -n 15 | cut -c1-200
 df -h /srv/basalt | tail -n 1
+free -h
+uptime
+ps -eo rss,etime,comm --sort=-rss | head -n 5
 EOF
 chmod 755 /usr/local/bin/basalt-{build,status,report,stop,guard}
 
