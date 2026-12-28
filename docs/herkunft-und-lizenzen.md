@@ -11,6 +11,7 @@ Die einzige Binärdatei ist die selbst gezeichnete Startanimation.
 | Vanadium | gitlab.com/grapheneos | Patches GPL 2.0, Chromium BSD und andere | Fertiges APK von GrapheneOS, kein eigener Build |
 | Seedvault | GrapheneOS-Fork | Apache 2.0 | Nicht erneut geprüft |
 | Gerätebaum, Qualcomm-HALs | github.com/LineageOS | Apache 2.0, BSD | |
+| TinyXML | AOSP, letzter Stand bei github.com/LineageOS | zlib | Nicht mehr gepflegt. Nur für `libdpps.so` von Qualcomm, die damit Display-Einstellungen aus der geprüften Vendor-Partition liest |
 | Kernel 4.14 | LineageOS, Xiaomi, Qualcomm, OpenELA | GPL 2.0 | Wer Images weitergibt, muss den Kernel-Quelltext mitliefern |
 | Kernel-Patches | GrapheneOS (sm8150), AOSP (`dm-user`), eigene | GPL 2.0 | Autor und Herkunft stehen in jedem Patch |
 | Vendor-Dateien | github.com/TheMuppets | **proprietär**, Xiaomi und Qualcomm | siehe unten |

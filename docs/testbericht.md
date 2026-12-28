@@ -52,6 +52,8 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 | Zufälliger Modulschlüssel und absolute Pfade im Kernel | Image nicht wiederholbar | Fester Schlüssel, Pfade entfernt |
 | `generate-keys.sh` verschlüsselte die Signaturschlüssel mit leerer statt mit der eingegebenen Passphrase | **Wer die Dateien hat, hätte Updates signieren können** | Reihenfolge der Zuweisungen korrigiert, Test hinzugefügt |
 | `build.sh`, `generate-keys.sh`, `google-start.sh` und `release.sh` nicht als ausführbar gespeichert | Befehle aus der Anleitung und der Build auf dem Mietserver brechen ab | Dateirechte gesetzt, wird geprüft |
+| Verweise auf Bausteine, die nur LineageOS hat (`external/nos`, `libtinyxml`, `libqspa`, `libgui_vendor`), und ein doppelt vergebener Modulname | Build bricht nach dem Download ab | Unbenutzte Teile entfernt, `libtinyxml` ergänzt |
+| `check-host.sh` verlangte auch bei schon geladenen Quellen 400 GB freien Platz | Jeder neue Anlauf mit geändertem Quellcode wäre abgebrochen | Grenze hängt jetzt davon ab, ob die Quellen da sind |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
 
 ## Weitere Prüfungen
@@ -60,6 +62,9 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
   falsche Regel wurde abgelehnt. Nicht abgedeckt: die Aufteilung in System- und Vendor-Policy und die Dateizuordnung.
 - **Produktkonfiguration:** Mit dem echten Auswerter (`ckati`) für beide Varianten. Android 17, Sicherheitspatch 2026-12-05, Verified Boot an.
 - **Patches:** Alle passen auf die festgelegten Commits und ergeben dieselben Dateien wie die Arbeitskopie.
+- **Verweise in den Bauanleitungen:** Alle Namen, auf die Geräte-, Qualcomm- und Vendor-Teile verweisen, gegen die Quellen geprüft, soweit sie
+  hier erreichbar waren. Rund 90 Namen aus reinen AOSP-Projekten sind nur nach der Projektliste geprüft.
+- **Hardware-Dienste (VINTF):** Alle Dienste des Tablets stehen in den Listen, die Android zulässt. Eigene Prüfung, nicht das Werkzeug von AOSP.
 - **Vendor-Dateien:** Nach dem Entfernen von 306 Dateien fehlt keiner der rund 500 übrigen Bibliotheken eine Abhängigkeit.
 - **Prüfer für signierte Images:** 6 von 6 Fällen richtig. Er lehnt Testschlüssel, abgeschaltete Prüfung, fehlende oder veränderte Partitionen und einen
   fehlenden Rollback-Index ab. Verwendet wurden selbst erzeugte kleine Images.

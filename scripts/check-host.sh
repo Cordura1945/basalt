@@ -20,10 +20,13 @@ dir=$(realpath "${1:-.}")
 memory=$(awk '/^(MemTotal|SwapTotal)/ {sum += $2} END {print int(sum / 1048576)}' /proc/meminfo)
 space=$(($(stat -f -c '%a * %S' "$dir") / 1073741824))
 threads=$(ulimit -n)
+# Most of the space is already used when the sources are there.
+needed=400
+[[ ! -d $dir/.repo ]] || needed=30
 
 check "Linux on x86_64" test "$(uname -sm)" = "Linux x86_64"
 check "at least 60 GiB of RAM and swap together (found $memory)" test "$memory" -ge 60
-check "at least 400 GiB free in $dir (found $space)" test "$space" -ge 400
+check "at least $needed GiB free in $dir (found $space)" test "$space" -ge "$needed"
 check "open file limit of at least 4096 (found $threads)" test "$threads" -ge 4096
 case_test=$(mktemp -d "$dir/.case.XXXXXX")
 touch "$case_test/a"

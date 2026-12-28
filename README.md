@@ -50,7 +50,8 @@ DigitalOcean CPU-Optimized (48 vCPUs, 96 GB, 600 GB).
 Für Azure (kostenloses Konto mit Startguthaben) genügt `scripts/azure-start.sh` in der Cloud Shell (`link`, `retry`, `pause`, `delete` als
 Argument). Das Skript liest die Grenzen des Kontos aus, sucht eine erlaubte Servergröße ab 4 Kernen und 32 GB RAM und bricht ab, wenn das
 Konto kein Ausgabenlimit hat. Der Server holt den Quellcode selbst von GitHub, ist aus dem Internet nicht erreichbar und legt Stand und
-Protokoll unter Adressen ab, die das Skript ausgibt. Bisher nur mit nachgebildeten Diensten getestet.
+Protokoll unter Adressen ab, die das Skript ausgibt. Nach einem Fehler wartet er bis zu 90 Minuten auf eine Korrektur im Repository und macht
+damit weiter. Sonst hält er sich an, `retry` startet ihn wieder. Fertige Arbeit bleibt dabei erhalten.
 
 Für Google Cloud erledigt `scripts/google-start.sh` in der Cloud Shell alle Schritte (`status`, `logs`, `delete` als Argument). Bei anderen Anbietern:
 

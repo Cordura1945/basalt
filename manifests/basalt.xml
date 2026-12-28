@@ -11,6 +11,7 @@
   <project path="device/xiaomi/nabu" name="android_device_xiaomi_nabu" remote="lineage" revision="8a496ab361d39457f4e3b9be94256814fad14267" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
   <project path="device/xiaomi/sm8150-common" name="android_device_xiaomi_sm8150-common" remote="lineage" revision="6b986a27ccaa4df584825d3de974fe49a85cab2c" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
   <project path="external/json-c" name="android_external_json-c" remote="lineage" revision="53b84fa96d174d7debafa3ac560dc36271872637" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
+  <project path="external/tinyxml" name="android_external_tinyxml" remote="lineage" revision="a17c84af14443fc16de6816dda78ace22299ee03" upstream="refs/heads/cm-11.0" dest-branch="refs/heads/cm-11.0"/>
   <project path="hardware/google/pixel" name="android_hardware_google_pixel" remote="lineage" revision="8bd3c71cf2be40cfbe8f5a4b9bf5574ee9fbc624" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
   <project path="hardware/lineage/compat" name="android_hardware_lineage_compat" remote="lineage" revision="f94b92825fe40b51ad03cc000abea3405ed148f4" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>
   <project path="hardware/lineage/interfaces" name="android_hardware_lineage_interfaces" remote="lineage" revision="17defbdde35213d2fe2cb64815b128b0b690b10f" upstream="refs/heads/lineage-24.0" dest-branch="refs/heads/lineage-24.0"/>

@@ -3,7 +3,8 @@
 #
 # Writes Image, dtb/, dtbo.img and headers/ to device/basalt/nabu-kernel/ in the source tree.
 # The result only depends on the sources and on the module signing key. The key is created
-# once and kept in keys/, a new one would change the Image.
+# once and kept in keys/, a new one would change the Image. Nothing is done when the result is
+# already there.
 #
 # Usage: build-kernel.sh [source root]
 
@@ -16,6 +17,8 @@ readonly SRC
 readonly OUT=$ROOT/out/basalt-kernel
 readonly DEST=$ROOT/device/basalt/nabu-kernel
 readonly KEY=$ROOT/keys/$DEVICE-kernel-modules.pem
+readonly NEW=$OUT/result
+readonly STAMP=$OUT/basalt-inputs
 
 export PATH=$ROOT/prebuilts/clang/kernel/linux-x86/clang-r416183b/bin:$PATH
 export KBUILD_BUILD_USER=basalt KBUILD_BUILD_HOST=basalt KBUILD_BUILD_VERSION=1
@@ -39,6 +42,20 @@ if [[ ! -f $KEY ]]; then
     rm "$KEY.tmp")
 fi
 
+# Empty when the kernel source has changes that aren't committed, then it is always built.
+inputs=
+[[ -n $(git -C "$SRC" status --porcelain) ]] || inputs=$({
+    git -C "$SRC" rev-parse HEAD
+    git -C "$ROOT/prebuilts/clang/kernel/linux-x86/clang-r416183b" rev-parse HEAD
+    cat "$KEY" "$BASALT_DIR/scripts/build-kernel.sh" "$BASALT_DIR/scripts/lib.sh"
+} | sha256sum)
+if [[ -n $inputs && $(cat "$STAMP" 2> /dev/null) == "$inputs" && -d $DEST/headers/usr ]] &&
+    (cd "$DEST" && sha256sum --check --quiet SHA256SUMS); then
+    echo "the kernel is up to date"
+    exit 0
+fi
+rm -f "$STAMP"
+
 mkdir -p "$OUT/certs"
 kmake "${KERNEL_CONFIGS[@]}"
 python3 "$BASALT_DIR/tests/check_kernel_config.py" "$OUT/.config" \
@@ -51,20 +68,25 @@ cmp --silent "$KEY" "$OUT/certs/signing_key.pem" ||
     (umask 077 && cp "$KEY" "$OUT/certs/signing_key.pem")
 kmake Image dtbs
 
-rm -rf "$DEST/dtb" "$DEST/headers"
-mkdir -p "$DEST/dtb" "$DEST/headers"
-kmake INSTALL_HDR_PATH="$DEST/headers/usr" headers_install > "$OUT/headers.log"
-find "$DEST/headers" \( -name .install -o -name ..install.cmd \) -delete
+rm -rf "$NEW"
+mkdir -p "$NEW/dtb" "$NEW/headers"
+kmake INSTALL_HDR_PATH="$NEW/headers/usr" headers_install > "$OUT/headers.log"
+find "$NEW/headers" \( -name .install -o -name ..install.cmd \) -delete
 
 readonly DTS=$OUT/arch/arm64/boot/dts/qcom
 readonly OVERLAY=$DTS/nabu-sm8150-overlay.dtbo
 for dtb in "$DTS"/sm8150*-xiaomi.dtb; do
     fdtoverlay -i "$dtb" -o "$OUT/overlay-test.dtb" "$OVERLAY" ||
         die "the nabu overlay doesn't apply to $(basename "$dtb")"
-    cp "$dtb" "$DEST/dtb/"
+    cp "$dtb" "$NEW/dtb/"
 done
-python3 "$ROOT/system/libufdt/utils/src/mkdtboimg.py" create "$DEST/dtbo.img" \
+python3 "$ROOT/system/libufdt/utils/src/mkdtboimg.py" create "$NEW/dtbo.img" \
     --page_size=4096 "$OVERLAY"
-cp "$OUT/arch/arm64/boot/Image" "$DEST/Image"
+cp "$OUT/arch/arm64/boot/Image" "$NEW/Image"
+(cd "$NEW" && sha256sum Image dtb/*.dtb dtbo.img | tee SHA256SUMS)
 
-(cd "$DEST" && sha256sum Image dtb/*.dtb dtbo.img | tee SHA256SUMS)
+# Files that stay the same keep their time, so that the ROM build doesn't use them again.
+mkdir -p "$DEST"
+rsync --recursive --links --checksum --delete "$NEW/dtb" "$NEW/headers" "$NEW/dtbo.img" "$NEW/Image" \
+    "$NEW/SHA256SUMS" "$DEST/"
+[[ -z $inputs ]] || echo "$inputs" > "$STAMP"

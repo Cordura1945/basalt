@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Stop installing proprietary files that a Wi-Fi tablet does not need.
 
-Edits vendor/xiaomi/sm8150-common/sm8150-common-vendor.mk in place. The files stay
-in the repository, they are just no longer part of the images. After the edit, the
+Edits sm8150-common-vendor.mk and Android.bp in vendor/xiaomi/sm8150-common in place. The
+files stay in the repository, they are just no longer part of the images. The definitions in
+Android.bp have to go as well, some of them need libraries that only LineageOS has. After the edit, the
 dynamic dependencies of all remaining ELF files are checked: a removed library that
 something still needs is an error, not a warning.
 
@@ -49,6 +50,16 @@ def read_modules(blueprint):
         if sources:
             modules[name[1]] = set(sources)
     return modules
+
+
+def drop_modules(text, names):
+    """Removes the definitions of these modules from the text of a blueprint."""
+    blocks = re.split(r"\n(?=[a-z_]+ \{\n)", text)
+    kept = [b for b in blocks
+            if not ((name := re.search(r'\n    name: "([^"]+)"', b)) and name[1] in names)]
+    if len(blocks) - len(kept) != len(names):
+        sys.exit("some definitions in Android.bp were not found or exist twice")
+    return "\n".join(kept)
 
 
 def needed(path):
@@ -130,7 +141,13 @@ def main():
         print("\n".join(errors))
         sys.exit(f"{len(errors)} dependencies on removed files")
 
+    # The makefile leaves these out already, but some of them need files that were just removed.
+    fm = {p for v in read_sections(args.device_tree / "proprietary-files-fm.txt").values() for p in v}
+    unused = {name for name, sources in modules.items() if sources <= fm}
+    blueprint = args.vendor_tree / "Android.bp"
+    definitions = drop_modules(blueprint.read_text(), dropped | unused)
     if not args.check:
+        blueprint.write_text(definitions)
         makefile.write_text("\n".join(kept_lines) + "\n")
     print(f"removed {count} entries, {len(removed)} files; "
           f"{len(installed_libs)} ELF files left, no broken dependency")

@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Mon, 28 Dec 2026 03:03:18 +0000
+Subject: [PATCH] Remove the vendor variants of the libgui shim
+
+They need libgui_vendor from LineageOS' frameworks/native. No file of nabu
+uses them.
+---
+ Android.bp | 19 -------------------
+ 1 file changed, 19 deletions(-)
+
+diff --git a/Android.bp b/Android.bp
+index 036cbec..0ded35f 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -343,25 +343,6 @@ cc_library {
+     system_ext_specific: true,
+ }
+ 
+-cc_library {
+-    name: "libgui_shim_vendor",
+-    defaults: ["libgui_shim_defaults"],
+-    shared_libs: ["libgui_vendor"],
+-    vendor: true,
+-}
+-
+-cc_library_shared {
+-    name: "libgui_buffer_shim_vendor",
+-    defaults: ["libgui_shim_defaults"],
+-    srcs: ["libgui/BufferItemConsumer.cpp"],
+-    shared_libs: [
+-        "libgui_vendor",
+-        "libutils",
+-    ],
+-    compile_multilib: "64",
+-    vendor: true,
+-}
+-
+ cc_prebuilt_library_shared {
+     name: "libhidlbase-v32",
+     system_ext_specific: true,

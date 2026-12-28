@@ -17,7 +17,9 @@
 #   BASALT_REPORT_QUERY=?<query>   is added after the file name
 #   BASALT_REPORT_HEADER=<header>  is sent with every upload
 #   REPOSITORY=<URL>               the script that wrote the settings gets the source code at
-#                                  every start and starts the service itself
+#                                  every start and starts the service itself. The build looks
+#                                  for newer source code there before the longest step, and for
+#                                  90 minutes after an error, then it continues with it
 #
 # An Azure server stops itself when nothing is being built, if it has the permission.
 #
@@ -115,7 +117,9 @@ set -o nounset -o pipefail
 [[ $(cat /sys/class/dmi/id/chassis_asset_tag 2> /dev/null) == 7783-7084-3265-9085-8269-3286-77 ]] || exit 0
 uptime=$(cut -d. -f1 /proc/uptime)
 [[ $uptime -ge 900 ]] || exit 0
-[[ $(systemctl is-active basalt-build) != @(active|activating|deactivating) ]] || exit 0
+for unit in basalt-build basalt-update; do
+    [[ $(systemctl is-active "$unit") != @(active|activating|deactivating) ]] || exit 0
+done
 # The setup can still be running after the start.
 [[ $uptime -ge 3600 || $(systemctl is-active cloud-final) != activating ]] || exit 0
 status() { echo "$(date -u '+%F %T UTC')  $*" >> /srv/basalt/status; }
@@ -142,6 +146,23 @@ as_builder() {
 }
 status() { echo "$(date -u '+%F %T UTC')  $*" | tee -a "$BASE/status"; }
 
+# Succeeds if there is newer source code in the repository, and starts again with it.
+readonly GET_SOURCE=/var/lib/cloud/scripts/per-boot/basalt.sh
+update_source() {
+    local branch commit
+    [[ -x $GET_SOURCE && -d /opt/basalt/.git ]] || return 1
+    branch=$(source /etc/basalt.conf && echo "$BRANCH") || return 1
+    timeout 5m git -C /opt/basalt fetch --quiet origin || return 1
+    # The same choice as in the script that azure-start.sh writes.
+    ! git -C /opt/basalt cat-file -e origin/HEAD:scripts/azure-start.sh 2> /dev/null || branch=HEAD
+    commit=$(git -C /opt/basalt rev-parse "origin/$branch") || return 1
+    # Every commit is only tried once, otherwise a mistake here could go on forever.
+    [[ $commit != "$(cat "$BASE/commit")" && $commit != "$(cat "$BASE/tried" 2> /dev/null)" ]] || return 1
+    echo "$commit" > "$BASE/tried"
+    systemd-run --quiet --collect --unit=basalt-update "$GET_SOURCE" || return 1
+    status "found newer source code, starting again with it"
+}
+
 finish() { # <message> <exit code>
     status "$1"
     local files=(status) f
@@ -153,6 +174,15 @@ finish() { # <message> <exit code>
     tar -C "$BASE" -czf "$logs" "${files[@]}"
     chown --reference="$(dirname "$logs")" "$logs"
     status "The server costs money until it is stopped or deleted. Download $logs first."
+    if [[ $2 -ne 0 && -x $GET_SOURCE ]]; then
+        status "waiting up to 90 minutes for a correction"
+        basalt-report || true
+        local i
+        for ((i = 0; i < 30; i++)); do
+            ! update_source || exit 0
+            sleep "${UPDATE_DELAY:-180}"
+        done
+    fi
     basalt-report || true
     exit "$2"
 }
@@ -210,8 +240,10 @@ cd "$BASE/src"
 step check-host 1 10m "$BASE/basalt/scripts/check-host.sh" "$BASE/src"
 step sync 4 12h "$BASE/basalt/scripts/sync.sh" "$BASE/src" -j8
 step kernel 1 6h "$BASE/basalt/scripts/build-kernel.sh" "$BASE/src"
-# KEEP_GOING collects as many errors as possible in one paid run.
-step build 1 3d env KEEP_GOING=1 "$BASE/basalt/scripts/build.sh" "$BASE/src" userdebug
+[[ -e $BASE/steps/build ]] || ! update_source || exit 0
+# KEEP_GOING collects as many errors as possible in one paid run. The second attempt only
+# repeats what failed, that helps when a program was ended because of too little memory.
+step build 2 3d env KEEP_GOING=1 "$BASE/basalt/scripts/build.sh" "$BASE/src" userdebug
 finish "build finished, unsigned files are in $BASE/src/releases" 0
 EOF
 

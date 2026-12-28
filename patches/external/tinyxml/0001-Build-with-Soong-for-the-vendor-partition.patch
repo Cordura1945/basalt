@@ -1,0 +1,98 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Mon, 28 Dec 2026 03:00:21 +0000
+Subject: [PATCH] Build with Soong for the vendor partition
+
+libdpps.so of the display HAL needs libtinyxml.so. AOSP and GrapheneOS no
+longer have this library.
+---
+ Android.bp | 27 +++++++++++++++++++++++++++
+ Android.mk | 45 ---------------------------------------------
+ 2 files changed, 27 insertions(+), 45 deletions(-)
+ create mode 100644 Android.bp
+ delete mode 100644 Android.mk
+
+diff --git a/Android.bp b/Android.bp
+new file mode 100644
+index 0000000..a4abbab
+--- /dev/null
++++ b/Android.bp
+@@ -0,0 +1,27 @@
++package {
++    default_applicable_licenses: ["external_tinyxml_license"],
++}
++
++license {
++    name: "external_tinyxml_license",
++    visibility: [":__subpackages__"],
++    license_kinds: ["SPDX-license-identifier-Zlib"],
++    license_text: ["NOTICE"],
++}
++
++// Only for vendor/lib64/libdpps.so. It reads display settings from the vendor partition with
++// it. The library is no longer maintained, don't use it for anything else.
++cc_library_shared {
++    name: "libtinyxml",
++    vendor: true,
++    compile_multilib: "64",
++    srcs: [
++        "tinystr.cpp",
++        "tinyxml.cpp",
++        "tinyxmlerror.cpp",
++        "tinyxmlparser.cpp",
++    ],
++    export_include_dirs: ["."],
++    // Old code with harmless warnings of the current compiler.
++    cflags: ["-w"],
++}
+diff --git a/Android.mk b/Android.mk
+deleted file mode 100644
+index 80d8ece..0000000
+--- a/Android.mk
++++ /dev/null
+@@ -1,45 +0,0 @@
+-# Copyright 2005 The Android Open Source Project
+-#
+-# Android.mk for TinyXml.
+-#
+-# Add -DTIXML_USE_STL to CFLAGS to use STL.
+-#
+-
+-commonSources:= \
+-	tinyxml.cpp \
+-	tinyxmlparser.cpp \
+-	tinyxmlerror.cpp \
+-	tinystr.cpp
+-
+-# For the host
+-# =====================================================
+-LOCAL_PATH:= $(call my-dir)
+-include $(CLEAR_VARS)
+-
+-LOCAL_SRC_FILES:= \
+-	$(commonSources)
+-
+-LOCAL_MODULE:= libtinyxml
+-
+-LOCAL_CFLAGS+= $(TOOL_CFLAGS)
+-LOCAL_LDFLAGS:= $(TOOL_LDFLAGS) -lstdc++ -lc
+-
+-include $(BUILD_HOST_STATIC_LIBRARY)
+-
+-
+-# For the device
+-# =====================================================
+-include $(CLEAR_VARS)
+-
+-LOCAL_SRC_FILES:= \
+-	$(commonSources)
+-
+-LOCAL_MODULE:= libtinyxml
+-
+-LOCAL_SHARED_LIBRARIES := \
+-    libc \
+-    libstdc++
+-
+-include $(BUILD_SHARED_LIBRARY)
+-
+-

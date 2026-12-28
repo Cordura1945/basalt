@@ -26,9 +26,6 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     device/basalt/nabu-kernel/Image:kernel
 
-PRODUCT_SOONG_NAMESPACES += \
-    device/basalt/nabu-kernel
-
 # The kernel has no io_uring and no ublk, updates use dm-user.
 PRODUCT_VENDOR_PROPERTIES += \
     ro.virtual_ab.io_uring.enabled=false

@@ -278,7 +278,7 @@ wait_for_build() { # <time of the start, UTC>
             grep -E '^[0-9-]+ [0-9:]+ UTC' | tail -n 1) || line=
         [[ ${line:0:19} > $1 ]] || continue
         case $line in
-        *FAILED* | *"costs money"*)
+        *FAILED* | *"costs money"* | *"waiting up to"*)
             # At first, the server can report the end of an earlier attempt.
             failed=$((failed + 1))
             [[ $failed -lt 12 ]] || fail "Der Build ist abgebrochen."
