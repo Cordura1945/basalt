@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Mon, 28 Dec 2026 04:25:51 +0000
+Subject: [PATCH] Remove export_cflags
+
+It is a property that only LineageOS has. BoardConfigQcom.mk turns these
+options off for sm8150.
+---
+ gralloc/Android.bp | 4 ----
+ 1 file changed, 4 deletions(-)
+
+diff --git a/gralloc/Android.bp b/gralloc/Android.bp
+index dbf2dec..839380c 100644
+--- a/gralloc/Android.bp
++++ b/gralloc/Android.bp
+@@ -88,10 +88,6 @@ cc_library_shared {
+         "true": ["-DUSE_YCRCB_CAMERA_PREVIEW_VENUS"],
+         default: [],
+     }),
+-    export_cflags: select(soong_config_variable("qtidisplay", "gralloc_handle_has_reserved_size"), {
+-        "true": ["-DGRALLOC_HANDLE_HAS_RESERVED_SIZE"],
+-        default: [],
+-    }),
+     srcs: [
+         "gr_allocator.cpp",
+         "gr_buf_mgr.cpp",

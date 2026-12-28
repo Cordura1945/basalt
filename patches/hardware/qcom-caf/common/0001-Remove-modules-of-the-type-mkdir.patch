@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Mon, 28 Dec 2026 04:25:51 +0000
+Subject: [PATCH] Remove modules of the type mkdir
+
+It is an extension of LineageOS. device/basalt/nabu creates the directories
+that nabu needs.
+---
+ Android.bp | 36 ------------------------------------
+ 1 file changed, 36 deletions(-)
+
+diff --git a/Android.bp b/Android.bp
+index 6d39a3f..033a3d7 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -788,42 +788,6 @@ install_symlink {
+     }),
+ }
+ 
+-mkdir {
+-    name: "vendor_bt_firmware_mountpoint",
+-    dir: "bt_firmware",
+-    vendor: true,
+-}
+-
+-mkdir {
+-    name: "vendor_dsp_mountpoint",
+-    dir: "dsp",
+-    vendor: true,
+-}
+-
+-mkdir {
+-    name: "vendor_firmware_mnt_mountpoint",
+-    dir: "firmware_mnt",
+-    vendor: true,
+-}
+-
+-mkdir {
+-    name: "vendor_firmware-modem_mountpoint",
+-    dir: "firmware-modem",
+-    vendor: true,
+-}
+-
+-mkdir {
+-    name: "vendor_soccp_firmware_mountpoint",
+-    dir: "soccp_firmware",
+-    vendor: true,
+-}
+-
+-mkdir {
+-    name: "vendor_vm-system_mountpoint",
+-    dir: "vm-system",
+-    vendor: true,
+-}
+-
+ prebuilt_hidl_interfaces {
+     name: "hidl_com_qualcomm_qti_dpm_api_interface",
+     interfaces: [

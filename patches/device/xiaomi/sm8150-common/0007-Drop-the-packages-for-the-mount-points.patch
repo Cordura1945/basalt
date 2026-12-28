@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Mon, 28 Dec 2026 04:25:51 +0000
+Subject: [PATCH] Drop the packages for the mount points
+
+Their module type "mkdir" is an extension of LineageOS. device/basalt/nabu
+creates the directories.
+---
+ msmnile.mk | 5 -----
+ 1 file changed, 5 deletions(-)
+
+diff --git a/msmnile.mk b/msmnile.mk
+index 6cff056..8677bb4 100644
+--- a/msmnile.mk
++++ b/msmnile.mk
+@@ -194,11 +194,6 @@ PRODUCT_ENFORCE_RRO_TARGETS := *
+ # Partitions
+ PRODUCT_USE_DYNAMIC_PARTITIONS := true
+ 
+-PRODUCT_PACKAGES += \
+-    vendor_bt_firmware_mountpoint \
+-    vendor_dsp_mountpoint \
+-    vendor_firmware_mnt_mountpoint
+-
+ # Power
+ PRODUCT_PACKAGES += \
+     android.hardware.power-service.lineage-libperfmgr \

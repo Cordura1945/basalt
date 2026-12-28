@@ -26,6 +26,12 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     device/basalt/nabu-kernel/Image:kernel
 
+# The directories for the mounts in the fstab have to exist in the image.
+PRODUCT_COPY_FILES += \
+    device/basalt/nabu/mountpoint:$(TARGET_COPY_OUT_VENDOR)/bt_firmware/mountpoint \
+    device/basalt/nabu/mountpoint:$(TARGET_COPY_OUT_VENDOR)/dsp/mountpoint \
+    device/basalt/nabu/mountpoint:$(TARGET_COPY_OUT_VENDOR)/firmware_mnt/mountpoint
+
 # The kernel has no io_uring and no ublk, updates use dm-user.
 PRODUCT_VENDOR_PROPERTIES += \
     ro.virtual_ab.io_uring.enabled=false

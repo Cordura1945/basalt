@@ -1,0 +1,70 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Mon, 28 Dec 2026 04:25:52 +0000
+Subject: [PATCH] Remove the protobuf 21.12 libraries for vendor
+
+prebuilts/misc has contained modules with the same names since Android 17 QPR2.
+---
+ Android.bp | 49 -------------------------------------------------
+ 1 file changed, 49 deletions(-)
+
+diff --git a/Android.bp b/Android.bp
+index 0ded35f..3c6b2e4 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -860,55 +860,6 @@ cc_prebuilt_library_shared {
+     compile_multilib: "both",
+ }
+ 
+-cc_prebuilt_library_shared {
+-    name: "libprotobuf-cpp-full-21.12-vendorcompat",
+-    stem: "libprotobuf-cpp-full-21.12",
+-    vendor: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "libc++",
+-        "liblog",
+-        "libz",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["libprotobuf/arm/libprotobuf-cpp-full-21.12.so"],
+-        },
+-        android_arm64: {
+-            srcs: select(soong_config_variable("lineageVarsPlugin", "TARGET_MAX_PAGE_SIZE_SUPPORTED"), {
+-                "16384": ["libprotobuf/arm64_16k/libprotobuf-cpp-full-21.12.so"],
+-                default: ["libprotobuf/arm64/libprotobuf-cpp-full-21.12.so"],
+-            }),
+-        },
+-    },
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libprotobuf-cpp-lite-21.12-vendorcompat",
+-    stem: "libprotobuf-cpp-lite-21.12",
+-    vendor: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "libc++",
+-        "liblog",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["libprotobuf/arm/libprotobuf-cpp-lite-21.12.so"],
+-        },
+-        android_arm64: {
+-            srcs: select(soong_config_variable("lineageVarsPlugin", "TARGET_MAX_PAGE_SIZE_SUPPORTED"), {
+-                "16384": ["libprotobuf/arm64_16k/libprotobuf-cpp-lite-21.12.so"],
+-                default: ["libprotobuf/arm64/libprotobuf-cpp-lite-21.12.so"],
+-            }),
+-        },
+-    },
+-}
+-
+ cc_prebuilt_library_shared {
+     name: "libprotobuf-cpp-lite-21.12",
+     system_ext_specific: true,
