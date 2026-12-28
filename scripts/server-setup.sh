@@ -272,6 +272,9 @@ cat > /usr/local/bin/basalt-status <<'EOF'
 #!/bin/bash
 cat /srv/basalt/status 2> /dev/null || echo "not started yet"
 echo "---"
+# With KEEP_GOING the build goes on after an error, show the first ones early.
+grep -aE '^FAILED: |(^|[ :])error: ' /srv/basalt/log 2> /dev/null | sort -u | head -n 60 | cut -c1-300
+echo "---"
 tail -n 15 /srv/basalt/log 2> /dev/null | tr '\r' '\n' | tail -n 15 | cut -c1-200
 df -h /srv/basalt | tail -n 1
 free -h
