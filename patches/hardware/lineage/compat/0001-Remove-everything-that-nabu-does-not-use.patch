@@ -1,0 +1,1249 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Mon, 28 Dec 2026 05:41:02 +0000
+Subject: [PATCH] Remove everything that nabu does not use
+
+Most of the libraries replace old versions for the proprietary files of other
+devices. Some need versions of interfaces that differ in this release, and the
+prebuilt ones have no source code here.
+---
+ Android.bp                                    | 993 +-----------------
+ composer_utils/Android.bp                     |  52 -
+ .../_backend/radio/config/1.0/Android.bp      |  19 -
+ .../_backend/radio/config/1.1/Android.bp      |  20 -
+ .../_backend/radio/config/1.2/Android.bp      |  21 -
+ .../legacy/Android.bp                         |  42 -
+ 6 files changed, 28 insertions(+), 1119 deletions(-)
+ delete mode 100644 composer_utils/Android.bp
+ delete mode 100644 interfaces/_backend/radio/config/1.0/Android.bp
+ delete mode 100644 interfaces/_backend/radio/config/1.1/Android.bp
+ delete mode 100644 interfaces/_backend/radio/config/1.2/Android.bp
+ delete mode 100644 libbluetooth_audio_session_aidl/legacy/Android.bp
+
+diff --git a/Android.bp b/Android.bp
+index 036cbec..1fbe8f2 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -4,114 +4,6 @@
+ // SPDX-License-Identifier: Apache-2.0
+ //
+ 
+-cc_library_shared {
+-    name: "android.hardware.gnss@1.0_types",
+-    srcs: ["interfaces/gnss/1.0/types.cpp"],
+-    shared_libs: ["android.hardware.gnss@1.0"],
+-    system_ext_specific: true,
+-    vendor_available: true,
+-}
+-
+-cc_library_shared {
+-    name: "android.hardware.graphics.common@1.0_types",
+-    srcs: ["interfaces/graphics/common/1.0/types.cpp"],
+-    shared_libs: ["android.hardware.graphics.common@1.0"],
+-    system_ext_specific: true,
+-    vendor_available: true,
+-}
+-
+-cc_library_shared {
+-    name: "android.hardware.radio@1.0_types",
+-    srcs: ["interfaces/radio/1.0/types.cpp"],
+-    shared_libs: ["android.hardware.radio@1.0"],
+-    system_ext_specific: true,
+-    vendor_available: true,
+-}
+-
+-cc_library_shared {
+-    name: "android.hardware.sensors@1.0-convert-shared",
+-    shared_libs: ["libhidlbase"],
+-    whole_static_libs: ["android.hardware.sensors@1.0-convert"],
+-    vendor_available: true,
+-}
+-
+-cc_library_shared {
+-    name: "android.hidl.base@1.0",
+-    shared_libs: ["libhidlbase"],
+-    system_ext_specific: true,
+-    vendor_available: true,
+-}
+-
+-cc_library_shared {
+-    name: "android.hidl.manager@1.0",
+-    shared_libs: ["libhidlbase"],
+-    system_ext_specific: true,
+-    vendor_available: true,
+-}
+-
+-cc_library_shared {
+-    name: "libaudioproxy_shim",
+-    srcs: ["libaudioproxy/libaudioproxy_shim.cpp"],
+-    proprietary: true,
+-}
+-
+-cc_library_shared {
+-    name: "libaudioutils_shim",
+-    shared_libs: [
+-        "libaudioutils",
+-    ],
+-    srcs: [
+-        "libaudioutils/mutex.cpp",
+-    ],
+-    vendor: true,
+-}
+-
+-cc_library_shared {
+-    name: "libavservices_minijail_vendor",
+-    shared_libs: ["libavservices_minijail"],
+-    vendor: true,
+-}
+-
+-cc_library_shared {
+-    name: "libbluetooth_audio_session_aidl_shim",
+-    shared_libs: [
+-        "libbluetooth_audio_session_aidl",
+-        "libbinder_ndk",
+-        "liblog",
+-    ],
+-    srcs: [
+-        "libbluetooth_audio_session_aidl/AudioConfigurationV3.cpp",
+-        "libbluetooth_audio_session_aidl/AudioConfigurationV4.cpp",
+-        "libbluetooth_audio_session_aidl/BluetoothAudioSession.cpp",
+-    ],
+-    vendor: true,
+-    defaults: ["latest_android_hardware_bluetooth_audio_ndk_shared"],
+-    static_libs: [
+-        "lineage.compat.bluetooth.audio.v3-ndk",
+-        "lineage.compat.bluetooth.audio.v4-ndk",
+-    ],
+-}
+-
+-cc_defaults {
+-    name: "libgui_shim_defaults",
+-    shared_libs: ["libutils"],
+-    srcs: [
+-        "libgui/GraphicBufferProducer.cpp",
+-        "libgui/SurfaceComposerClient.cpp",
+-    ],
+-}
+-
+-cc_library_shared {
+-    name: "libaudioclient_shim",
+-    shared_libs: [
+-        "libaudioclient",
+-        "liblog",
+-        "libutils",
+-    ],
+-    header_libs: ["libmedia_headers"],
+-    srcs: ["libaudioclient/AudioTrack.cpp"],
+-}
+-
+ cc_prebuilt_library_shared {
+     name: "libaudioroute-v34",
+     vendor: true,
+@@ -121,617 +13,55 @@ cc_prebuilt_library_shared {
+     shared_libs: [
+         "libc++",
+         "libcutils",
+-        "libexpat",
+-        "liblog",
+-        "libtinyalsa",
+-        "libutils",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["vndk/v34/arm/libaudioroute-v34.so"],
+-        },
+-        android_arm64: {
+-            srcs: ["vndk/v34/arm64/libaudioroute-v34.so"],
+-        },
+-    },
+-    compile_multilib: "both",
+-}
+-
+-cc_library {
+-    name: "libbase_shim",
+-    shared_libs: ["libbase"],
+-    srcs: [
+-        "libbase/file.cpp",
+-        "libbase/logging.cpp",
+-        "libbase/strings.cpp",
+-    ],
+-    vendor: true,
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libbase-v33",
+-    vendor: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "libc++",
+-        "liblog",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["vndk/v33/arm/libbase-v33.so"],
+-        },
+-        android_arm64: {
+-            srcs: ["vndk/v33/arm64/libbase-v33.so"],
+-        },
+-    },
+-    compile_multilib: "both",
+-}
+-
+-cc_library {
+-    name: "libbinder_shim",
+-    shared_libs: [
+-        "libbinder",
+-        "libutils",
+-    ],
+-    header_libs: ["libbinder_headers"],
+-    srcs: [
+-        "libbinder/IServiceManager.cpp",
+-        "libbinder/OS_android.cpp",
+-        "libbinder/PermissionCache.cpp",
+-    ],
+-    version_script: "libbinder/libbinder.map",
+-    vendor_available: true,
+-}
+-
+-cc_library {
+-    name: "libc_mutexdestroy_shim",
+-    shared_libs: ["libc"],
+-    srcs: ["libc/pthread_mutex_destroy.cpp"],
+-    sanitize: {
+-        never: true,
+-    },
+-    stl: "none",
+-    vendor: true,
+-}
+-
+-cc_library {
+-    name: "libc_pthreadts_shim",
+-    shared_libs: ["libc"],
+-    srcs: ["libc/pthread_cond_timedwait.cpp"],
+-    vendor: true,
+-}
+-
+-cc_library {
+-    name: "libcamera_metadata_shim",
+-    shared_libs: ["libcamera_metadata"],
+-    header_libs: ["libcutils_headers"],
+-    srcs: ["libcamera_metadata/camera_metadata.cpp"],
+-    vendor: true,
+-}
+-
+-cc_library_shared {
+-    name: "libcamera_provider_shim",
+-    shared_libs: [
+-        "camera.device@1.0-impl",
+-        "camera.device@3.2-impl",
+-        "camera.device@3.3-impl",
+-        "camera.device@3.4-impl",
+-        "camera.device@3.5-impl",
+-        "libcamera_metadata",
+-    ],
+-    include_dirs: [
+-        "hardware/interfaces/camera/common/default/include/",
+-        "hardware/libhardware/include",
+-    ],
+-    srcs: ["libcamera_provider/camera_provider.cpp"],
+-    vendor: true,
+-}
+-
+-cc_library_shared {
+-    name: "libcodec2_shim",
+-    shared_libs: [
+-        "libcodec2_hidl@1.0",
+-        "libcodec2_vndk",
+-    ],
+-    include_dirs: [
+-        "frameworks/av/media/codec2/core/include",
+-        "hardware/libhardware/include",
+-    ],
+-    srcs: [
+-        "libcodec2/C2Buffer.cpp",
+-        "libcodec2/C2Fence.cpp",
+-        "libcodec2/C2PlatformStorePluginLoader.cpp",
+-        "libcodec2/WorkBundle.cpp",
+-    ],
+-    vendor: true,
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libcrypto-v33",
+-    vendor: true,
+-    strip: {
+-        none: true,
+-    },
+-    target: {
+-        android_arm: {
+-            srcs: ["vndk/v33/arm/libcrypto-v33.so"],
+-        },
+-        android_arm64: {
+-            srcs: ["vndk/v33/arm64/libcrypto-v33.so"],
+-        },
+-    },
+-    compile_multilib: "both",
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libssl-v33",
+-    vendor: true,
+-    strip: {
+-        none: true,
+-    },
+-    target: {
+-        android_arm: {
+-            srcs: ["vndk/v33/arm/libssl-v33.so"],
+-            shared_libs: ["libcrypto-v33"],
+-        },
+-        android_arm64: {
+-            srcs: ["vndk/v33/arm64/libssl-v33.so"],
+-            shared_libs: ["libcrypto-v33"],
+-        },
+-    },
+-    compile_multilib: "both",
+-}
+-
+-cc_library {
+-    name: "libcrypto_shim",
+-    srcs: [
+-        "libcrypto/cbs.c",
+-    ],
+-    system_ext_specific: true,
+-    vendor_available: true,
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libcutils-v29",
+-    system_ext_specific: true,
+-    vendor_available: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "libbase",
+-        "libc++",
+-        "liblog",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["vndk/v29/arm/libcutils-v29.so"],
+-        },
+-        android_arm64: {
+-            srcs: ["vndk/v29/arm64/libcutils-v29.so"],
+-        },
+-    },
+-    compile_multilib: "both",
+-}
+-
+-cc_library {
+-    name: "libcutils_shim",
+-    shared_libs: [
+-        "libcutils",
+-    ],
+-    srcs: [
+-        "libcutils/strdup16to8.cpp",
+-        "libcutils/strdup8to16.cpp",
+-    ],
+-    vendor_available: true,
+-}
+-
+-cc_library {
+-    name: "libdemangle",
+-    vendor_available: true,
+-    whole_static_libs: [
+-        "libc++demangle",
+-    ],
+-}
+-
+-cc_library {
+-    name: "libgui_shim",
+-    defaults: ["libgui_shim_defaults"],
+-    shared_libs: ["libgui"],
+-    system_ext_specific: true,
+-}
+-
+-cc_library {
+-    name: "libgui_shim_vendor",
+-    defaults: ["libgui_shim_defaults"],
+-    shared_libs: ["libgui_vendor"],
+-    vendor: true,
+-}
+-
+-cc_library_shared {
+-    name: "libgui_buffer_shim_vendor",
+-    defaults: ["libgui_shim_defaults"],
+-    srcs: ["libgui/BufferItemConsumer.cpp"],
+-    shared_libs: [
+-        "libgui_vendor",
+-        "libutils",
+-    ],
+-    compile_multilib: "64",
+-    vendor: true,
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libhidlbase-v32",
+-    system_ext_specific: true,
+-    recovery_available: true,
+-    vendor_available: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "libbase",
+-        "libc++",
+-        "libcutils",
+-        "liblog",
+-        "libutils",
+-        //"libvndksupport", not recovery_available
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["vndk/v32/arm/libhidlbase-v32.so"],
+-        },
+-        android_arm64: {
+-            srcs: ["vndk/v32/arm64/libhidlbase-v32.so"],
+-        },
+-    },
+-    compile_multilib: "both",
+-    check_elf_files: false, // TODO remove after libvndksupport issue is fixed
+-}
+-
+-cc_library {
+-    name: "libhidlbase_shim",
+-    srcs: [
+-        "libhidlbase/gBnsConstructorMap.cpp",
+-        "libhidlbase/Parcel.cpp",
+-    ],
+-    shared_libs: ["libhidlbase"],
+-    compile_multilib: "both",
+-    vendor: true,
+-}
+-
+-cc_library {
+-    name: "libinput_shim",
+-    srcs: [
+-        "libinput/android_view_KeyEvent.cpp",
+-        "libinput/Input.cpp",
+-    ],
+-    include_dirs: [
+-        "frameworks/native/include",
+-        "frameworks/native/libs/ui/include",
+-    ],
+-    shared_libs: [
+-        "libandroid_runtime",
+-        "libinput",
+-    ],
+-    compile_multilib: "64",
+-    system_ext_specific: true,
+-}
+-
+-cc_library {
+-    name: "libion_shim",
+-    srcs: ["libion/ion.cpp"],
+-    stl: "none",
+-    vendor: true,
+-}
+-
+-cc_library {
+-    name: "libjsoncpp_shim",
+-    srcs: [
+-        "libjsoncpp/json_value.cpp",
+-    ],
+-    shared_libs: ["libjsoncpp"],
+-    compile_multilib: "both",
+-    vendor: true,
+-}
+-
+-cc_defaults {
+-    name: "libMegviiFacepp_defaults",
+-    vendor: true,
+-    srcs: [
+-        "megvii/megvii.c",
+-    ],
+-}
+-
+-cc_library_shared {
+-    name: "libMegviiFacepp-0.5.2",
+-    defaults: ["libMegviiFacepp_defaults"],
+-}
+-
+-cc_library_shared {
+-    name: "libMegviiBeautyBody",
+-    defaults: ["libMegviiFacepp_defaults"],
+-    vendor: true,
+-}
+-
+-cc_library_shared {
+-    name: "libmegface",
+-    defaults: ["libMegviiFacepp_defaults"],
+-    vendor: true,
+-}
+-
+-cc_library_shared {
+-    name: "libmegskeleton",
+-    vendor: true,
+-}
+-
+-cc_library {
+-    name: "libmeminfo_shim",
+-    shared_libs: ["libmeminfo"],
+-    srcs: [
+-        "libmeminfo/procmeminfo.cpp",
+-    ],
+-    vendor: true,
+-}
+-
+-cc_library {
+-    name: "libmemset_shim",
+-    target: {
+-        android_arm: {
+-            srcs: ["libmemset/memset32.S"],
+-            sanitize: {
+-                misc_undefined: ["integer"],
+-            },
+-        },
+-        android_arm64: {
+-            srcs: ["libmemset/android_memset.S"],
+-            sanitize: {
+-                misc_undefined: ["integer"],
+-            },
+-        },
+-    },
+-    vendor: true,
+-}
+-
+-cc_library_shared {
+-    name: "libnetmgrportutils_shim",
+-    shared_libs: [
+-        "libcom.android.tethering.connectivity_native",
+-        "liblog",
+-    ],
+-    srcs: ["libnetmgrportutils/unbindable_ports.cpp"],
+-    vendor: true,
+-}
+-
+-cc_library_shared {
+-    name: "libpiex_shim",
+-    shared_libs: ["libpiex"],
+-    srcs: ["libpiex/piex_shim.cpp"],
+-    vendor: true,
+-}
+-
+-cc_library_shared {
+-    name: "libui_shim",
+-    shared_libs: [
+-        "libsync",
+-        "libui",
+-        "libutils",
+-    ],
+-    srcs: [
+-        "libui/Fence.cpp",
+-        "libui/GraphicBuffer.cpp",
+-        "libui/GraphicBufferMapper.cpp",
+-    ],
+-    system_ext_specific: true,
+-    vendor_available: true,
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libui-v32",
+-    vendor: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "android.hardware.graphics.common-V7-ndk",
+-        "android.hardware.graphics.allocator@2.0",
+-        "android.hardware.graphics.allocator@3.0",
+-        "android.hardware.graphics.allocator@4.0",
+-        "android.hardware.graphics.common@1.2",
+-        "android.hardware.graphics.mapper@2.0",
+-        "android.hardware.graphics.mapper@2.1",
+-        "android.hardware.graphics.mapper@3.0",
+-        "android.hardware.graphics.mapper@4.0",
+-        "libbase",
+-        "libcutils",
+-        "libgralloctypes",
+-        "libhidlbase",
+-        "libsync",
+-        "libutils",
+-        "liblog",
+-        "libc++",
+-        "libc",
+-        "libm",
+-        "libdl",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["vndk/v32/arm/libui-v32.so"],
+-        },
+-        android_arm64: {
+-            srcs: ["vndk/v32/arm64/libui-v32.so"],
+-        },
+-    },
+-    compile_multilib: "both",
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libui-v34",
+-    vendor: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "android.hardware.graphics.common-V7-ndk",
+-        "android.hardware.graphics.allocator-V2-ndk",
+-        "android.hardware.graphics.allocator@2.0",
+-        "android.hardware.graphics.allocator@3.0",
+-        "android.hardware.graphics.allocator@4.0",
+-        "android.hardware.graphics.common@1.2",
+-        "android.hardware.graphics.mapper@2.0",
+-        "android.hardware.graphics.mapper@2.1",
+-        "android.hardware.graphics.mapper@3.0",
+-        "android.hardware.graphics.mapper@4.0",
+-        "libbase",
+-        "libbinder_ndk",
+-        "libcutils",
+-        "libgralloctypes",
+-        "libhidlbase",
+-        "libsync",
+-        "libutils",
+-        "liblog",
+-        "libvndksupport",
+-        "libc++",
+-        "libc",
+-        "libm",
+-        "libdl",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["vndk/v34/arm/libui-v34.so"],
+-        },
+-        android_arm64: {
+-            srcs: ["vndk/v34/arm64/libui-v34.so"],
+-        },
+-    },
+-    compile_multilib: "both",
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libutils-v32",
+-    vendor: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "libc++",
+-        "libcutils",
+-        "liblog",
+-        "libprocessgroup",
+-        "libprocessgroup_shim",
+-        "libvndksupport",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["vndk/v32/arm/libutils-v32.so"],
+-        },
+-        android_arm64: {
+-            srcs: ["vndk/v32/arm64/libutils-v32.so"],
+-        },
+-    },
+-    compile_multilib: "both",
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libutils-v33",
+-    vendor: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "libc++",
+-        "libcutils",
+-        "liblog",
+-        "libvndksupport",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["vndk/v33/arm/libutils-v33.so"],
+-        },
+-        android_arm64: {
+-            srcs: ["vndk/v33/arm64/libutils-v33.so"],
+-        },
+-    },
+-    compile_multilib: "both",
+-}
+-
+-cc_library_shared {
+-    name: "libutils_shim",
+-    shared_libs: [
+-        "libutils",
+-        "libbase",
+-        "liblog"
+-    ],
+-    srcs: [
+-        "libutils/PropertyMap.cpp",
+-        "libutils/String8.cpp",
+-        "libutils/String16.cpp"
+-    ],
+-    system_ext_specific: true,
+-    vendor_available: true,
+-}
+-
+-cc_library_shared {
+-    name: "libwfdservice_shim",
+-    shared_libs: [
+-        "android.media.audio.common.types-V5-cpp",
+-        "audioclient-types-aidl-cpp",
+-        "libaudioclient",
+-        "libaudiofoundation",
++        "libexpat",
++        "liblog",
++        "libtinyalsa",
+         "libutils",
+     ],
+-    srcs: ["libwfdservice/libwfdservice_shim.cpp"],
+-    system_ext_specific: true,
++    target: {
++        android_arm: {
++            srcs: ["vndk/v34/arm/libaudioroute-v34.so"],
++        },
++        android_arm64: {
++            srcs: ["vndk/v34/arm64/libaudioroute-v34.so"],
++        },
++    },
++    compile_multilib: "both",
+ }
+ 
+ cc_library {
+-    name: "libip_checksum_shim",
+-    whole_static_libs: [
+-        "libip_checksum",
++    name: "libcrypto_shim",
++    srcs: [
++        "libcrypto/cbs.c",
+     ],
++    system_ext_specific: true,
+     vendor_available: true,
+ }
+ 
+-cc_library {
+-    name: "libnativehelper_shim",
+-    version_script: "libnativehelper/libnativehelper.map",
++cc_defaults {
++    name: "libMegviiFacepp_defaults",
++    vendor: true,
+     srcs: [
+-        "libnativehelper/libnativehelper.cpp",
++        "megvii/megvii.c",
+     ],
+ }
+ 
+ cc_library_shared {
+-    name: "libprocessgroup_shim",
+-    srcs: [
+-        "libprocessgroup/processgroup.cpp",
+-    ],
+-    shared_libs: [
+-        "libprocessgroup",
+-    ],
+-    vendor: true,
++    name: "libMegviiFacepp-0.5.2",
++    defaults: ["libMegviiFacepp_defaults"],
+ }
+ 
+ cc_library_shared {
+-    name: "libsensor_vendor",
+-    srcs: [
+-        "libsensor/Sensor.cpp",
+-        "libsensor/SensorEventQueue.cpp",
+-        "libsensor/SensorManager.cpp",
+-    ],
+-    shared_libs: [
+-        "libsensorndkbridge",
+-        "libutils",
+-    ],
++    name: "libmegface",
++    defaults: ["libMegviiFacepp_defaults"],
+     vendor: true,
+ }
+ 
+ cc_library_shared {
+-    name: "libtinyxml2_shim",
+-    srcs: ["libtinyxml2/XMLDocument.cpp"],
+-    shared_libs: ["libtinyxml2"],
+-    system_ext_specific: true,
+-    vendor_available: true,
++    name: "libpiex_shim",
++    shared_libs: ["libpiex"],
++    srcs: ["libpiex/piex_shim.cpp"],
++    vendor: true,
+ }
+ 
+ cc_prebuilt_library_shared {
+@@ -758,37 +88,6 @@ cc_prebuilt_library_shared {
+     compile_multilib: "both",
+ }
+ 
+-cc_prebuilt_library_shared {
+-    name: "libtinyxml2-v36",
+-    vendor: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "liblog",
+-        "libc++",
+-        "libc",
+-        "libm",
+-        "libdl",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["vndk/v36/arm/libtinyxml2-v36.so"],
+-        },
+-        android_arm64: {
+-            srcs: ["vndk/v36/arm64/libtinyxml2-v36.so"],
+-        },
+-    },
+-    compile_multilib: "both",
+-}
+-
+-cc_library_shared {
+-    name: "libcomparetf2_shim",
+-    srcs: ["libcomparetf2/comparetf2.c"],
+-    compile_multilib: "64",
+-    vendor: true,
+-}
+-
+ cc_prebuilt_library_shared {
+     name: "libprotobuf-cpp-full-3.9.1-vendorcompat",
+     stem: "libprotobuf-cpp-full-3.9.1",
+@@ -833,239 +132,3 @@ cc_prebuilt_library_shared {
+         },
+     },
+ }
+-
+-cc_prebuilt_library_shared {
+-    name: "libprotobuf-cpp-full-21.7",
+-    system_ext_specific: true,
+-    vendor_available: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "libc++",
+-        "liblog",
+-        "libz",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["libprotobuf/arm/libprotobuf-cpp-full-21.7.so"],
+-        },
+-        android_arm64: {
+-            srcs: ["libprotobuf/arm64/libprotobuf-cpp-full-21.7.so"],
+-        },
+-    },
+-    compile_multilib: "both",
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libprotobuf-cpp-lite-21.7",
+-    system_ext_specific: true,
+-    vendor_available: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "libc++",
+-        "liblog",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["libprotobuf/arm/libprotobuf-cpp-lite-21.7.so"],
+-        },
+-        android_arm64: {
+-            srcs: ["libprotobuf/arm64/libprotobuf-cpp-lite-21.7.so"],
+-        },
+-    },
+-    compile_multilib: "both",
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libprotobuf-cpp-full-21.12-vendorcompat",
+-    stem: "libprotobuf-cpp-full-21.12",
+-    vendor: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "libc++",
+-        "liblog",
+-        "libz",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["libprotobuf/arm/libprotobuf-cpp-full-21.12.so"],
+-        },
+-        android_arm64: {
+-            srcs: select(soong_config_variable("lineageVarsPlugin", "TARGET_MAX_PAGE_SIZE_SUPPORTED"), {
+-                "16384": ["libprotobuf/arm64_16k/libprotobuf-cpp-full-21.12.so"],
+-                default: ["libprotobuf/arm64/libprotobuf-cpp-full-21.12.so"],
+-            }),
+-        },
+-    },
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libprotobuf-cpp-lite-21.12-vendorcompat",
+-    stem: "libprotobuf-cpp-lite-21.12",
+-    vendor: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "libc++",
+-        "liblog",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["libprotobuf/arm/libprotobuf-cpp-lite-21.12.so"],
+-        },
+-        android_arm64: {
+-            srcs: select(soong_config_variable("lineageVarsPlugin", "TARGET_MAX_PAGE_SIZE_SUPPORTED"), {
+-                "16384": ["libprotobuf/arm64_16k/libprotobuf-cpp-lite-21.12.so"],
+-                default: ["libprotobuf/arm64/libprotobuf-cpp-lite-21.12.so"],
+-            }),
+-        },
+-    },
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libprotobuf-cpp-lite-21.12",
+-    system_ext_specific: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "libc++",
+-        "liblog",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["libprotobuf/arm/libprotobuf-cpp-lite-21.12.so"],
+-        },
+-        android_arm64: {
+-            srcs: select(soong_config_variable("lineageVarsPlugin", "TARGET_MAX_PAGE_SIZE_SUPPORTED"), {
+-                "16384": ["libprotobuf/arm64_16k/libprotobuf-cpp-lite-21.12.so"],
+-                default: ["libprotobuf/arm64/libprotobuf-cpp-lite-21.12.so"],
+-            }),
+-        },
+-    },
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libprotobuf-cpp-full-v29",
+-    vendor: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "libc++",
+-        "liblog",
+-        "libz",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["vndk/v29/arm/libprotobuf-cpp-full-v29.so"],
+-        },
+-        android_arm64: {
+-            srcs: ["vndk/v29/arm64/libprotobuf-cpp-full-v29.so"],
+-        },
+-    },
+-    compile_multilib: "both",
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libprotobuf-cpp-lite-v29",
+-    vendor: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "libc++",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["vndk/v29/arm/libprotobuf-cpp-lite-v29.so"],
+-        },
+-        android_arm64: {
+-            srcs: ["vndk/v29/arm64/libprotobuf-cpp-lite-v29.so"],
+-        },
+-    },
+-    compile_multilib: "both",
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libprotobuf-cpp-full-vendorcompat",
+-    stem: "libprotobuf-cpp-full",
+-    vendor: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "libc++",
+-        "liblog",
+-        "libz",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["vndk/v29/arm/libprotobuf-cpp-full.so"],
+-        },
+-        android_arm64: {
+-            srcs: ["vndk/v29/arm64/libprotobuf-cpp-full.so"],
+-        },
+-    },
+-    compile_multilib: "both",
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libprotobuf-cpp-lite-vendorcompat",
+-    stem: "libprotobuf-cpp-lite",
+-    vendor: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "libc++",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["vndk/v29/arm/libprotobuf-cpp-lite.so"],
+-        },
+-        android_arm64: {
+-            srcs: ["vndk/v29/arm64/libprotobuf-cpp-lite.so"],
+-        },
+-    },
+-    compile_multilib: "both",
+-}
+-
+-cc_prebuilt_library_shared {
+-    name: "libstagefright_foundation-v33",
+-    system_ext_specific: true,
+-    vendor_available: true,
+-    strip: {
+-        none: true,
+-    },
+-    shared_libs: [
+-        "libc++",
+-        "libcutils",
+-        "liblog",
+-        "libutils",
+-    ],
+-    target: {
+-        android_arm: {
+-            srcs: ["vndk/v33/arm/libstagefright_foundation-v33.so"],
+-        },
+-        android_arm64: {
+-            srcs: ["vndk/v33/arm64/libstagefright_foundation-v33.so"],
+-        },
+-    },
+-    compile_multilib: "both",
+-}
+-
+-java_library {
+-    name: "telephony-common-stub",
+-    installable: true,
+-
+-    srcs: [
+-        "frameworks/telephony-common-stub/src/**/*.java",
+-    ],
+-}
+diff --git a/composer_utils/Android.bp b/composer_utils/Android.bp
+deleted file mode 100644
+index 6b46be8..0000000
+--- a/composer_utils/Android.bp
++++ /dev/null
+@@ -1,52 +0,0 @@
+-//
+-// Copyright (C) 2019 The Android Open Source Project
+-//
+-// Licensed under the Apache License, Version 2.0 (the "License");
+-// you may not use this file except in compliance with the License.
+-// You may obtain a copy of the License at
+-//
+-//      http://www.apache.org/licenses/LICENSE-2.0
+-//
+-// Unless required by applicable law or agreed to in writing, software
+-// distributed under the License is distributed on an "AS IS" BASIS,
+-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-// See the License for the specific language governing permissions and
+-// limitations under the License.
+-
+-cc_library {
+-    name: "android.hardware.graphics.composer@2.1-resources-v34",
+-    defaults: ["hidl_defaults"],
+-    system_ext_specific: true,
+-    vendor_available: true,
+-    shared_libs: [
+-        "android.hardware.graphics.composer@2.1",
+-        "android.hardware.graphics.mapper@2.0",
+-        "android.hardware.graphics.mapper@3.0",
+-        "android.hardware.graphics.mapper@4.0",
+-        "libcutils",
+-        "libhardware", // TODO remove hwcomposer2.h dependency
+-        "libhidlbase",
+-        "liblog",
+-        "libutils",
+-    ],
+-    export_shared_lib_headers: [
+-        "android.hardware.graphics.composer@2.1",
+-        "android.hardware.graphics.mapper@2.0",
+-        "android.hardware.graphics.mapper@3.0",
+-        "android.hardware.graphics.mapper@4.0",
+-        "libhardware",
+-        "libhidlbase",
+-        "liblog",
+-        "libutils",
+-    ],
+-    header_libs: [
+-        "android.hardware.graphics.composer@2.1-command-buffer",
+-    ],
+-    export_header_lib_headers: [
+-        "android.hardware.graphics.composer@2.1-command-buffer",
+-    ],
+-    export_include_dirs: ["include"],
+-    srcs: [
+-        "ComposerResources.cpp",
+-    ],
+-}
+diff --git a/interfaces/_backend/radio/config/1.0/Android.bp b/interfaces/_backend/radio/config/1.0/Android.bp
+deleted file mode 100644
+index a9cfbda..0000000
+--- a/interfaces/_backend/radio/config/1.0/Android.bp
++++ /dev/null
+@@ -1,19 +0,0 @@
+-//
+-// SPDX-FileCopyrightText: The LineageOS Project
+-// SPDX-License-Identifier: Apache-2.0
+-//
+-
+-cc_library_shared {
+-    name: "android.hardware.radio.c_shim@1.0",
+-    srcs: ["*.cpp"],
+-    shared_libs: [
+-        "android.hardware.radio@1.0",
+-        "libc++",
+-        "libcutils",
+-        "libhidlbase",
+-        "liblog",
+-        "libutils",
+-    ],
+-    export_include_dirs: ["include"],
+-    vendor: true,
+-}
+diff --git a/interfaces/_backend/radio/config/1.1/Android.bp b/interfaces/_backend/radio/config/1.1/Android.bp
+deleted file mode 100644
+index f1a5feb..0000000
+--- a/interfaces/_backend/radio/config/1.1/Android.bp
++++ /dev/null
+@@ -1,20 +0,0 @@
+-//
+-// SPDX-FileCopyrightText: The LineageOS Project
+-// SPDX-License-Identifier: Apache-2.0
+-//
+-
+-cc_library_shared {
+-    name: "android.hardware.radio.c_shim@1.1",
+-    srcs: ["*.cpp"],
+-    shared_libs: [
+-        "android.hardware.radio@1.0",
+-        "android.hardware.radio.c_shim@1.0",
+-        "libc++",
+-        "libcutils",
+-        "libhidlbase",
+-        "liblog",
+-        "libutils",
+-    ],
+-    export_include_dirs: ["include"],
+-    vendor: true,
+-}
+diff --git a/interfaces/_backend/radio/config/1.2/Android.bp b/interfaces/_backend/radio/config/1.2/Android.bp
+deleted file mode 100644
+index 06699d5..0000000
+--- a/interfaces/_backend/radio/config/1.2/Android.bp
++++ /dev/null
+@@ -1,21 +0,0 @@
+-//
+-// SPDX-FileCopyrightText: The LineageOS Project
+-// SPDX-License-Identifier: Apache-2.0
+-//
+-
+-cc_library_shared {
+-    name: "android.hardware.radio.c_shim@1.2",
+-    srcs: ["*.cpp"],
+-    shared_libs: [
+-        "android.hardware.radio@1.0",
+-        "android.hardware.radio.c_shim@1.0",
+-        "android.hardware.radio.c_shim@1.1",
+-        "libc++",
+-        "libcutils",
+-        "libhidlbase",
+-        "liblog",
+-        "libutils",
+-    ],
+-    export_include_dirs: ["include"],
+-    vendor: true,
+-}
+diff --git a/libbluetooth_audio_session_aidl/legacy/Android.bp b/libbluetooth_audio_session_aidl/legacy/Android.bp
+deleted file mode 100644
+index 1c1f4c0..0000000
+--- a/libbluetooth_audio_session_aidl/legacy/Android.bp
++++ /dev/null
+@@ -1,42 +0,0 @@
+-//
+-// SPDX-FileCopyrightText: The LineageOS Project
+-// SPDX-License-Identifier: Apache-2.0
+-//
+-
+-// Private, namespaced copies of the V3 data types for legacy native callers.
+-aidl_interface {
+-    name: "lineage.compat.bluetooth.audio.v3",
+-    vendor_available: true,
+-    unstable: true,
+-    srcs: ["lineage/compat/bluetooth/audio/v3/*.aidl"],
+-    backend: {
+-        java: {
+-            enabled: false
+-        },
+-        cpp: {
+-            enabled: false
+-        },
+-        ndk: {
+-            enabled: true
+-        },
+-    },
+-}
+-
+-// Private V4 data types for native callers built against Android 15.
+-aidl_interface {
+-    name: "lineage.compat.bluetooth.audio.v4",
+-    vendor_available: true,
+-    unstable: true,
+-    srcs: ["lineage/compat/bluetooth/audio/v4/*.aidl"],
+-    backend: {
+-        java: {
+-            enabled: false
+-        },
+-        cpp: {
+-            enabled: false
+-        },
+-        ndk: {
+-            enabled: true
+-        },
+-    },
+-}
