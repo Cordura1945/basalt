@@ -1,0 +1,125 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Mon, 28 Dec 2026 07:30:01 +0000
+Subject: [PATCH] libdmabufheap: Add named allocations to the ION
+ implementation
+
+The NPU manager module of Android 17 QPR2 uses DmabufHeapAlloc3 and
+DmabufHeapAllocSystem3, which only the implementation without ION had.
+---
+ BufferAllocatorWrapper_legacy.cpp             | 12 ++++++++++++
+ BufferAllocator_legacy.cpp                    | 19 +++++++++++++++++++
+ .../BufferAllocator/BufferAllocator.h         |  8 ++++++++
+ .../BufferAllocator/BufferAllocatorWrapper.h  |  6 ++++++
+ 4 files changed, 45 insertions(+)
+
+diff --git a/BufferAllocatorWrapper_legacy.cpp b/BufferAllocatorWrapper_legacy.cpp
+index e864116..a4f9fa5 100644
+--- a/BufferAllocatorWrapper_legacy.cpp
++++ b/BufferAllocatorWrapper_legacy.cpp
+@@ -29,6 +29,12 @@ void FreeDmabufHeapBufferAllocator(BufferAllocator* buffer_allocator) {
+     delete buffer_allocator;
+ };
+ 
++int DmabufHeapAlloc3(BufferAllocator* buffer_allocator, const char* heap_name, size_t len,
++                     const char* buf_name, unsigned int heap_flags) {
++    if (!buffer_allocator) return -EINVAL;
++    return buffer_allocator->Alloc(heap_name, len, buf_name, heap_flags);
++}
++
+ int DmabufHeapAlloc2(BufferAllocator* buffer_allocator, const char* heap_name, size_t len,
+                     unsigned int heap_flags) {
+     if (!buffer_allocator) return -EINVAL;
+@@ -46,6 +52,12 @@ int DmabufSetName(BufferAllocator* buffer_allocator, unsigned int dmabuf_fd, con
+     return buffer_allocator->DmabufSetName(dmabuf_fd, name);
+ }
+ 
++int DmabufHeapAllocSystem3(BufferAllocator* buffer_allocator, bool cpu_access, size_t len,
++                           const char* buf_name, unsigned int heap_flags) {
++    if (!buffer_allocator) return -EINVAL;
++    return buffer_allocator->AllocSystem(cpu_access, len, buf_name, heap_flags);
++}
++
+ int DmabufHeapAllocSystem2(BufferAllocator* buffer_allocator, bool cpu_access, size_t len,
+                           unsigned int heap_flags) {
+     if (!buffer_allocator) return -EINVAL;
+diff --git a/BufferAllocator_legacy.cpp b/BufferAllocator_legacy.cpp
+index abfeafd..6c77409 100644
+--- a/BufferAllocator_legacy.cpp
++++ b/BufferAllocator_legacy.cpp
+@@ -262,6 +262,25 @@ int BufferAllocator::IonAlloc(const std::string& heap_name, size_t len,
+     return alloc_fd;
+ }
+ 
++static void SetBufferName(unsigned int dmabuf_fd, const std::string& name) {
++    if (!name.empty() && BufferAllocator::DmabufSetName(dmabuf_fd, name))
++        PLOG(WARNING) << "Unable to name DMA buffer: " << name;
++}
++
++int BufferAllocator::Alloc(const std::string& heap_name, size_t len, const std::string& buf_name,
++                           unsigned int heap_flags) {
++    int fd = Alloc(heap_name, len, heap_flags);
++    if (fd >= 0) SetBufferName(fd, buf_name);
++    return fd;
++}
++
++int BufferAllocator::AllocSystem(bool cpu_access_needed, size_t len, const std::string& buf_name,
++                                 unsigned int heap_flags) {
++    int fd = AllocSystem(cpu_access_needed, len, heap_flags);
++    if (fd >= 0) SetBufferName(fd, buf_name);
++    return fd;
++}
++
+ int BufferAllocator::Alloc(const std::string& heap_name, size_t len, unsigned int) {
+     int dma_buf_heap_fd = OpenDmabufHeap(heap_name);
+     if (dma_buf_heap_fd < 0) return -1;
+diff --git a/include_legacy/BufferAllocator/BufferAllocator.h b/include_legacy/BufferAllocator/BufferAllocator.h
+index 8ad85ec..f36c726 100644
+--- a/include_legacy/BufferAllocator/BufferAllocator.h
++++ b/include_legacy/BufferAllocator/BufferAllocator.h
+@@ -81,6 +81,10 @@ class BufferAllocator {
+      */
+     int Alloc(const std::string& heap_name, size_t len, unsigned int heap_flags = 0);
+ 
++    /* The same, with a name for the dmabuf. Length should not exceed DMA_BUF_NAME_LEN. */
++    int Alloc(const std::string& heap_name, size_t len, const std::string& buf_name,
++              unsigned int heap_flags = 0);
++
+     [[deprecated("ION support will be removed in 2026")]]
+     int Alloc(const std::string& heap_name, size_t len, unsigned int heap_flags,
+               size_t legacy_align);
+@@ -102,6 +106,10 @@ class BufferAllocator {
+      */
+     int AllocSystem(bool cpu_access, size_t len, unsigned int heap_flags = 0);
+ 
++    /* The same, with a name for the dmabuf. Length should not exceed DMA_BUF_NAME_LEN. */
++    int AllocSystem(bool cpu_access, size_t len, const std::string& buf_name,
++                    unsigned int heap_flags = 0);
++
+     [[deprecated("ION support will be removed in 2026")]]
+     int AllocSystem(bool cpu_access, size_t len, unsigned int heap_flags,
+                     size_t legacy_align);
+diff --git a/include_legacy/BufferAllocator/BufferAllocatorWrapper.h b/include_legacy/BufferAllocator/BufferAllocatorWrapper.h
+index 096b518..0bcb296 100644
+--- a/include_legacy/BufferAllocator/BufferAllocatorWrapper.h
++++ b/include_legacy/BufferAllocator/BufferAllocatorWrapper.h
+@@ -32,6 +32,9 @@ BufferAllocator* CreateDmabufHeapBufferAllocator(void);
+ 
+ void FreeDmabufHeapBufferAllocator(BufferAllocator* buffer_allocator);
+ 
++int DmabufHeapAlloc3(BufferAllocator* buffer_allocator, const char* heap_name, size_t len,
++                     const char* buf_name, unsigned int heap_flags);
++
+ int DmabufHeapAlloc2(BufferAllocator* buffer_allocator, const char* heap_name, size_t len,
+                     unsigned int heap_flags);
+ 
+@@ -41,6 +44,9 @@ int DmabufHeapAlloc(BufferAllocator* buffer_allocator, const char* heap_name, si
+ 
+ int DmabufSetName(BufferAllocator* buffer_allocator, unsigned int dmabuf_fd, const char* name);
+ 
++int DmabufHeapAllocSystem3(BufferAllocator* buffer_allocator, bool cpu_access, size_t len,
++                           const char* buf_name, unsigned int heap_flags);
++
+ int DmabufHeapAllocSystem2(BufferAllocator* buffer_allocator, bool cpu_access, size_t len,
+                           unsigned int heap_flags);
+ 
