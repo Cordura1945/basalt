@@ -6,18 +6,18 @@ Subject: [PATCH] Build with Soong for the vendor partition
 libdpps.so of the display HAL needs libtinyxml.so. AOSP and GrapheneOS no
 longer have this library.
 ---
- Android.bp | 27 +++++++++++++++++++++++++++
+ Android.bp | 33 +++++++++++++++++++++++++++++++++
  Android.mk | 45 ---------------------------------------------
- 2 files changed, 27 insertions(+), 45 deletions(-)
+ 2 files changed, 33 insertions(+), 45 deletions(-)
  create mode 100644 Android.bp
  delete mode 100644 Android.mk
 
 diff --git a/Android.bp b/Android.bp
 new file mode 100644
-index 0000000..a4abbab
+index 0000000..e401dfc
 --- /dev/null
 +++ b/Android.bp
-@@ -0,0 +1,27 @@
+@@ -0,0 +1,33 @@
 +package {
 +    default_applicable_licenses: ["external_tinyxml_license"],
 +}
@@ -42,8 +42,14 @@ index 0000000..a4abbab
 +        "tinyxmlparser.cpp",
 +    ],
 +    export_include_dirs: ["."],
-+    // Old code with harmless warnings of the current compiler.
-+    cflags: ["-w"],
++    cflags: [
++        // Old code that compares "this" with null pointers. The compiler must keep that.
++        "-fno-delete-null-pointer-checks",
++        "-Wno-undefined-bool-conversion",
++        "-Wno-logical-op-parentheses",
++        "-Wno-missing-braces",
++        "-Wno-unused-but-set-variable",
++    ],
 +}
 diff --git a/Android.mk b/Android.mk
 deleted file mode 100644

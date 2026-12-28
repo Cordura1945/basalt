@@ -166,7 +166,8 @@ update_source() {
 finish() { # <message> <exit code>
     status "$1"
     local files=(status) f
-    for f in log src/out/error.log src/out/soong.log src/out/verbose.log.gz src/out/build_error; do
+    for f in log src/out/error.log src/out/soong.log src/out/verbose.log.gz src/out/build_error \
+        src/out/soong/soong.nabu.{variables,extra.variables}; do
         [[ ! -e $BASE/$f ]] || files+=("$f")
     done
     local logs
