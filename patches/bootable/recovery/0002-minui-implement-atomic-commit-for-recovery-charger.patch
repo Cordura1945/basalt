@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Samantha Tran <samtran@codeaurora.org>
 Date: Wed, 4 Apr 2018 22:24:34 -0700
-Subject: [PATCH 2/5] minui: implement atomic commit for recovery charger
+Subject: [PATCH 2/8] minui: implement atomic commit for recovery charger
 
 Change setCrtc calls to atomic commits. Establish pipeline
 and split plane to display charger image.

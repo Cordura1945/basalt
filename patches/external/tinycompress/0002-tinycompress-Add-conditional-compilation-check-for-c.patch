@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: George Gao <georgao@codeaurora.org>
+Date: Mon, 14 Dec 2020 15:18:58 -0800
+Subject: [PATCH 2/6] tinycompress: Add conditional compilation check for
+ compress param
+
+This is needed for proper compilation on kernel versions
+where SNDRV_COMPRESS_SET_NEXT_TRACK_PARAM is not defined
+
+CRs-Fixed: 2838117
+Change-Id: Ia0b2593b5dc1e0cf751ac11e64d347644b8bee39
+---
+ compress.c | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/compress.c b/compress.c
+index 4a08d22..3b883b5 100644
+--- a/compress.c
++++ b/compress.c
+@@ -559,8 +559,13 @@ int compress_set_next_track_param(struct compress *compress,
+ 	if (!is_compress_running(compress))
+ 		return oops(compress, ENODEV, "device not ready");
+ 
++	if (codec_options == NULL)
++		return oops(compress, ENODEV, "codec_option NULL");
++
++#ifdef SNDRV_COMPRESS_SET_NEXT_TRACK_PARAM
+ 	if (ioctl(compress->fd, SNDRV_COMPRESS_SET_NEXT_TRACK_PARAM, codec_options))
+ 		return oops(compress, errno, "cannot set next track params\n");
++#endif
+ 	return 0;
+ }
+ #endif

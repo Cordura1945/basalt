@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Uday Kiran Pichika <pichika@codeaurora.org>
 Date: Mon, 5 Nov 2018 14:19:09 +0530
-Subject: [PATCH 4/5] minui: Add support for low resolution display topologies
+Subject: [PATCH 4/8] minui: Add support for low resolution display topologies
 
 - Add a single layer mixer topology to cover low resolution
   display framebuffer e.g. FHD, FHD+. Display is cropped

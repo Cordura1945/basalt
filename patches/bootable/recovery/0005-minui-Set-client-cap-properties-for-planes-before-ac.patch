@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Anjaneya Prasad Musunuri <aprasad@codeaurora.org>
 Date: Fri, 30 Nov 2018 10:33:45 +0530
-Subject: [PATCH 5/5] minui: Set client cap properties for planes before
+Subject: [PATCH 5/8] minui: Set client cap properties for planes before
  accessing them
 
 Set the client cap properties for planes before

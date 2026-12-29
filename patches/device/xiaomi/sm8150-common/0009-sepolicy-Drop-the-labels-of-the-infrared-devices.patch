@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Tue, 29 Dec 2026 10:21:45 +0000
+Subject: [PATCH] sepolicy: Drop the labels of the infrared devices
+
+nabu has no infrared transmitter, and the type is defined in a part of the
+policy of LineageOS that isn't used here.
+---
+ sepolicy/vendor/file_contexts | 4 ----
+ 1 file changed, 4 deletions(-)
+
+diff --git a/sepolicy/vendor/file_contexts b/sepolicy/vendor/file_contexts
+index ede26bc..2e94bd0 100644
+--- a/sepolicy/vendor/file_contexts
++++ b/sepolicy/vendor/file_contexts
+@@ -30,10 +30,6 @@
+ # (e.g. Google Camera App)
+ /mnt/vendor/dsp/fastrpc_shell_3                                                                     u:object_r:vendor_public_adsprpcd_file:s0
+ 
+-# IR devices
+-/dev/ir_spi                                                                                         u:object_r:lirc_device:s0
+-/dev/spidev[0-9]+\.1                                                                                u:object_r:lirc_device:s0
+-
+ # LED
+ /sys/devices/platform/soc/[a-z0-9]+.qcom,spmi/spmi-[0-9]+/spmi[0-9]+-[0-9]+/[a-z0-9]+.qcom,spmi:qcom,[a-z0-9]+@[0-9]+:qcom,leds@[a-z0-9]+/leds(/.*)?    u:object_r:sysfs_leds:s0
+ /sys/devices/platform/soc/[a-z0-9]+.i2c/i2c-[0-9]+/[0-9]+-[0-9]+/leds(/.*)?                         u:object_r:sysfs_leds:s0

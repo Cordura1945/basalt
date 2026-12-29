@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Michael Bestas <mkbestas@lineageos.org>
+Date: Fri, 20 Sep 2019 01:12:11 +0300
+Subject: [PATCH 1/6] tinycompress: Conditionally enable extended compress
+ format
+
+Change-Id: If1db7df41706a8a9ca722cd5d729ac9fb060f57c
+---
+ Android.bp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/Android.bp b/Android.bp
+index a4f8d6d..630283c 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -28,7 +28,10 @@ cc_library_shared {
+         "-Werror",
+         "-Wno-macro-redefined",
+         "-Wno-unused-function",
+-    ],
++    ] + select(soong_config_variable("qtiaudio", "feature_extended_compress_format"), {
++        "true": ["-DENABLE_EXTENDED_COMPRESS_FORMAT"],
++        default: [],
++    }),
+     export_include_dirs: ["include"],
+     srcs: [
+         "compress.c",

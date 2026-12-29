@@ -1,0 +1,69 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Prashant Beniwal <pbeniw@codeaurora.org>
+Date: Thu, 29 Oct 2020 08:24:41 +0530
+Subject: [PATCH 8/8] Program required properties for 4 layer mixer
+
+Legacy KMS driver expects planes to have different z-order
+when staging them across two layer mixer pairs.
+
+This change increments the plane z-order and programs
+"zpos" optional property.
+
+This change also adds missing connector-crtc association
+property for the atomic commit required for driver to
+recognize whether its a quadpipe topology or not.
+
+CRs-Fixed: 2753034
+Test: boot-up test on 2LM and 4LM topologies
+
+Change-Id: Icb941ca689b770c529694862925aaedc64cb8afc
+---
+ minui/graphics_drm_qti.cpp | 14 +++++++++++++-
+ 1 file changed, 13 insertions(+), 1 deletion(-)
+
+diff --git a/minui/graphics_drm_qti.cpp b/minui/graphics_drm_qti.cpp
+index ea65188..f8b1c8a 100644
+--- a/minui/graphics_drm_qti.cpp
++++ b/minui/graphics_drm_qti.cpp
+@@ -187,6 +187,7 @@ int MinuiBackendDrmQti::AtomicPopulatePlane(int plane, drmModeAtomicReqPtr atomi
+   uint32_t crtc_x, crtc_y, crtc_w, crtc_h;
+   int width = drm[index].monitor_crtc->mode.hdisplay;
+   int height = drm[index].monitor_crtc->mode.vdisplay;
++  int zpos = 0;
+ 
+   src_y = 0;
+   src_w = width / number_of_lms;
+@@ -197,6 +198,11 @@ int MinuiBackendDrmQti::AtomicPopulatePlane(int plane, drmModeAtomicReqPtr atomi
+   src_x = (width / number_of_lms) * plane;
+   crtc_x = (width / number_of_lms) * plane;
+ 
++  /* populate z-order property required for 4 layer mixer */
++  if (number_of_lms == 4) zpos = plane >> 1;
++
++  atomic_add_prop_to_plane(plane_res, atomic_req, plane_res[plane].plane->plane_id, "zpos", zpos);
++
+   if (atomic_add_prop_to_plane(plane_res, atomic_req, plane_res[plane].plane->plane_id, "FB_ID",
+                                drm[index].GRSurfaceDrms[drm[index].current_buffer]->fb_id))
+     return -EINVAL;
+@@ -602,7 +608,7 @@ void MinuiBackendDrmQti::DisableNonMainCrtcs(int fd, drmModeRes* resources,
+ }
+ 
+ void MinuiBackendDrmQti::UpdatePlaneFB(DrmConnector index) {
+-  uint32_t i;
++  uint32_t i, prop_id;
+ 
+   /* Set atomic req */
+   drmModeAtomicReqPtr atomic_req = drmModeAtomicAlloc();
+@@ -611,6 +617,12 @@ void MinuiBackendDrmQti::UpdatePlaneFB(DrmConnector index) {
+     return;
+   }
+ 
++  /* Add conn-crtc association property required
++   * for driver to recognize quadpipe topology.
++   */
++  add_prop(&conn_res, connector, Connector, drm[index].monitor_connector->connector_id, "CRTC_ID",
++           drm[index].monitor_crtc->crtc_id, index);
++
+   /* Add property */
+   for (i = 0; i < number_of_lms; i++)
+     drmModeAtomicAddProperty(atomic_req, plane_res[i].plane->plane_id, fb_prop_id,

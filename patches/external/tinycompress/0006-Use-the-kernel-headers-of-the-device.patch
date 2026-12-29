@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Tue, 29 Dec 2026 10:20:57 +0000
+Subject: [PATCH 6/6] Use the kernel headers of the device
+
+The compress offload structures of the Qualcomm kernel differ from those in
+bionic, a library built with bionic's can't talk to the kernel. LineageOS
+replaces device_kernel_headers for all modules in its build system.
+---
+ Android.bp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Android.bp b/Android.bp
+index 24cf218..818369b 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -48,7 +48,7 @@ cc_library_shared {
+         "libutils",
+     ],
+     header_libs: [
+-        "device_kernel_headers",
++        "generated_kernel_headers",
+     ],
+ }
+ 

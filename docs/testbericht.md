@@ -63,6 +63,10 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 | `azure-start.sh` meldete einen fertigen Build als abgebrochen | Unnötige Fehlersuche und neue Anläufe | Meldung über die Kosten wird übergangen, fertiger Build erkannt |
 | `azure-start.sh` verweigerte ohne Ausgabenlimit auch `pause` und `delete` | Server lässt sich gerade dann nicht anhalten, wenn er echtes Geld kostet | Limit wird nur vor dem Starten geprüft |
 | Android 17 spielt den Ton der Startanimation nie: `bootanimation` startet vor dem Audiodienst, darf ihn laut SELinux nicht suchen, und `audioserver` lehnt Programme ohne App-Paket ab | Startanimation bliebe stumm | Warten auf den Audiodienst, eine Regel zum Suchen des Dienstes, fester Name für die Kennung `graphics` |
+| Kernel-Header unverändert an Android übergeben | Rund 200 Dateien aus Display, Audio und Bootsteuerung ließen sich nicht übersetzen | `build-kernel.sh` bereinigt die Namen, die mit der C-Bibliothek von Android kollidieren, und prüft das Ergebnis |
+| WLAN-Teil von Qualcomm passt nicht zu `wpa_supplicant` aus Android 17 QPR2 | `hostapd` und `wpa_supplicant` lassen sich nicht bauen | Aufrufe wie im AOSP-Gegenstück für neuere Chips angepasst |
+| Angepasste Teile von `tinycompress`, `libhardware` und der Recovery fehlten | Audio-HAL und Recovery lassen sich nicht bauen | Änderungen von LineageOS übernommen |
+| `file_contexts` nannte einen SELinux-Typ für Infrarot, den es im Baum nicht gibt | Build bricht ab | Einträge entfernt, das Pad 5 WiFi nutzt sie nicht |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
 
 ## Weitere Prüfungen

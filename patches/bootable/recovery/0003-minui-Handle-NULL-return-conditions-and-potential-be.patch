@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: David Ng <dave@codeaurora.org>
 Date: Thu, 13 Sep 2018 18:45:52 -0700
-Subject: [PATCH 3/5] minui: Handle NULL return conditions and potential beyond
+Subject: [PATCH 3/8] minui: Handle NULL return conditions and potential beyond
  bound access
 
 Fix NULL return handling in minui for DRM scenario.

@@ -72,6 +72,15 @@ rm -rf "$NEW"
 mkdir -p "$NEW/dtb" "$NEW/headers"
 kmake INSTALL_HDR_PATH="$NEW/headers/usr" headers_install > "$OUT/headers.log"
 find "$NEW/headers" \( -name .install -o -name ..install.cmd \) -delete
+# bionic has its own versions of a few names in these files. Change them like
+# bionic/libc/kernel/tools/clean_header.py does, LineageOS runs that on the same files.
+sed -i -E -e 's/\bsigaction\b/__kernel_sigaction/g' -e 's/\b_NSIG\b/_KERNEL__NSIG/g' \
+    -e 's/\bSIGRT(MIN|MAX)\b/__SIGRT\1/g' -e 's/\bsize_t\b/__kernel_size_t/' "$NEW/headers/usr/include/asm-generic/signal.h"
+sed -i 's|^#include <linux/types.h>$|#include <bits/epoll_event.h>\n&|' "$NEW/headers/usr/include/linux/eventpoll.h"
+for name in 'struct __kernel_sigaction' '#define _KERNEL__NSIG' '#include <bits/epoll_event.h>'; do
+    grep -q "^$name" "$NEW/headers/usr/include/"{asm-generic/signal,linux/eventpoll}.h ||
+        die "the kernel headers changed, update build-kernel.sh"
+done
 
 readonly DTS=$OUT/arch/arm64/boot/dts/qcom
 readonly OVERLAY=$DTS/nabu-sm8150-overlay.dtbo

@@ -1,0 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Tue, 29 Dec 2026 10:21:43 +0000
+Subject: [PATCH] battery_listener: Include <mutex>
+
+libc++ no longer includes it through other headers.
+---
+ hal/audio_extn/battery_listener.cpp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/hal/audio_extn/battery_listener.cpp b/hal/audio_extn/battery_listener.cpp
+index 14be797..b5a893d 100644
+--- a/hal/audio_extn/battery_listener.cpp
++++ b/hal/audio_extn/battery_listener.cpp
+@@ -36,6 +36,7 @@
+ #include <android/hardware/health/2.0/IHealth.h>
+ #include <healthhalutils/HealthHalUtils.h>
+ #include <hidl/HidlTransportSupport.h>
++#include <mutex>
+ #include <thread>
+ #include "battery_listener.h"
+ 
