@@ -425,7 +425,7 @@ retry | pause)
     fi
     ;;
 delete)
-    read -rp "Server und alle Dateien darauf endgültig löschen? Zum Bestätigen LOESCHEN eingeben: " answer
+    read -rp "Server und alle Dateien, auch hochgeladene fertige Builds, endgültig löschen? Zum Bestätigen LOESCHEN eingeben: " answer
     [[ $answer == LOESCHEN ]] || { echo "Nichts gelöscht."; exit 0; }
     echo "Wird gelöscht, das dauert ein paar Minuten"
     azure group delete --name "$GROUP" --yes

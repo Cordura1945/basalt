@@ -13,7 +13,8 @@
 # again.
 #
 # Settings in /etc/basalt.conf, optional (scripts/azure-start.sh writes them):
-#   BASALT_REPORT=<URL>/           status.txt and basalt-logs.tar.gz are uploaded to this URL
+#   BASALT_REPORT=<URL>/           status.txt, basalt-logs.tar.gz and, in a directory with the
+#                                  build number, the finished build are uploaded to this URL
 #   BASALT_REPORT_QUERY=?<query>   is added after the file name
 #   BASALT_REPORT_HEADER=<header>  is sent with every upload
 #   REPOSITORY=<URL>               the script that wrote the settings gets the source code at
@@ -77,19 +78,46 @@ rm -f /usr/local/bin/basalt-{build,status,report,stop,guard}
 cat > /usr/local/bin/basalt-report <<'EOF'
 #!/bin/bash
 # Upload the status and the logs, started by basalt-report.timer.
+# "basalt-report release <directory>" uploads a finished build instead.
 set -o errexit -o nounset -o pipefail
 [[ ! -e /etc/basalt.conf ]] || source /etc/basalt.conf
 [[ -n ${BASALT_REPORT:-} ]] || exit 0
 readonly DIR=/var/lib/basalt-report LOGS=/root/basalt-logs.tar.gz
 mkdir -p "$DIR"
-exec 9> "$DIR/lock"
-flock 9
 
 upload() { # <file> <name> <type>
     curl --fail --silent --show-error --retry 5 --max-time 1800 --output /dev/null \
         --header "Content-Type: $3" ${BASALT_REPORT_HEADER:+--header "$BASALT_REPORT_HEADER"} \
         --upload-file "$1" "$BASALT_REPORT$2${BASALT_REPORT_QUERY:-}"
 }
+
+if [[ ${1:-} == release ]]; then
+    cd "$2"
+    name=$(basename "$2")
+    parts=$(mktemp -d /srv/basalt/parts.XXXXXX)
+    trap 'rm -rf "$parts"' EXIT
+    find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\n' | sort > "$parts/list"
+    [[ -s $parts/list ]] || { echo "error: no files in $2" >&2; exit 1; }
+    xargs -d '\n' sha256sum -- < "$parts/list" > SHA256SUMS
+    while IFS= read -r file; do
+        # Azure takes at most 5000 MiB in one upload. "cat file.part-*" puts the parts together.
+        if [[ $(stat -c %s "$file") -gt ${MAX_UPLOAD:=4194304000} ]]; then
+            split --bytes="$MAX_UPLOAD" --numeric-suffixes "$file" "$parts/$file.part-"
+            for part in "$parts/$file.part-"*; do
+                upload "$part" "$name/${part##*/}" application/octet-stream
+                rm "$part"
+            done
+        else
+            upload "$file" "$name/$file" application/octet-stream
+        fi
+    done < "$parts/list"
+    # Last, so that it only exists when nothing is missing.
+    upload SHA256SUMS "$name/SHA256SUMS" text/plain
+    exit 0
+fi
+
+exec 9> "$DIR/lock"
+flock 9
 
 if [[ -e $LOGS && ! $DIR/uploaded -nt $LOGS ]]; then
     touch "$DIR/uploading"
@@ -265,6 +293,17 @@ step kernel 1 6h "$BASE/basalt/scripts/build-kernel.sh" "$BASE/src"
 # repeats what failed, that helps when a program was ended because of too little memory.
 # Without GOMEMLIMIT the analysis lets its garbage grow to twice what it needs, more than there is.
 step build 2 3d env KEEP_GOING=1 GOMEMLIMIT=50GiB "$BASE/basalt/scripts/build.sh" "$BASE/src" userdebug
+# The server stops afterwards and nothing can connect to it, so the files have to leave it now.
+if grep -q ^BASALT_REPORT= /etc/basalt.conf 2> /dev/null && [[ ! -e $BASE/steps/export ]]; then
+    # The build writes manifest.xml last.
+    release=$(find "$BASE/src/releases" -mindepth 2 -maxdepth 2 -name manifest.xml -size +0 -printf '%h\n' | sort | tail -n 1)
+    status "export: started"
+    if [[ -z $release ]] || ! basalt-report release "$release" >> "$BASE/log" 2>&1; then
+        finish "export: FAILED" 1
+    fi
+    touch "$BASE/steps/export"
+    status "export: finished, uploaded to ${release##*/}/"
+fi
 finish "build finished, unsigned files are in $BASE/src/releases" 0
 EOF
 
