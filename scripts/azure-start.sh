@@ -120,7 +120,7 @@ export DEBIAN_FRONTEND=noninteractive HOME=/root
 log=/var/log/basalt-setup.log
 exec > "$log" 2>&1
 report() {
-    { date -u '+%F %T UTC'; echo "$1"; tail -n 20 "$log"; } > /run/basalt-status.txt
+    { echo "$(date -u '+%F %T UTC')  $1"; echo ---; tail -n 20 "$log"; } > /run/basalt-status.txt
     curl --silent --show-error --retry 5 --header 'Content-Type: text/plain; charset=utf-8' \
         --header "$BASALT_REPORT_HEADER" --upload-file /run/basalt-status.txt \
         "${BASALT_REPORT}status.txt$BASALT_REPORT_QUERY" || true
@@ -279,12 +279,18 @@ wait_for_build() { # <time of the start, UTC>
     echo "Warten, bis der Build wirklich läuft (meistens 5 bis 10 Minuten, bitte offen lassen)"
     for ((i = 0; i < 40; i++)); do
         sleep "${POLL_DELAY:-30}"
+        # Servers from before 29 December 2026 report their setup in two lines, the time comes first.
         # The notes about the costs and about stopping follow after every end, good or bad.
-        line=$(curl --silent --fail --max-time 20 "$url" | sed '/^---$/,$d' |
+        line=$(curl --silent --fail --max-time 20 "$url" |
+            sed -E '/^---$/,$d; /^[0-9-]+ [0-9:]+ UTC$/ { N; s/\n/  /; }' |
             grep -E '^[0-9-]+ [0-9:]+ UTC' |
             grep -vE 'UTC  (The server costs money until|nothing to do, stopping)' | tail -n 1) || line=
         [[ ${line:0:19} > $1 ]] || continue
         case $line in
+        *"setup: FAILED"*)
+            # The setup starts again with the server, so this isn't from an earlier attempt.
+            fail "Die Einrichtung des Servers hat nicht geklappt."
+            ;;
         *FAILED* | *"costs money"* | *"waiting up to"*)
             # At first, the server can report the end of an earlier attempt.
             failed=$((failed + 1))

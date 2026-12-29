@@ -20,6 +20,13 @@ die() {
     exit 1
 }
 
+# Only one build at a time in a source tree. The lock ends with the script, also after a crash.
+# Programs that keep running in the background must not inherit it: start them with 9>&-.
+lock_tree() {
+    exec 9> "$ROOT/.repo/basalt.lock"
+    flock --nonblock 9 || die "build.sh or release.sh is already running in $ROOT"
+}
+
 # The scripts run in the root of the source tree.
 enter_tree() {
     ROOT=$(realpath "${1:-.}")

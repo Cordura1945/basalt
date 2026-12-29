@@ -11,6 +11,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 [[ $# -ge 1 ]] || die "usage: release.sh <build number> [source root]"
 build=$1
 enter_tree "${2:-.}"
+lock_tree
 
 grep -qx VARIANT=user "releases/$build/build-info.txt" ||
     echo "warning: this is not a user build, don't use it every day" >&2
@@ -20,7 +21,16 @@ readonly MARKER="source device/common/generate-factory-images-common.sh"
     die "script/generate-release.sh changed, update release.sh"
 sign_script=script/.basalt-sign.sh
 public=releases/$build/publish
-trap 'rm -rf "$ROOT/$sign_script" "$ROOT/$public.new"' EXIT
+# The earlier result is in publish.old while the new one takes its place.
+restore() { [[ -e $public || ! -e $public.old ]] || mv "$public.old" "$public"; }
+cleanup() {
+    cd "$ROOT"
+    rm -f "$sign_script"
+    restore
+    rm -rf "$public.new"
+}
+restore
+trap cleanup EXIT
 sed "/^${MARKER//\//\\/}\$/,\$d" script/generate-release.sh > "$sign_script"
 bash "$sign_script" "$DEVICE" "$build"
 
@@ -37,6 +47,8 @@ cp "releases/$build/build-info.txt" "releases/$build/manifest.xml" "$public.new/
     --avb-key "keys/$DEVICE/avb_pkmd.bin" "$public.new/$DEVICE-img-$build.zip"
 
 (cd "$public.new" && sha256sum -- * > SHA256SUMS)
-rm -rf "$public"
+rm -rf "$public.old"
+[[ ! -e $public ]] || mv "$public" "$public.old"
 mv "$public.new" "$public"
+rm -rf "$public.old"
 echo "Finished: $public"
