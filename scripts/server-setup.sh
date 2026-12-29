@@ -3,7 +3,7 @@
 # the server is created, or run it once as root.
 #
 # It installs the packages and starts a service that waits for /root/basalt.bundle, then
-# downloads the sources and builds the kernel and an unsigned userdebug build. Upload with
+# downloads the sources and builds the kernel and an unsigned user build. Upload with
 #   scp basalt.bundle root@<address>:/root/
 # or with the upload button of an SSH window in the browser. The file is also found in
 # /home/<user>/.
@@ -292,7 +292,7 @@ step kernel 1 6h "$BASE/basalt/scripts/build-kernel.sh" "$BASE/src"
 # KEEP_GOING collects as many errors as possible in one paid run. The second attempt only
 # repeats what failed, that helps when a program was ended because of too little memory.
 # Without GOMEMLIMIT the analysis lets its garbage grow to twice what it needs, more than there is.
-step build 2 3d env KEEP_GOING=1 GOMEMLIMIT=50GiB "$BASE/basalt/scripts/build.sh" "$BASE/src" userdebug
+step build 2 3d env KEEP_GOING=1 GOMEMLIMIT=50GiB "$BASE/basalt/scripts/build.sh" "$BASE/src" user
 # The server stops afterwards and nothing can connect to it, so the files have to leave it now.
 if grep -q ^BASALT_REPORT= /etc/basalt.conf 2> /dev/null && [[ ! -e $BASE/steps/export ]]; then
     # The build writes manifest.xml last.

@@ -17,16 +17,17 @@ und 32 GB RAM gebaut.
 
 ## Erster vollständiger Build
 
-Build 2026122900 aus Commit `1e33eed`, `userdebug`, unsigniert. **Nicht installieren:** Ihm fehlen Programme für WLAN und Sensoren, siehe
-[unten](#gefundene-und-behobene-fehler). Geprüft an den fertigen Dateien:
+Build 2026122901 aus Commit `2ea6c0d`, `userdebug`, unsigniert. Der Build 2026122900 davor hat noch Fehler und darf **nicht installiert
+werden**: Ihm fehlen Programme für WLAN und Sensoren, siehe [unten](#gefundene-und-behobene-fehler). Geprüft an den fertigen Dateien:
 
 | Prüfung | Ergebnis |
 |---|---|
 | Schnittstellen zwischen System und Vendor (`check_target_files_vintf`) | passen |
-| 1038 Programme und Bibliotheken in `vendor` und `odm`: benötigte Bibliotheken und Symbole | vollständig, offen sind nur vier Dateien für den Signalprozessor, die er selbst auflöst |
-| Programme hinter den 215 Diensten in den Startdateien | zwei benötigte fehlten (`qrtr-ns`, `pd-mapper`), beim Nachsehen auch `rmt_storage` und `tftp_server` |
+| 1043 Programme und Bibliotheken in `vendor` und `odm`: benötigte Bibliotheken und Symbole | vollständig, offen sind nur vier Dateien für den Signalprozessor, die er selbst auflöst |
+| Programme hinter den 217 Diensten in den Startdateien | alle benötigten sind da, im Build davor fehlten vier |
+| Buildnummer | in allen Partitionen und in `vbmeta` gleich |
 | SELinux-Regeln aus allen Partitionen zusammen | kompilieren, Prüfsummen der vorkompilierten Fassung stimmen |
-| `release.sh` mit Wegwerf-Schlüsseln | läuft in 22 Minuten mit 4 Kernen durch, Verified Boot über 8 Partitionen bestätigt |
+| `release.sh` mit Wegwerf-Schlüsseln (mit Build 2026122900) | läuft in 22 Minuten mit 4 Kernen durch, Verified Boot über 8 Partitionen bestätigt |
 
 ## Kernel
 
