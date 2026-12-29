@@ -28,13 +28,11 @@ Ohne sie laufen weder Grafik noch Kamera, WLAN, Ton oder Verschlüsselung. Es gi
 - Quelle ist laut `proprietary-files.txt` überwiegend die originale Firmware `V816.0.6.0.TKXMIXM` (HyperOS 1.0.6.0, global). Einzelne
   Dateien stammen aus Firmware anderer Geräte mit gleichem Chip oder Bauteil: marvel, vayu, sweet_k6a, nubia NX627J.
 - TheMuppets ist eine Sammlung von Freiwilligen, nicht der Hersteller. Am 29.12.2026 habe ich die Dateien
-  mit `tools/verify_blobs.py` gegen Xiaomis Fastboot-Paket `OS1.0.6.0.TKXEUXM` (EEA) geprüft: 895 von 1018 sind byteweise gleich.
-  Zu den übrigen 123:
+  mit `tools/verify_blobs.py` gegen Xiaomis Fastboot-Pakete `OS1.0.6.0` für Europa (TKXEUXM) und global (TKXMIXM) geprüft:
+  - 920 von 1018 sind byteweise gleich mit einem der beiden Pakete.
   - 79 stammen laut Liste aus Firmware anderer Geräte: WLAN-Display (60), GNSS (13), UKW-Radio (3), Bluetooth (2), Display (1).
-  - 16 ändert LineageOS absichtlich (`extract-files.py`), 2 heißen nur anders, 3 liegen in `product`, das nicht entpackt war.
-  - 23 weichen ohne diese Gründe ab: Bausteine und Abstimmung der Kamera (12), Firmware für Grafik und IPA (9, Unterschied nur rund
-    780 Bytes am Anfang) und 2 Konfigurationsdateien. Vermutlich kommen sie aus dem globalen Paket `TKXMIXM`, das die Liste als
-    Quelle nennt. **Das ist noch nicht nachgeprüft.**
+    **Mit deren Firmware sind sie nicht verglichen.**
+  - 19 ändert LineageOS absichtlich (`extract-files.py`, `FIX_XML`, `FIX_SONAME`), etwa Startdateien, Widevine und Teile der Kamera.
 - 297 Dateien, die ein WLAN-Tablet nicht braucht, entfernt `tools/trim_vendor.py`.
 - Eine Weitergabe der fertigen ROM verbreitet diese Dateien mit. Dafür liegt **keine Erlaubnis** von Xiaomi oder Qualcomm vor. Für den eigenen
   Gebrauch bauen ist der sicherere Weg.
