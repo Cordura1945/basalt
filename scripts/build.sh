@@ -12,6 +12,7 @@ set -o errexit -o pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 enter_tree "${1:-.}"
 variant=${2:-user}
+lock_tree
 [[ $variant == user || $variant == userdebug ]] || die "unknown variant $variant"
 
 (cd device/basalt/nabu-kernel && sha256sum --check --quiet SHA256SUMS) ||
@@ -40,8 +41,8 @@ unset OFFICIAL_BUILD
 
 # shellcheck disable=SC1091
 source build/envsetup.sh
-lunch nabu cur "$variant"
-m ${KEEP_GOING:+-k} target-files-package otatools-package
+lunch nabu cur "$variant" 9>&-
+m ${KEEP_GOING:+-k} target-files-package otatools-package 9>&-
 script/finalize.sh
 
 release=releases/$BUILD_NUMBER
