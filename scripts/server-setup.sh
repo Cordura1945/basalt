@@ -94,10 +94,13 @@ upload() { # <file> <name> <type>
 if [[ ${1:-} == release ]]; then
     cd "$2"
     name=$(basename "$2")
+    for file in manifest.xml build-info.txt nabu-otatools.zip nabu-target_files.zip; do
+        [[ -s $file ]] || { echo "error: $2/$file is missing" >&2; exit 1; }
+        [[ $file != *.zip ]] || unzip -tqq "$file" || { echo "error: $2/$file is damaged" >&2; exit 1; }
+    done
     parts=$(mktemp -d /srv/basalt/parts.XXXXXX)
     trap 'rm -rf "$parts"' EXIT
     find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\n' | sort > "$parts/list"
-    [[ -s $parts/list ]] || { echo "error: no files in $2" >&2; exit 1; }
     xargs -d '\n' sha256sum -- < "$parts/list" > SHA256SUMS
     while IFS= read -r file; do
         # Azure takes at most 5000 MiB in one upload. "cat file.part-*" puts the parts together.
@@ -295,10 +298,10 @@ step kernel 1 6h "$BASE/basalt/scripts/build-kernel.sh" "$BASE/src"
 step build 2 3d env KEEP_GOING=1 GOMEMLIMIT=50GiB "$BASE/basalt/scripts/build.sh" "$BASE/src" user
 # The server stops afterwards and nothing can connect to it, so the files have to leave it now.
 if grep -q ^BASALT_REPORT= /etc/basalt.conf 2> /dev/null && [[ ! -e $BASE/steps/export ]]; then
-    # The build writes manifest.xml last.
-    release=$(find "$BASE/src/releases" -mindepth 2 -maxdepth 2 -name manifest.xml -size +0 -printf '%h\n' | sort | tail -n 1)
+    # build.sh writes this file last.
+    release=$BASE/src/releases/$(cat "$BASE/src/releases/last-build")
     status "export: started"
-    if [[ -z $release ]] || ! basalt-report release "$release" >> "$BASE/log" 2>&1; then
+    if [[ ${release##*/} != [0-9]* ]] || ! basalt-report release "$release" >> "$BASE/log" 2>&1; then
         finish "export: FAILED" 1
     fi
     touch "$BASE/steps/export"

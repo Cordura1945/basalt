@@ -6,14 +6,17 @@ Subject: [PATCH] audiopermission: allow bootanimation to play the boot sound
 audioserver looks up the package of every client and rejects those without
 one. bootanimation runs as graphics, a native uid without a package, so
 its track could not be created. Give it a fixed name like the other native
-uids, and don't ask AppOps, which knows only packages.
+uids.
+
+AppOps knows only packages and would mute the track. Skip this one check
+for the uid. It decides whether playback in the background is muted.
 
 This doesn't give the uid a permission, recording still needs
 RECORD_AUDIO.
 ---
- media/libaudiopermission/NativePermissionController.cpp        | 3 +++
- media/libaudiopermission/include/media/AudioPermissionPolicy.h | 1 +
- 2 files changed, 4 insertions(+)
+ media/libaudiopermission/NativePermissionController.cpp | 3 +++
+ services/audioflinger/Tracks.cpp                        | 5 ++++-
+ 2 files changed, 7 insertions(+), 1 deletion(-)
 
 diff --git a/media/libaudiopermission/NativePermissionController.cpp b/media/libaudiopermission/NativePermissionController.cpp
 index a61ad05..25aaae8 100644
@@ -29,15 +32,20 @@ index a61ad05..25aaae8 100644
          case AID_MEDIA:
              return "media";
          case AID_AUDIOSERVER:
-diff --git a/media/libaudiopermission/include/media/AudioPermissionPolicy.h b/media/libaudiopermission/include/media/AudioPermissionPolicy.h
-index d90f242..027e6b7 100644
---- a/media/libaudiopermission/include/media/AudioPermissionPolicy.h
-+++ b/media/libaudiopermission/include/media/AudioPermissionPolicy.h
-@@ -35,6 +35,7 @@ inline bool skipOpsForUid(uid_t uid) {
-     switch (uid % AID_USER_OFFSET) {
-         case AID_ROOT:
-         case AID_SYSTEM:
-+        case AID_GRAPHICS:
-         case AID_MEDIA:
-         case AID_AUDIOSERVER:
-         case AID_CAMERASERVER:
+diff --git a/services/audioflinger/Tracks.cpp b/services/audioflinger/Tracks.cpp
+index c41cbcf..6eea2d7 100644
+--- a/services/audioflinger/Tracks.cpp
++++ b/services/audioflinger/Tracks.cpp
+@@ -3869,8 +3869,11 @@ AfPlaybackCommon::AfPlaybackCommon(IAfTrackBase& self, IAfThreadBase& thread,
+     using media::permission::skipOpsForUid;
+     using media::permission::ValidatedAttributionSourceState;
+ 
++    // bootanimation plays the boot sound. AppOps knows no package for its uid and would mute it.
++    const bool isBootAnimation = attributionSource.uid == AID_GRAPHICS;
++
+     // Don't bother for trusted uids or tracks used for internal redirection
+-    if (!skipOpsForUid(attributionSource.uid) && shouldPlaybackHarden) {
++    if (!skipOpsForUid(attributionSource.uid) && !isBootAnimation && shouldPlaybackHarden) {
+         // For Offload or MMap tracks, we issue asyncBroadcast to wake the Thread
+         // if there are no HW volume changes to update volume for the
+         // permission callback.

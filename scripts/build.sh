@@ -42,19 +42,20 @@ if [[ -d out ]]; then
     [[ ! -d out/soong/.intermediates ]] ||
         find out/soong/.intermediates -type f -name '*build*.prop' -delete
 fi
+rm -f releases/last-build
 m ${KEEP_GOING:+-k} target-files-package otatools-package 9>&-
 script/finalize.sh
 
 release=releases/$BUILD_NUMBER
-numbers=$({ unzip -p "$release/$DEVICE-target_files.zip" '*/build.prop' '*/prop.default' || true; } |
-    sed -n 's/^ro\..*build\.version\.incremental=//p' | sort -u | tr '\n' ' ')
-[[ $numbers == "$BUILD_NUMBER " ]] ||
-    die "the partitions have different build numbers: ${numbers:-none}"
+"$BASALT_DIR/tools/check_target_files.py" "$release/$DEVICE-target_files.zip" "$BUILD_NUMBER"
 {
     echo "BUILD_NUMBER=$BUILD_NUMBER"
     echo "BUILD_DATETIME=$BUILD_DATETIME"
     echo "VARIANT=$variant"
     echo "BASALT_COMMIT=$(git -C "$BASALT_DIR" rev-parse HEAD)"
 } > "$release/build-info.txt"
-repo manifest --revision-as-HEAD > "$release/manifest.xml"
+repo manifest --revision-as-HEAD > "$release/manifest.xml.new"
+mv "$release/manifest.xml.new" "$release/manifest.xml"
+# For the upload. An older build can have a higher number.
+echo "$BUILD_NUMBER" > releases/last-build
 echo "Unsigned build in $release. Continue with scripts/release.sh $BUILD_NUMBER"

@@ -26,7 +26,19 @@ jobs:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libxml2-utils shellcheck
       - run: tests/check_source.sh
-      - run: python3 -m unittest --verbose tests/test_scripts.py
+      - run: python3 -m unittest --verbose tests/test_scripts.py tests/test_trim_vendor.py
+      # Same commit as in GRAPHENEOS_TAG in scripts/lib.sh. Update them together.
+      - name: Fetch bootanimation (tag 2026121600) and apply the patch
+        run: |
+          source=https://raw.githubusercontent.com/GrapheneOS/platform_frameworks_base/7bd69b2386513c122654246ce47ee84a3b73f0c0
+          for file in BootAnimation.cpp BootAnimation.h FORMAT.md audioplay.cpp; do
+              curl --fail --silent --show-error --retry 5 --create-dirs \
+                  --output "$RUNNER_TEMP/base/cmds/bootanimation/$file" "$source/cmds/bootanimation/$file"
+          done
+          patch --directory "$RUNNER_TEMP/base" --strip 1 < patches/frameworks/base/0002-bootanimation-wait-for-the-audio-service.patch
+      - run: python3 -m unittest --verbose tests/test_boot_sound.py
+        env:
+          BASE: ${{ runner.temp }}/base
 
   signing:
     name: Signing keys and release verification

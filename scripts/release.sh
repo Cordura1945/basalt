@@ -16,6 +16,8 @@ lock_tree
 grep -qx VARIANT=user "releases/$build/build-info.txt" ||
     echo "warning: this is not a user build, don't use it every day" >&2
 
+"$BASALT_DIR/tools/check_target_files.py" "releases/$build/$DEVICE-target_files.zip" "$build"
+
 readonly MARKER="source device/common/generate-factory-images-common.sh"
 [[ $(grep -cxF "$MARKER" script/generate-release.sh) -eq 1 ]] ||
     die "script/generate-release.sh changed, update release.sh"

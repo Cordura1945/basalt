@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests backup-partitions.sh, build.sh, release.sh and azure-start.sh with replaced programs.
+"""Tests backup-partitions.sh, build.sh, release.sh, azure-start.sh and the upload with replaced programs.
 
 No tablet, Azure account or source tree is needed: adb, az, curl and the Android build are small
 scripts here. That proves the logic of our scripts, not that the real programs behave the same way.
@@ -69,6 +69,43 @@ case $* in
 "vm identity assign "* | "vm show "* | "role assignment create "* | "vm start "* | "vm restart "*) echo ok ;;
 *) echo "unexpected: az $*" >&2; exit 97 ;;
 esac
+"""
+
+
+FINALIZE = r"""#!/usr/bin/env python3
+import os, pathlib, zipfile
+number, case = os.environ["BUILD_NUMBER"], os.environ.get("CASE", "")
+old = "2026122800"
+release = pathlib.Path("releases", number)
+release.mkdir(parents=True)
+target = release / "nabu-target_files.zip"
+with zipfile.ZipFile(target, "w") as z:
+    z.writestr("variant", os.environ["variant"])
+    images = "boot dtbo odm product system system_ext vbmeta vendor vendor_boot".split()
+    z.writestr("META/ab_partitions.txt", "\n".join(images + ["other"] * (case == "partition")) + "\n")
+    for name in ("system", "system_ext", "product", "vendor", "odm"):
+        bad = case if name == "vendor" else ""
+        if bad == "no file":
+            continue
+        props = f"ro.{name}.build.fingerprint=x/y/z:17/A/{old if bad == 'fingerprint' else number}:user/test-keys\n"
+        if bad != "no number":
+            props += f"ro.{name}.build.version.incremental={old if bad in ('number', 'no newline') else number}\n"
+        if case == "no newline":
+            props += "# the last line has no end"
+        z.writestr(name.upper() + ("" if name in ("system", "vendor") else "/etc") + "/build.prop", props + "#" + bad)
+    programs = [p for p in ("qrtr-ns", "pd-mapper", "rmt_storage", "tftp_server") if case != p]
+    for program in programs:
+        z.writestr(f"VENDOR/bin/{program}", "program")
+    for name in ("rmt_storage", "tftp"):
+        z.writestr(f"VENDOR/etc/init/vendor.qti.{name}.rc", "")
+    services = [p for p in programs if case != "not started " + p]
+    z.writestr("VENDOR/etc/init/hw/init.qcom.rc", "".join(f"service {p} /vendor/bin/{p} -f\n" for p in services))
+if case == "damaged":
+    data = target.read_bytes()
+    assert data.count(b"#damaged") == 1
+    target.write_bytes(data.replace(b"#damaged", b"#Damaged"))
+with zipfile.ZipFile(release / "nabu-otatools.zip", "w") as z:
+    z.writestr("tools", "tools" * 100)
 """
 
 
@@ -156,18 +193,8 @@ class Build(Tree):
                    hashlib.sha256(b"image").hexdigest() + "  Image\n")
         self.write("tree/build/envsetup.sh", 'lunch() { variant=$3; export variant; }\n'
                    'm() { [[ $1 == installclean ]] || echo built >> "$HOME/m.log"; }\n')
-        # Writes to the same place as script/finalize.sh of GrapheneOS
-        self.write("tree/script/finalize.sh", """#!/usr/bin/env python3
-import os, pathlib, zipfile
-number = os.environ["BUILD_NUMBER"]
-release = pathlib.Path("releases", number)
-release.mkdir(parents=True)
-with zipfile.ZipFile(release / "nabu-target_files.zip", "w") as z:
-    z.writestr("variant", os.environ["variant"])
-    z.writestr("SYSTEM/build.prop", f"ro.build.version.incremental={number}\\n")
-    z.writestr("VENDOR/build.prop",
-               f"ro.vendor.build.version.incremental={os.environ.get('VENDOR_NUMBER', number)}\\n")
-""", True)
+        # Writes to the same place as script/finalize.sh of GrapheneOS. CASE is what goes wrong.
+        self.write("tree/script/finalize.sh", FINALIZE, True)
         self.program("repo", "echo '<manifest/>'")
         self.program("date", "[[ $* != '-u +%Y%m%d' ]] || { echo 20261229; exit; }\nexec /usr/bin/date \"$@\"")
 
@@ -216,10 +243,25 @@ with zipfile.ZipFile(release / "nabu-target_files.zip", "w") as z:
         self.assertWorked(self.run_script("build.sh", self.tree, "userdebug"))
         self.assertWorked(self.run_script("build.sh", self.tree, "user"))
 
-    def test_partitions_with_different_numbers(self):
-        # The first complete build had the number of the day before in vendor.
-        result = self.run_script("build.sh", self.tree, "user", VENDOR_NUMBER="2026122800")
-        self.assertFailed(result, "different build numbers: 2026122800 2026122900")
+    def test_bad_target_files(self):
+        for case, message in {
+            # The first complete build had the number of the day before in vendor.
+            "number": "VENDOR/build.prop is not from build 2026122900: ro.vendor.build.version.incremental=2026122800",
+            "no newline": "VENDOR/build.prop is not from build 2026122900",
+            "fingerprint": "VENDOR/build.prop is not from build 2026122900: ro.vendor.build.fingerprint",
+            "no file": "vendor has no build.prop",
+            "no number": "vendor has no build number",
+            "damaged": "can't read",
+            "partition": "list of partitions has changed: ['other']",
+            # Missing in the first complete build, WLAN could not have worked.
+            **{p: f"VENDOR/bin/{p} is missing" for p in ("qrtr-ns", "pd-mapper", "rmt_storage", "tftp_server")},
+            **{f"not started {p}": f"no start file runs {p}" for p in ("qrtr-ns", "tftp_server")},
+        }.items():
+            with self.subTest(case):
+                self.setUp()
+                self.assertFailed(self.run_script("build.sh", self.tree, "user", CASE=case), message)
+                self.assertFalse((self.tree / "releases/2026122900/manifest.xml").exists())
+                self.assertFalse((self.tree / "releases/last-build").exists())
 
     def test_earlier_output(self):
         prop = "tree/out/soong/.intermediates/a/build.prop"
@@ -239,6 +281,102 @@ with zipfile.ZipFile(release / "nabu-target_files.zip", "w") as z:
         self.assertEqual((self.dir / "m.log").read_text(), "built\n")
 
 
+def server_script(name):
+    """A script that server-setup.sh writes, with its fixed paths moved to $HOME."""
+    text = (ROOT / "scripts/server-setup.sh").read_text()
+    text = text.split(f"cat > /usr/local/bin/{name} <<'EOF'\n")[1].split("\nEOF\n")[0] + "\n"
+    for path, new in {"/etc/basalt.conf": "conf", "/var/lib/basalt-report": "state",
+                      "/root/basalt-logs.tar.gz": "logs", "/srv/basalt/parts.": "parts."}.items():
+        text = text.replace(path, f"$HOME/{new}")
+    return text
+
+
+class Export(Build):
+    """The upload of a finished build, with a program that copies files instead of curl."""
+    # Only the setup of the class above, not its tests
+    test_two_builds_on_one_day = test_two_builds_at_the_same_time = None
+    test_programs_left_by_a_build_dont_block_the_next = test_bad_target_files = None
+    test_earlier_output = test_given_number = None
+
+    def setUp(self):
+        super().setUp()
+        self.write("conf", "BASALT_REPORT=mock://\n")
+        self.write("steps/build", "")
+        (self.dir / "src").symlink_to(self.tree)
+        self.write("bin/basalt-report", server_script("basalt-report"), True)
+        self.program("curl", r"""
+while [[ $# -gt 0 ]]; do
+    case $1 in
+    --upload-file) file=$2; shift ;;
+    mock://*) dest=$HOME/storage/${1#mock://} ;;
+    esac
+    shift
+done
+[[ -z $DROP || $dest != *$DROP ]] || exit 22
+mkdir -p "$(dirname "$dest")" && cp "$file" "$dest"
+""")
+        script = server_script("basalt-build")
+        script = script[script.index("# The server stops afterwards and nothing"):]
+        self.write("export", 'BASE=$HOME\nstatus() { echo "$1"; }\nfinish() { status "$1"; exit "$2"; }\n' + script)
+        self.storage = self.dir / "storage/2026122900"
+
+    def build(self, **env):
+        self.assertWorked(self.run_script("build.sh", self.tree, "user", **env))
+
+    def export(self, drop=""):
+        return subprocess.run(["bash", "-uo", "pipefail", self.dir / "export"], capture_output=True, text=True,
+                              env={**self.env, "DROP": drop, "MAX_UPLOAD": "200"}, timeout=30)
+
+    def assertUploaded(self):
+        self.assertTrue((self.dir / "steps/export").exists())
+        for name in ("nabu-otatools.zip", "nabu-target_files.zip"):
+            parts = sorted(self.storage.glob(name + ".part-*"))
+            self.assertGreater(len(parts), 1)
+            (self.storage / name).write_bytes(b"".join(p.read_bytes() for p in parts))
+        subprocess.run(["sha256sum", "--check", "--quiet", "SHA256SUMS"], cwd=self.storage, check=True)
+
+    def assertNotUploaded(self, result, message):
+        self.assertFailed(result, "export: FAILED")
+        log = self.dir / "log"
+        self.assertIn(message, log.read_text() if log.exists() else "")
+        self.assertFalse((self.dir / "steps/export").exists())
+        self.assertFalse((self.storage / "SHA256SUMS").exists())
+
+    def test_upload(self):
+        self.build()
+        self.assertWorked(self.export())
+        self.assertUploaded()
+
+    def test_interrupted_upload(self):
+        self.build()
+        self.assertNotUploaded(self.export("nabu-target_files.zip.part-01"), "")
+        self.assertWorked(self.export())
+        self.assertUploaded()
+
+    def test_missing_or_damaged_file(self):
+        for name in ("nabu-target_files.zip", "nabu-otatools.zip", "manifest.xml", "build-info.txt"):
+            with self.subTest(name):
+                self.setUp()
+                self.build()
+                file = self.tree / "releases/2026122900" / name
+                data = file.read_bytes()
+                file.unlink()
+                self.assertNotUploaded(self.export(), "is missing")
+                if name.endswith(".zip"):
+                    file.write_bytes(data[:len(data) // 2])
+                    self.assertNotUploaded(self.export(), "is damaged")
+
+    def test_the_new_build_is_uploaded(self):
+        # An earlier build was given a higher number.
+        self.build(BUILD_NUMBER="2026122999")
+        self.build()
+        self.assertWorked(self.export())
+        self.assertUploaded()
+
+    def test_no_build(self):
+        self.assertNotUploaded(self.export(), "")
+
+
 class Release(Tree):
     NUMBER = "2026122900"
 
@@ -250,6 +388,9 @@ class Release(Tree):
         self.write(f"{base}/build-info.txt", "VARIANT=user\n")
         self.write(f"{base}/manifest.xml", "<manifest/>")
         self.write("tree/keys/nabu/avb_pkmd.bin", "key")
+        script = self.write("finalize", FINALIZE, True)
+        subprocess.run([script], cwd=self.dir, check=True, env={**self.env, "BUILD_NUMBER": self.NUMBER, "variant": "user"})
+        (self.dir / "releases" / self.NUMBER / "nabu-target_files.zip").rename(self.release_dir / "nabu-target_files.zip")
         out = f"{base}/release-nabu-{self.NUMBER}"
         for name in (f"ota_update-{self.NUMBER}.zip", "alpha", "beta", "stable", "testing"):
             self.write(f"{out}/nabu-{name}", "new")
@@ -275,8 +416,14 @@ class Release(Tree):
         for name in ("release.sh", "lib.sh"):
             self.write(f"copy/scripts/{name}", (ROOT / "scripts" / name).read_text(), True)
         self.write("copy/tests/verify_release.py", "#!/bin/bash\nexit 0\n", True)
+        self.write("copy/tools/check_target_files.py", (ROOT / "tools/check_target_files.py").read_text(), True)
         return subprocess.run([self.dir / "copy/scripts/release.sh", self.NUMBER, self.tree],
                               env=self.env, capture_output=True, text=True)
+
+    def test_other_build(self):
+        with zipfile.ZipFile(self.release_dir / "nabu-target_files.zip", "w"):
+            pass
+        self.assertFailed(self.release(), "vendor has no build.prop")
 
     def test_good_images_replace_the_earlier_result(self):
         self.write(f"tree/releases/{self.NUMBER}/publish/old", "old")
@@ -314,6 +461,9 @@ class Azure(Scripts):
         costs = "2026-12-29 01:05:01 UTC  The server costs money until it is stopped or deleted. Download x first."
         for status, code, message in (
             (["2026-12-29 01:05:00 UTC  build: started (attempt 1 of 2)"], 0, "baut jetzt allein weiter"),
+            (["2026-12-29 01:05:00 UTC  build: finished", "2026-12-29 01:05:01 UTC  export: started"],
+             0, "werden gerade hochgeladen"),
+            (["2026-12-29 01:05:00 UTC  export: FAILED", costs], 1, "abgebrochen"),
             (["2026-12-29 01:05:00 UTC  build finished, unsigned files are in x", costs], 0, "war schon fertig"),
             (["2026-12-29 01:05:00 UTC  build finished, unsigned files are in x", costs,
               "2026-12-29 01:20:00 UTC  nothing to do, stopping the server"], 0, "war schon fertig"),

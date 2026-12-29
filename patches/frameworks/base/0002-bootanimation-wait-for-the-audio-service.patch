@@ -10,12 +10,16 @@ service was missing.
 Wait for it on the thread that initializes the audio. An endless part in
 front of the part with the sound is shown in the meantime. The wait ends
 after 30 seconds or when the boot has finished.
+
+End the thread in any case before the player is destroyed, also when the
+sound was turned off while it was waiting. Remove what is left of a player
+that could not be created completely, playing with it would crash.
 ---
- cmds/bootanimation/BootAnimation.cpp |  2 ++
- cmds/bootanimation/BootAnimation.h   |  4 +++
- cmds/bootanimation/FORMAT.md         |  4 +++
- cmds/bootanimation/audioplay.cpp     | 41 ++++++++++++++++++++--------
- 4 files changed, 39 insertions(+), 12 deletions(-)
+ cmds/bootanimation/BootAnimation.cpp |  2 +
+ cmds/bootanimation/BootAnimation.h   |  4 ++
+ cmds/bootanimation/FORMAT.md         |  4 ++
+ cmds/bootanimation/audioplay.cpp     | 58 +++++++++++++++++++++-------
+ 4 files changed, 53 insertions(+), 15 deletions(-)
 
 diff --git a/cmds/bootanimation/BootAnimation.cpp b/cmds/bootanimation/BootAnimation.cpp
 index 39cd3204..94568893 100644
@@ -61,7 +65,7 @@ index df7b7b25..ccc76ffc 100644
  
  The system will end the boot animation (first completing any incomplete or even entirely unplayed
 diff --git a/cmds/bootanimation/audioplay.cpp b/cmds/bootanimation/audioplay.cpp
-index 25904063..c8555b5c 100644
+index 25904063..11c92cb1 100644
 --- a/cmds/bootanimation/audioplay.cpp
 +++ b/cmds/bootanimation/audioplay.cpp
 @@ -25,6 +25,7 @@
@@ -72,7 +76,7 @@ index 25904063..c8555b5c 100644
  
  #include <utils/Log.h>
  #include <utils/threads.h>
-@@ -321,15 +322,25 @@ public:
+@@ -321,15 +322,29 @@ public:
  
  private:
      virtual bool threadLoop() {
@@ -89,8 +93,13 @@ index 25904063..c8555b5c 100644
 +                return false;
 +            }
 +            usleep(AUDIO_SERVICE_POLL_MS * 1000);
++        }
++        if (!audioplay::create(mExampleAudioData, mExampleAudioLength)) {
++            // Without this, playClip() would use a player that is only half set up.
++            ALOGW("Could not create playback engine, there will be no sound");
++            audioplay::destroy();
          }
-         audioplay::create(mExampleAudioData, mExampleAudioLength);
+-        audioplay::create(mExampleAudioData, mExampleAudioLength);
          // Exit immediately
          return false;
      }
@@ -101,7 +110,7 @@ index 25904063..c8555b5c 100644
      uint8_t* mExampleAudioData;
      int mExampleAudioLength;
  };
-@@ -342,18 +353,15 @@ public:
+@@ -342,18 +357,15 @@ public:
      void init(const Vector<Animation::Part>& parts) override {
          const Animation::Part* partWithAudio = nullptr;
  
@@ -125,17 +134,14 @@ index 25904063..c8555b5c 100644
              return;
          }
  
-@@ -372,14 +380,22 @@ public:
-         if (playNumber == 0 && part.audioData && playSoundsAllowed()) {
+@@ -373,21 +385,37 @@ public:
              ALOGD("playing clip for part%d, size=%d",
                    partNumber, part.audioLength);
--            // Block until the audio engine is finished initializing.
-+            // Block until the audio engine is finished initializing, but don't wait for the audio
-+            // service any longer.
-             if (initAudioThread != nullptr) {
-+                initAudioThread->requestExit();
-                 initAudioThread->join();
-             }
+             // Block until the audio engine is finished initializing.
+-            if (initAudioThread != nullptr) {
+-                initAudioThread->join();
+-            }
++            finishInit();
              audioplay::playClip(part.audioData, part.audioLength);
          }
      };
@@ -147,11 +153,23 @@ index 25904063..c8555b5c 100644
 +    };
 +
      void shutdown() override {
++        // The thread can still be waiting or creating the engine if the sound was turned off in the
++        // meantime or the part with the sound was never reached.
++        finishInit();
          // we've finally played everything we're going to play
          audioplay::setPlaying(false);
-@@ -388,6 +404,7 @@ public:
+         audioplay::destroy();
+     };
  
  private:
++    // Ends the thread, which doesn't wait for the audio service any longer then.
++    void finishInit() {
++        if (initAudioThread != nullptr) {
++            initAudioThread->requestExit();
++            initAudioThread->join();
++        }
++    }
++
      sp<InitAudioThread> initAudioThread = nullptr;
 +    int partNumberWithAudio = -1;
  };

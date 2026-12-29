@@ -18,8 +18,8 @@ if grep_output=$(git grep -lIE -e '-----BEGIN ([A-Z]+ )*PRIVATE KEY-----'); then
 fi
 while IFS= read -r file; do
     case $file in
-        # Drawn by tools/make_bootanimation.py
-        device/basalt/nabu/media/bootanimation.zip) ;;
+        # The logo, and the animation from tools/make_bootanimation.py
+        device/basalt/nabu/media/logo.png | device/basalt/nabu/media/bootanimation.zip) ;;
         keys/* | */keys/* | *.pk8 | *.pem | *.key | *.jks | *.p12) fail "key file: $file" ;;
         *) [[ ! -s $file ]] || grep -qI '' "$file" || fail "unknown binary: $file" ;;
     esac

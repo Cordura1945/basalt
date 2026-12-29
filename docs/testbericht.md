@@ -83,14 +83,19 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 | `file_contexts` nannte einen SELinux-Typ für Infrarot, den es im Baum nicht gibt | Build bricht ab | Einträge entfernt, das Pad 5 WiFi nutzt sie nicht |
 | Audio-HAL von Qualcomm legte in jeder Datei eine eigene, leere Tabelle `use_case_table` an | Bibliothek lässt sich nicht verlinken | Nur noch in der Kopfdatei angekündigt, hier probeweise verlinkt |
 | `trim_vendor.py` entfernte mit den Mobilfunk-Programmen auch `qrtr-ns`, `pd-mapper`, `rmt_storage` und `tftp_server`. Das WLAN läuft auf dem Modem-Prozessor, und alle Zusatzprozessoren werden darüber angesprochen | **WLAN und Sensoren hätten nie funktioniert, Ton und Bluetooth wahrscheinlich auch nicht.** Der Build 2026122900 enthält diesen Fehler noch | Programme bleiben erhalten. Neue Prüfung: Kein entferntes Programm darf noch in einer Startdatei stehen, außer es ist als unnötig eingetragen |
-| Android baut Versionsdateien nicht neu, wenn sich nur die Buildnummer ändert | `vendor` trug die Nummer und den Fingerabdruck vom Vortag | `build.sh` entfernt alte Versionsdateien und vergleicht am Ende die Nummern aller Partitionen |
+| Android baut Versionsdateien nicht neu, wenn sich nur die Buildnummer ändert | `vendor` trug die Nummer und den Fingerabdruck vom Vortag | `build.sh` entfernt alte Versionsdateien und `check_target_files.py` prüft am Ende Nummer und Fingerabdruck jeder Partition |
+| Der erste Vergleich der Buildnummern in `build.sh` übersah fehlende und beschädigte Versionsdateien und einen alten Fingerabdruck | Ein vermischter Build hätte als fertig gegolten | Eigene Prüfung `tools/check_target_files.py`, auch vor dem Signieren |
+| `trim_vendor.py` las nur die Startdateien des Gerätebaums und überging Lesefehler von `readelf` | `rmt_storage` und `tftp_server` hätten wieder unbemerkt verschwinden können | Auch Startdateien aus den Vendor-Dateien zählen, Lesefehler brechen ab. Die vier Programme müssen außerdem im fertigen Build stehen |
+| Der Server lud den Build mit der höchsten Nummer hoch, auch wenn er unvollständig war | Falscher oder unbrauchbarer Build im Speicher | `build.sh` hinterlässt die Nummer des neuen Builds, vor dem Hochladen werden Dateien und Archive geprüft |
+| Der Startton-Thread lief weiter, wenn der Ton während des Wartens abgeschaltet wurde, und ein halb eingerichteter Player blieb stehen | Zugriff auf freigegebenen Speicher, Absturz der Startanimation möglich | Thread wird vor dem Aufräumen immer beendet, nach einem Fehler wird aufgeräumt |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
 
 ## Weitere Prüfungen
 
-- **Startanimation:** Alle Bilder wie im Programm `bootanimation` aus der Datei gelesen und mit dem Video verglichen. Das Warten auf den
-  Audiodienst mit nachgebildeten Diensten durchgespielt, auch ohne Ton und mit zu spätem Audiodienst. Die Änderungen in `frameworks/base`
-  und `frameworks/av` sind noch nicht mit Android übersetzt, und auf dem Tablet lief die Animation noch nie.
+- **Startanimation:** Alle Bilder wie im Programm `bootanimation` aus der Datei gelesen und in Stichproben angesehen. Das Warten auf den
+  Audiodienst mit nachgebildeten Diensten durchgespielt (`tests/test_boot_sound.py`), auch ohne Ton, mit zu spätem Audiodienst und mit
+  gescheiterter Einrichtung. Die Patches waren im Build 2026122901 übersetzt, ihre Korrekturen von danach noch nicht. Auf dem Tablet lief die
+  Animation noch nie.
 - **SELinux:** GrapheneOS-, Qualcomm-, Xiaomi- und BasaltOS-Regeln zusammen kompiliert, mit allen `neverallow`-Regeln. Gegenprobe: Eine absichtlich
   falsche Regel wurde abgelehnt. Nicht abgedeckt: die Aufteilung in System- und Vendor-Policy und die Dateizuordnung.
 - **Produktkonfiguration:** Mit dem echten Auswerter (`ckati`) für beide Varianten. Android 17, Sicherheitspatch 2026-12-05, Verified Boot an.
@@ -101,10 +106,10 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 - **Vendor-Dateien:** Nach dem Entfernen von 304 Dateien fehlt keiner der rund 500 übrigen Bibliotheken eine Abhängigkeit.
 - **Prüfer für signierte Images:** 6 von 6 Fällen richtig. Er lehnt Testschlüssel, abgeschaltete Prüfung, fehlende oder veränderte Partitionen und einen
   fehlenden Rollback-Index ab. Verwendet wurden selbst erzeugte kleine Images.
-- **Sicherung, Buildnummer, Veröffentlichung und Azure-Steuerung:** `tests/test_scripts.py` mit nachgebildeten Programmen, auch mit leeren
-  und abgeschnittenen Kopien. Mit echter Recovery und echtem Azure ungetestet. Die Fehler dieser Skripte in der Tabelle oben fand
+- **Sicherung, Buildnummer, Veröffentlichung, Hochladen und Azure-Steuerung:** `tests/test_scripts.py` mit nachgebildeten Programmen, auch mit
+  leeren, abgeschnittenen und beschädigten Dateien. Mit echter Recovery und echtem Azure ungetestet. Die Fehler dieser Skripte in der Tabelle oben fand
   eine Prüfung durch ChatGPT.
-- **Einrichtungsassistent:** Nur Verweise und XML geprüft, nicht kompiliert.
+- **Einrichtungsassistent:** Im Build 2026122901 übersetzt. Das neue Symbol ist einzeln mit `aapt2` übersetzt.
 - **Schlüsselerzeugung:** Alle zehn Schlüssel lassen sich nur mit der eingegebenen Passphrase öffnen. Getestet mit den Skripten von
   GrapheneOS, aber mit nachgebildetem `make_key` und dem OpenSSL des Computers.
 - `sync.sh`, `build.sh` und `release.sh` wurden noch nicht vollständig ausgeführt, weil sie den ganzen Quellbaum brauchen.

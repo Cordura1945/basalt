@@ -300,6 +300,10 @@ wait_for_build() { # <time of the start, UTC>
             echo "Der Build läuft: $line"
             return 0
             ;;
+        *"export: started"*)
+            RESULT="FERTIG. Der Build war schon fertig, seine Dateien werden gerade hochgeladen (export)."
+            return 0
+            ;;
         *"build finished"*)
             # Nothing was left to do. As above, this can be the end of an earlier attempt.
             finished=$((finished + 1))

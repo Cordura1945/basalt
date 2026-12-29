@@ -5,8 +5,8 @@ Edits sm8150-common-vendor.mk and Android.bp in vendor/xiaomi/sm8150-common in p
 files stay in the repository, they are just no longer part of the images. The definitions in
 Android.bp have to go as well, some of them need libraries that only LineageOS has. After the edit, the
 dynamic dependencies of all remaining ELF files are checked: a removed library that
-something still needs is an error, not a warning. The same goes for a removed program that a
-start file of the device tree runs, unless trim-vendor-unused-services.txt lists it.
+something still needs is an error, not a warning. The same goes for a removed program that an
+installed start file runs, unless trim-vendor-unused-services.txt lists it.
 
 Usage: trim_vendor.py [--check] <device common tree> <vendor common tree> [other vendor trees...]
 """
@@ -65,13 +65,15 @@ def drop_modules(text, names):
 
 def needed(path):
     result = subprocess.run(["readelf", "-dW", str(path)], capture_output=True, text=True)
+    if result.returncode:
+        sys.exit(f"readelf can't read {path}: {result.stderr.strip()}")
     return set(re.findall(r"\(NEEDED\).*\[([^\]]+)\]", result.stdout))
 
 
-def started_programs(device_tree):
-    """The vendor programs that the start files of the device tree run."""
+def started_programs(start_files):
+    """The vendor programs that these start files run."""
     programs = set()
-    for path in device_tree.rglob("*.rc"):
+    for path in start_files:
         for program in re.findall(r"^\s*service\s+\S+\s+(\S+)", path.read_text(), re.M):
             programs.add(program.removeprefix("/system").removeprefix("/"))
     return programs
@@ -115,12 +117,6 @@ def main():
         sys.exit(f"entries in {keep_file.name} are not needed: {sorted(unknown)}")
     removed -= keep
 
-    idle = set(read_denylist(HERE / "trim-vendor-unused-services.txt"))
-    started = started_programs(args.device_tree) & removed
-    if started != idle:
-        sys.exit("trim-vendor-unused-services.txt does not match the start files: "
-                 f"{sorted(started ^ idle)}")
-
     modules = read_modules(args.vendor_tree / "Android.bp")
     dropped, partial = set(), set()
     for name, sources in modules.items():
@@ -154,6 +150,14 @@ def main():
     files = [(root, root / p) for p in installed_paths if (root / p).is_file()]
     for tree in args.other_vendor_trees:
         files += [(tree / "proprietary", p) for p in (tree / "proprietary").rglob("*") if p.is_file()]
+
+    idle = set(read_denylist(HERE / "trim-vendor-unused-services.txt"))
+    start_files = [*args.device_tree.rglob("*.rc"), *(f for _, f in files if f.suffix == ".rc")]
+    started = started_programs(start_files) & removed
+    if started != idle:
+        sys.exit("trim-vendor-unused-services.txt does not match the start files: "
+                 f"{sorted(started ^ idle)}")
+
     files = sorted((r, f) for r, f in files if is_elf(f))
     installed_libs = {key(r, f) for r, f in files}
     errors = []

@@ -5,19 +5,19 @@ Subject: [PATCH] Use the Basalt name and don't suggest locking the bootloader
 
 This is not an official GrapheneOS. The page for unlocked devices asked to lock the bootloader and rebooted to it, that could make this tablet unusable. The finish page doesn't change the OEM unlocking setting anymore.
 ---
- .../setupwizard/action/FinishActions.kt       | 49 +------------------
+ .../setupwizard/action/FinishActions.kt       | 49 +---------------
  .../setupwizard/action/OemUnlockActions.kt    |  4 --
- .../setupwizard/action/WelcomeActions.kt      | 11 -----
- .../grapheneos/setupwizard/data/FinishData.kt | 23 ---------
- .../view/activity/FinishActivity.kt           | 26 +---------
- .../view/activity/OemUnlockActivity.kt        | 18 +++----
- res/drawable/basalt_icon.xml                  | 21 ++++++++
- res/drawable/grapheneos_icon.xml              | 11 -----
- res/layout/activity_finish.xml                | 46 +----------------
+ .../setupwizard/action/WelcomeActions.kt      | 11 ----
+ .../grapheneos/setupwizard/data/FinishData.kt | 23 --------
+ .../view/activity/FinishActivity.kt           | 26 +--------
+ .../view/activity/OemUnlockActivity.kt        | 18 +++---
+ res/drawable/basalt_icon.xml                  | 58 +++++++++++++++++++
+ res/drawable/grapheneos_icon.xml              | 11 ----
+ res/layout/activity_finish.xml                | 46 +--------------
  res/layout/activity_oem_unlock.xml            |  8 ---
- res/layout/activity_welcome.xml               | 20 ++------
- res/values/strings.xml                        | 31 +++++-------
- 12 files changed, 49 insertions(+), 219 deletions(-)
+ res/layout/activity_welcome.xml               | 20 ++-----
+ res/values/strings.xml                        | 31 ++++------
+ 12 files changed, 86 insertions(+), 219 deletions(-)
  delete mode 100644 java/app/grapheneos/setupwizard/data/FinishData.kt
  create mode 100644 res/drawable/basalt_icon.xml
  delete mode 100644 res/drawable/grapheneos_icon.xml
@@ -279,29 +279,66 @@ index 94c67d4..0e0df6a 100644
  }
 diff --git a/res/drawable/basalt_icon.xml b/res/drawable/basalt_icon.xml
 new file mode 100644
-index 0000000..a6fd5ef
+index 0000000..809fcc8
 --- /dev/null
 +++ b/res/drawable/basalt_icon.xml
-@@ -0,0 +1,21 @@
-+<!-- The hexagons of the logo in device/basalt/nabu/media/logo.svg, in the colors of the boot
-+     animation. They are visible on light and dark backgrounds. -->
+@@ -0,0 +1,58 @@
++<!-- The hexagons of the logo in device/basalt/nabu/media/logo.png, without their glow. They are visible
++     on light and dark backgrounds. -->
 +<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:aapt="http://schemas.android.com/aapt"
 +    android:width="240dp"
 +    android:height="240dp"
 +    android:viewportWidth="434"
 +    android:viewportHeight="434">
 +    <group
-+        android:translateX="-166"
-+        android:translateY="-148.5">
++        android:translateX="-146"
++        android:translateY="-235">
 +        <path
-+            android:fillColor="#364248"
-+            android:pathData="M317.5,527.3C315.7,527.0 314.4,526.4 300.9,518.5C297.9,516.7 293.9,514.5 292.0,513.4C284.2,509.2 280.3,507.0 274.5,503.6C271.1,501.7 266.9,499.3 265.2,498.4C261.3,496.3 260.8,495.9 259.7,493.8C257.7,490.1 257.9,492.7 257.8,461.4C257.7,430.2 257.7,430.9 259.3,427.6C260.8,424.8 260.3,425.2 269.6,419.3C285.3,409.5 286.7,408.7 289.9,406.5C291.7,405.3 293.8,404.0 294.6,403.5C295.4,403.0 298.2,401.3 300.8,399.6C318.5,388.0 318.2,388.2 322.4,388.2C326.6,388.2 325.8,387.8 345.1,399.0C347.3,400.3 350.7,402.2 352.6,403.3C354.5,404.4 357.0,405.9 358.2,406.6C359.4,407.3 361.9,408.7 363.8,409.7C365.6,410.8 368.6,412.5 370.4,413.6C372.2,414.7 375.0,416.4 376.7,417.4C381.5,420.0 383.3,422.2 384.5,426.9C385.4,430.2 385.3,482.7 384.4,485.3C383.0,489.1 382.1,490.0 374.1,495.1C371.3,496.9 366.4,500.1 363.2,502.1C352.3,509.2 345.9,513.3 343.0,515.1C340.0,516.9 335.2,520.0 330.1,523.4C324.6,527.1 321.7,528.0 317.5,527.3Z" />
++            android:pathData="M363.0,280.0L443.5,326.5L443.5,419.5L363.0,466.0L282.5,419.5L282.5,326.5Z"
++            android:strokeColor="#36E0F0"
++            android:strokeWidth="3">
++            <aapt:attr name="android:fillColor">
++                <gradient
++                    android:type="linear"
++                    android:startX="363"
++                    android:startY="280"
++                    android:endX="363"
++                    android:endY="466"
++                    android:startColor="#29F0FA"
++                    android:endColor="#07B8D3" />
++            </aapt:attr>
++        </path>
 +        <path
-+            android:fillColor="#0F6270"
-+            android:pathData="M441.6,436.5C440.1,436.2 438.6,435.5 435.8,433.8C434.5,433.0 430.4,430.7 426.9,428.6C423.3,426.6 418.9,424.1 417.1,423.0C415.3,421.9 412.4,420.2 410.6,419.2C408.8,418.2 405.1,416.1 402.4,414.5C399.6,412.9 395.5,410.6 393.2,409.4C387.2,406.1 385.2,403.9 384.1,399.2C383.7,397.1 383.5,348.5 384.0,345.9C384.7,341.9 385.8,340.9 393.1,336.1C396.4,333.9 401.7,330.5 404.8,328.4C407.8,326.3 412.0,323.5 414.0,322.3C420.6,318.0 425.0,314.0 430.7,307.2C433.4,303.9 435.3,302.5 440.9,299.6C446.4,296.7 450.6,297.7 460.8,304.1C464.6,306.6 470.9,310.3 474.8,312.5C477.0,313.8 481.3,316.2 484.2,318.0C487.2,319.8 491.9,322.5 494.6,324.0C504.8,329.7 504.9,329.8 506.7,333.0C508.5,336.2 508.4,334.5 508.4,365.6C508.4,392.5 508.4,393.7 507.9,395.2C507.0,398.5 505.8,400.1 502.9,401.8C498.8,404.3 489.5,410.3 480.0,416.5C474.4,420.2 467.5,424.7 464.6,426.5C461.7,428.3 457.7,430.8 455.8,432.1C449.1,436.5 446.0,437.5 441.6,436.5Z" />
++            android:pathData="M273.5,437.5L354.0,484.0L354.0,577.0L273.5,623.5L193.0,577.0L193.0,484.0Z"
++            android:strokeColor="#0B7384"
++            android:strokeWidth="3">
++            <aapt:attr name="android:fillColor">
++                <gradient
++                    android:type="linear"
++                    android:startX="273.5"
++                    android:startY="437.5"
++                    android:endX="273.5"
++                    android:endY="623.5"
++                    android:startColor="#075F70"
++                    android:endColor="#023543" />
++            </aapt:attr>
++        </path>
 +        <path
-+            android:fillColor="#02B4C3"
-+            android:pathData="M353.4,343.5C351.0,343.3 350.8,343.2 347.5,341.3C341.7,338.0 333.3,333.2 332.8,332.8C332.4,332.5 330.2,331.2 327.8,329.9C325.3,328.5 322.0,326.6 320.3,325.6C318.7,324.6 316.3,323.2 315.1,322.5C313.9,321.9 311.1,320.3 308.9,319.0C304.2,316.3 298.9,313.3 297.9,312.8C296.2,311.9 294.1,308.9 292.9,305.9C292.1,303.6 291.9,247.7 292.8,244.9C293.9,241.2 295.0,239.9 299.3,237.2C301.1,236.1 303.8,234.4 305.1,233.5C306.5,232.6 309.2,230.8 311.1,229.6C313.1,228.4 317.4,225.6 320.8,223.4C324.1,221.2 327.9,218.7 329.2,217.8C330.6,217.0 335.0,214.1 339.1,211.5C356.0,200.5 356.0,200.5 366.5,206.7C368.9,208.2 373.7,211.0 377.2,213.1C380.8,215.1 385.0,217.7 386.8,218.7C388.5,219.8 391.3,221.4 392.9,222.3C396.0,224.0 399.7,226.2 404.4,229.1C405.8,230.0 408.2,231.3 409.7,232.1C413.2,233.9 414.7,235.3 416.2,238.1C418.4,242.4 418.3,240.3 418.2,271.3L418.1,298.6 417.3,300.7C416.2,303.4 415.2,304.6 413.1,306.0C412.2,306.7 408.8,308.9 405.8,310.9C398.3,315.8 384.8,324.9 381.4,327.3C379.9,328.4 377.6,329.9 376.4,330.8C375.2,331.6 373.4,333.0 372.4,333.8C369.3,336.4 362.9,341.1 360.8,342.3C358.6,343.5 356.7,343.8 353.4,343.5Z" />
++            android:pathData="M452.5,437.5L533.0,484.0L533.0,577.0L452.5,623.5L372.0,577.0L372.0,484.0Z"
++            android:strokeColor="#14829A"
++            android:strokeWidth="3">
++            <aapt:attr name="android:fillColor">
++                <gradient
++                    android:type="linear"
++                    android:startX="452.5"
++                    android:startY="437.5"
++                    android:endX="452.5"
++                    android:endY="623.5"
++                    android:startColor="#07181E"
++                    android:endColor="#01060B" />
++            </aapt:attr>
++        </path>
 +    </group>
 +</vector>
 diff --git a/res/drawable/grapheneos_icon.xml b/res/drawable/grapheneos_icon.xml
@@ -447,7 +484,7 @@ index 00bbfa7..9625e6c 100644
  
              <TextView
 diff --git a/res/values/strings.xml b/res/values/strings.xml
-index 1aaad57..b38aab7 100644
+index 1aaad57..878a32a 100644
 --- a/res/values/strings.xml
 +++ b/res/values/strings.xml
 @@ -2,9 +2,9 @@
@@ -457,8 +494,8 @@ index 1aaad57..b38aab7 100644
 -    <string name="welcome_to_grapheneos">Welcome to GrapheneOS</string>
 -    <string name="grapheneos_icon">GrapheneOS icon</string>
 -    <string name="grapheneos_desc">Privacy and security, crafted for your mobile device, usable by everyone.</string>
-+    <string name="welcome_to_basalt">Welcome to BasaltOS</string>
-+    <string name="basalt_icon">BasaltOS icon</string>
++    <string name="welcome_to_basalt">Welcome to Basalt</string>
++    <string name="basalt_icon">Basalt icon</string>
 +    <string name="basalt_desc">Unofficial port of GrapheneOS for the Xiaomi Pad 5. It is neither made nor supported by the GrapheneOS project.</string>
      <string name="lets_setup_your_device">Let\'s set up your device in a few steps.</string>
      <string name="lets_setup_your_profile">Let\'s set up your user profile in a few steps.</string>
