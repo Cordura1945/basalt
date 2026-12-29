@@ -8,7 +8,12 @@
 #include "font.h"
 
 /* cont_splash_region in sm8150.dtsi, format and size as in the UEFI port for nabu */
+#ifdef MOCK_MMIO
+extern uint8_t mock_fb[];
+#define FB_BASE     ((uintptr_t)mock_fb)
+#else
 #define FB_BASE     0x9c000000ul
+#endif
 #define FB_WIDTH    1600
 #define FB_HEIGHT   2560
 
@@ -27,6 +32,19 @@
 #define BOX_H       220
 #define BOX_Y(i)    (1000 + (i) * (BOX_H + 50))
 
+#ifdef MOCK_MMIO
+extern uint64_t mock_ticks(void);
+
+static uint64_t ticks(void)
+{
+    return mock_ticks();
+}
+
+static uint64_t ticks_per_ms(void)
+{
+    return 1;
+}
+#else
 static uint64_t ticks(void)
 {
     uint64_t value;
@@ -40,6 +58,7 @@ static uint64_t ticks_per_ms(void)
     __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(value));
     return value >= 1000 ? value / 1000 : 19200;
 }
+#endif
 
 static void fill(int x, int y, int w, int h, uint32_t color)
 {
@@ -171,8 +190,8 @@ int menu_main(const uint8_t *fdt)
     text("Ein/Aus-Taste: starten", 1850, 2, GREY, BLACK);
 
     /* A key counts when it is pressed after it was seen released. The power key is often still
-       held from switching on. */
-    unsigned int armed = 0, stable = 0, last = 0;
+       held from switching on, so every key counts as pressed until it was read as released. */
+    unsigned int armed = 0, stable = ~0u, last = ~0u;
     uint64_t start = ticks(), changed = start;
 
     for (;;) {

@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libxml2-utils shellcheck
       - run: tests/check_source.sh
-      - run: python3 -m unittest --verbose tests/test_scripts.py
+      - run: python3 -m unittest --verbose tests/test_scripts.py tests/test_bootmenu.py
 
   signing:
     name: Signing keys and release verification

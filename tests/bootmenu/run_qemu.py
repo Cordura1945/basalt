@@ -86,10 +86,12 @@ def picture(machine, path):
     path.write_bytes(b"P6 %d %d 255\n" % (WIDTH, HEIGHT) + rgb)
 
 
-def run(image, keys, wait, append="", shot=None):
+def run(image, keys, wait, append="", shot=None, held=""):
     with tempfile.TemporaryDirectory() as directory:
         machine = Machine(image, pathlib.Path(directory), append)
         try:
+            # Waits in the serial port, so the menu sees this key from its first moment
+            machine.keys(held)
             time.sleep(1.5)
             machine.keys(keys)
             if shot:
@@ -118,7 +120,7 @@ def main():
             add_bootmenu.firmware_volume((work / "uefi.fd").read_bytes())))
 
         cases = [
-            # name, keys, seconds to wait afterwards, kernel command line, picture, expected
+            # name, keys, seconds to wait afterwards, kernel command line, picture, expected, key held at the start
             ("no key, before the end of the countdown", "", 0.5, "", "start.ppm", "menu"),
             ("no key: Basalt after the countdown", "", 7, "", None, "basalt"),
             ("power: Basalt", "p", 2, "", None, "basalt"),
@@ -127,11 +129,13 @@ def main():
             ("volume up, power: Windows", "up", 2, "", None, "windows"),
             ("down, up, power: Basalt", "dup", 2, "", None, "basalt"),
             ("charging while off: no menu", "", 0.5, "androidboot.mode=charger", None, "basalt"),
+            ("power still held from switching on: menu stays", "", 0.5, "", None, "menu", "p"),
+            ("volume still held from switching on: Basalt", "p", 2, "", None, "basalt", "d"),
         ]
         with concurrent.futures.ThreadPoolExecutor(3) as pool:
             results = list(pool.map(lambda case: run(
-                image, *case[1:4], pictures / case[4] if case[4] else None), cases))
-        for (name, *_, expected), result in zip(cases, results):
+                image, *case[1:4], pictures / case[4] if case[4] else None, *case[6:]), cases))
+        for (name, _, _, _, _, expected, *_), result in zip(cases, results):
             failed += result != expected
             print(f"{'PASS' if result == expected else 'FAIL'} {name} ({result})", flush=True)
     print(f"RESULT {failed} failed")

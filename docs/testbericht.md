@@ -62,6 +62,7 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 | `build.sh` gab zwei Builds eines Tages dieselbe Nummer | `user` überschreibt `userdebug` | Nächste freie Nummer, vorhandene werden nie überschrieben |
 | `azure-start.sh` meldete einen fertigen Build als abgebrochen | Unnötige Fehlersuche und neue Anläufe | Meldung über die Kosten wird übergangen, fertiger Build erkannt |
 | `azure-start.sh` verweigerte ohne Ausgabenlimit auch `pause` und `delete` | Server lässt sich gerade dann nicht anhalten, wenn er echtes Geld kostet | Limit wird nur vor dem Starten geprüft |
+| Startmenü wertete die vom Einschalten noch gedrückte Taste als Eingabe | **Basalt startet sofort, Windows lässt sich nicht auswählen** | Eine Taste zählt erst, nachdem sie losgelassen war; im Emulator nachgestellt, auf dem Tablet ungetestet |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
 
 ## Weitere Prüfungen
