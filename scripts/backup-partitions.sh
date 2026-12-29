@@ -3,6 +3,8 @@
 #
 # Needs the recovery of a userdebug build and "adb root". userdata and super are left out:
 # userdata is encrypted and super is part of every system image.
+# The size of every copy is compared with the size of the partition. The file COMPLETE only exists
+# when nothing is missing.
 # The copies contain keys and serial numbers of your tablet, never upload them.
 #
 # Usage: backup-partitions.sh <new directory>
@@ -18,31 +20,57 @@ adb root > /dev/null
 adb wait-for-recovery
 [[ $(adb shell id -u | tr -d '\r') == 0 ]] || { echo "error: no root in recovery" >&2; exit 1; }
 
-save() { # <name> <shell command that writes the data to stdout>
-    local expected actual
-    # exec-out doesn't change the data like adb shell can do
-    adb exec-out "$2" > "$1"
-    expected=$(adb shell "$2 | sha256sum" | cut -d' ' -f1)
-    actual=$(sha256sum "$1" | cut -d' ' -f1)
-    [[ $expected == "$actual" ]] || { echo "error: $1 was not copied correctly" >&2; exit 1; }
+failed=()
+save() { # <name> <size in bytes> <shell command that writes the data to stdout>
+    local size expected actual
+    # exec-out doesn't change the data like adb shell can do, but hides errors of the command
+    adb exec-out "$3" > "$1.partial" || true
+    size=$(stat -c %s "$1.partial")
+    expected=$(adb shell "$3 | sha256sum" | cut -d' ' -f1) || expected=
+    actual=$(sha256sum "$1.partial" | cut -d' ' -f1)
+    # The same read error happens twice, so equal checksums alone prove nothing.
+    if [[ ! $2 =~ ^[1-9][0-9]*$ || $size != "$2" || $expected != "$actual" ]]; then
+        echo "error: $1 was not copied correctly ($size of ${2:-unknown} bytes)" >&2
+        # Go on, the other partitions are still worth saving.
+        failed+=("$1")
+        return 0
+    fi
+    mv "$1.partial" "$1"
     echo "$actual  $1" >> SHA256SUMS
-    echo "saved $1 ($(stat -c %s "$1") bytes)"
+    echo "saved $1 ($size bytes)"
 }
 
 adb shell 'ls -l /dev/block/by-name/' | tr -d '\r' > partitions.txt
 adb shell 'cat /proc/partitions' | tr -d '\r' > proc-partitions.txt
 
+# Read the lists first: errors inside the head of a for loop are ignored.
+disks=$(adb shell 'ls /sys/block' | tr -d '\r' | grep -x 'sd[a-z]') ||
+    { echo "error: could not list the disks" >&2; exit 1; }
+names=$(adb shell 'ls /dev/block/by-name/' | tr -d '\r') ||
+    { echo "error: could not list the partitions" >&2; exit 1; }
+# Contains the calibration of this tablet and exists nowhere else.
+grep -qx persist <<< "$names" || { echo "error: the list has no partition persist" >&2; exit 1; }
+
 # Partition tables: the first 6 and the last 5 blocks of 4096 bytes of every disk
-for disk in $(adb shell 'ls /sys/block' | tr -d '\r' | grep -x 'sd[a-z]'); do
-    blocks=$(($(adb shell "cat /sys/block/$disk/size" | tr -d '\r') / 8))
-    save "gpt-main-$disk.img" "dd if=/dev/block/$disk bs=4096 count=6 2>/dev/null"
-    save "gpt-backup-$disk.img" "dd if=/dev/block/$disk bs=4096 skip=$((blocks - 5)) 2>/dev/null"
+for disk in $disks; do
+    sectors=$(adb shell "cat /sys/block/$disk/size" | tr -d '\r')
+    [[ $sectors =~ ^[1-9][0-9]*$ && $sectors -ge 88 ]] || { echo "error: unknown size of $disk" >&2; exit 1; }
+    save "gpt-main-$disk.img" $((6 * 4096)) "dd if=/dev/block/$disk bs=4096 count=6 2>/dev/null"
+    save "gpt-backup-$disk.img" $((5 * 4096)) \
+        "dd if=/dev/block/$disk bs=4096 skip=$((sectors / 8 - 5)) count=5 2>/dev/null"
 done
 
-for name in $(adb shell 'ls /dev/block/by-name/' | tr -d '\r'); do
+for name in $names; do
     case $name in
         userdata | super | sd[a-z] | mmcblk* | loop* | dm-* | zram*) continue ;;
     esac
-    save "$name.img" "dd if=/dev/block/by-name/$name bs=1048576 2>/dev/null"
+    size=$(adb shell "blockdev --getsize64 /dev/block/by-name/$name" | tr -d '\r') || size=
+    save "$name.img" "$size" "dd if=/dev/block/by-name/$name bs=1048576 2>/dev/null"
 done
+
+if [[ ${#failed[@]} -gt 0 ]]; then
+    echo "THE BACKUP IS INCOMPLETE, don't continue with the installation. Missing: ${failed[*]}" >&2
+    exit 1
+fi
+touch COMPLETE
 echo "Finished. Copy this directory to a second, encrypted medium."

@@ -72,8 +72,8 @@ Damit ist die Firmware aktuell, und der Rettungsweg ist einmal erprobt, bevor er
 
 **Freigabepunkt 2.** Alle Dateien kommen aus dem eigenen `publish`-Ordner.
 
-1. Prüfsummen und Signaturen ansehen: `sha256sum -c SHA256SUMS`. `release.sh` hat das Image schon mit
-   `verify_release.py` geprüft.
+1. Dateien auf Übertragungsfehler prüfen: `sha256sum -c SHA256SUMS`. Die Signaturen des Images hat `release.sh` schon mit
+   `verify_release.py` geprüft, die OTA-Datei prüft erst die Recovery.
 2. `nabu-img-<Nummer>.zip` des **userdebug**-Builds entpacken und im Bootloader:
 
    ```
@@ -91,6 +91,8 @@ Damit ist die Firmware aktuell, und der Rettungsweg ist einmal erprobt, bevor er
    scripts/backup-partitions.sh nabu-sicherung
    ```
 
+   **Nur weitermachen, wenn das Skript ohne Fehler endet und die Datei `COMPLETE` da ist.** Persönliche Daten und die schon
+   ersetzten Boot-Images sind nicht enthalten.
    Die Sicherung enthält Schlüssel und Seriennummern. Verschlüsselt und an zwei Orten aufbewahren.
 5. In der Recovery „Factory reset“, danach „Apply update“ und „Apply from ADB“:
 

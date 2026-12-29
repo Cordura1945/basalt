@@ -16,7 +16,7 @@ kleine Schicht darüber. Je seltener sie wächst, desto länger bleibt sie pfleg
    ```
    basalt/tests/check_product_config.sh .
    basalt/tests/check_sepolicy.py --checkpolicy out/host/linux-x86/bin/checkpolicy .
-   basalt/tests/test_verify_release.py
+   AVB=external/avb python3 basalt/tests/test_verify_release.py
    ```
 5. **Bauen.** `build-kernel.sh`, `build.sh`, `release.sh`.
 6. **Testen**, zuerst die kurze Liste im [Testbericht](testbericht.md), dann per Sideload einspielen.

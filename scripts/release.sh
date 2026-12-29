@@ -19,21 +19,24 @@ readonly MARKER="source device/common/generate-factory-images-common.sh"
 [[ $(grep -cxF "$MARKER" script/generate-release.sh) -eq 1 ]] ||
     die "script/generate-release.sh changed, update release.sh"
 sign_script=script/.basalt-sign.sh
-trap 'rm -f "$ROOT/$sign_script"' EXIT
+public=releases/$build/publish
+trap 'rm -rf "$ROOT/$sign_script" "$ROOT/$public.new"' EXIT
 sed "/^${MARKER//\//\\/}\$/,\$d" script/generate-release.sh > "$sign_script"
 bash "$sign_script" "$DEVICE" "$build"
 
 out=releases/$build/release-$DEVICE-$build
-public=releases/$build/publish
-rm -rf "$public"
-mkdir "$public"
-cp "$out/$DEVICE-img-$build.zip" "$out/$DEVICE-ota_update-$build.zip" "$public/"
-cp "$out/$DEVICE"-{alpha,beta,stable,testing} "$public/"
-cp "keys/$DEVICE/avb_pkmd.bin" "$public/"
-cp "releases/$build/build-info.txt" "releases/$build/manifest.xml" "$public/"
+# An earlier result stays until the new one has passed all checks.
+rm -rf "$public.new"
+mkdir "$public.new"
+cp "$out/$DEVICE-img-$build.zip" "$out/$DEVICE-ota_update-$build.zip" "$public.new/"
+cp "$out/$DEVICE"-{alpha,beta,stable,testing} "$public.new/"
+cp "keys/$DEVICE/avb_pkmd.bin" "$public.new/"
+cp "releases/$build/build-info.txt" "releases/$build/manifest.xml" "$public.new/"
 
 "$BASALT_DIR/tests/verify_release.py" --avbtool external/avb/avbtool.py \
-    --avb-key "keys/$DEVICE/avb_pkmd.bin" "$public/$DEVICE-img-$build.zip"
+    --avb-key "keys/$DEVICE/avb_pkmd.bin" "$public.new/$DEVICE-img-$build.zip"
 
-(cd "$public" && sha256sum -- * > SHA256SUMS)
+(cd "$public.new" && sha256sum -- * > SHA256SUMS)
+rm -rf "$public"
+mv "$public.new" "$public"
 echo "Finished: $public"
