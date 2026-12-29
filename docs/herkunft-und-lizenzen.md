@@ -29,7 +29,7 @@ Ohne sie laufen weder Grafik noch Kamera, WLAN, Ton oder Verschlüsselung. Es gi
 - TheMuppets ist eine Sammlung von Freiwilligen, nicht der Hersteller. **Mit der Originalfirmware verglichen habe ich die Dateien hier nicht.**
   Dafür ist `tools/verify_blobs.py` da: Es vergleicht sie mit einer selbst entpackten Xiaomi-Firmware. Das sollte vor dem ersten Build
   geschehen. Dateien, die LineageOS absichtlich ändert (`extract-files.py`), erscheinen dabei als abweichend.
-- 306 Dateien, die ein WLAN-Tablet nicht braucht, entfernt `tools/trim_vendor.py`.
+- 297 Dateien, die ein WLAN-Tablet nicht braucht, entfernt `tools/trim_vendor.py`.
 - Eine Weitergabe der fertigen ROM verbreitet diese Dateien mit. Dafür liegt **keine Erlaubnis** von Xiaomi oder Qualcomm vor. Für den eigenen
   Gebrauch bauen ist der sicherere Weg.
 

@@ -1,0 +1,6 @@
+# Removed programs that start files still mention. Without the program the service just fails.
+# Format: program | reason
+vendor/bin/ATFWD-daemon | commands for a modem
+vendor/bin/mdm_helper | only for an external modem
+vendor/bin/power_off_alarm | alarm while switched off, not needed
+vendor/bin/ssgqmigd | for a modem

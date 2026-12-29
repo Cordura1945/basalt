@@ -35,10 +35,21 @@ unset OFFICIAL_BUILD
 # shellcheck disable=SC1091
 source build/envsetup.sh
 lunch nabu cur "$variant" 9>&-
+# Android doesn't rebuild a file only because the build number changed. In an output directory that was
+# used before, some partitions would keep the number and the fingerprint of the earlier build.
+if [[ -d out ]]; then
+    m installclean 9>&-
+    [[ ! -d out/soong/.intermediates ]] ||
+        find out/soong/.intermediates -type f -name '*build*.prop' -delete
+fi
 m ${KEEP_GOING:+-k} target-files-package otatools-package 9>&-
 script/finalize.sh
 
 release=releases/$BUILD_NUMBER
+numbers=$({ unzip -p "$release/$DEVICE-target_files.zip" '*/build.prop' '*/prop.default' || true; } |
+    sed -n 's/^ro\..*build\.version\.incremental=//p' | sort -u | tr '\n' ' ')
+[[ $numbers == "$BUILD_NUMBER " ]] ||
+    die "the partitions have different build numbers: ${numbers:-none}"
 {
     echo "BUILD_NUMBER=$BUILD_NUMBER"
     echo "BUILD_DATETIME=$BUILD_DATETIME"

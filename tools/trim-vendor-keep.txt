@@ -1,3 +1,12 @@
+# Without a modem this tablet still needs the modem processor: its firmware runs the WLAN. These four
+# programs and their start files are what the firmware of all coprocessors talks to.
+vendor/bin/pd-mapper # tells the kernel where WLAN, audio and sensors run
+vendor/bin/qrtr-ns # name service of the messages between the processors, not part of kernel 4.14
+vendor/bin/rmt_storage # storage for the modem processor
+vendor/bin/tftp_server # hands the WLAN firmware to the modem processor
+vendor/etc/init/vendor.qti.rmt_storage.rc
+vendor/etc/init/vendor.qti.tftp.rc
+vendor/lib64/libqsocket.so # for tftp_server
 # Files from trimmed sections that something else still needs.
 vendor/lib/libmmosal.so # the 64-bit half of the module belongs to the media stack
 vendor/lib/vendor.qti.hardware.fm@1.0.so # the 32-bit half of the next one

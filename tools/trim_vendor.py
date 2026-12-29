@@ -5,7 +5,8 @@ Edits sm8150-common-vendor.mk and Android.bp in vendor/xiaomi/sm8150-common in p
 files stay in the repository, they are just no longer part of the images. The definitions in
 Android.bp have to go as well, some of them need libraries that only LineageOS has. After the edit, the
 dynamic dependencies of all remaining ELF files are checked: a removed library that
-something still needs is an error, not a warning.
+something still needs is an error, not a warning. The same goes for a removed program that a
+start file of the device tree runs, unless trim-vendor-unused-services.txt lists it.
 
 Usage: trim_vendor.py [--check] <device common tree> <vendor common tree> [other vendor trees...]
 """
@@ -67,6 +68,15 @@ def needed(path):
     return set(re.findall(r"\(NEEDED\).*\[([^\]]+)\]", result.stdout))
 
 
+def started_programs(device_tree):
+    """The vendor programs that the start files of the device tree run."""
+    programs = set()
+    for path in device_tree.rglob("*.rc"):
+        for program in re.findall(r"^\s*service\s+\S+\s+(\S+)", path.read_text(), re.M):
+            programs.add(program.removeprefix("/system").removeprefix("/"))
+    return programs
+
+
 def is_elf(path):
     with path.open("rb") as f:
         return f.read(4) == b"\x7fELF"
@@ -104,6 +114,12 @@ def main():
     if unknown:
         sys.exit(f"entries in {keep_file.name} are not needed: {sorted(unknown)}")
     removed -= keep
+
+    idle = set(read_denylist(HERE / "trim-vendor-unused-services.txt"))
+    started = started_programs(args.device_tree) & removed
+    if started != idle:
+        sys.exit("trim-vendor-unused-services.txt does not match the start files: "
+                 f"{sorted(started ^ idle)}")
 
     modules = read_modules(args.vendor_tree / "Android.bp")
     dropped, partial = set(), set()

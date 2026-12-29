@@ -1,7 +1,7 @@
 # Testbericht
 
-Stand 25. Dezember 2026. Umgebung: Cloud-Container mit 4 Kernen, 15 GB RAM und rund 36 GB freiem Platz. Das reicht nicht für die
-ganze ROM.
+Stand 29. Dezember 2026. Kernel, Regeln und Skripte sind in einem Cloud-Container geprüft, die ganze ROM hat ein Mietserver mit 4 Kernen
+und 32 GB RAM gebaut.
 
 ## Zusammenfassung
 
@@ -11,9 +11,22 @@ ganze ROM.
 | Kernel in der virtuellen Maschine | startet, 28 von 28 Prüfungen bestanden |
 | SELinux-Regeln | kompilieren für `user` und `userdebug` ohne verletztes Verbot |
 | Produktkonfiguration | wird fehlerfrei ausgewertet |
-| Android selbst (Userspace, Apps, HALs) | **nicht gebaut** |
-| Fertige ROM, Signieren echter Images | **nicht vorhanden, nicht getestet** |
+| Android selbst (Userspace, Apps, HALs) | baut vollständig als `userdebug`, `user` noch nicht versucht |
+| Signieren, Update-Paket, Verified Boot | mit Wegwerf-Schlüsseln durchgespielt, 8 Partitionen geprüft |
 | Alles auf dem Tablet | **nicht getestet** |
+
+## Erster vollständiger Build
+
+Build 2026122900 aus Commit `1e33eed`, `userdebug`, unsigniert. **Nicht installieren:** Ihm fehlen Programme für WLAN und Sensoren, siehe
+[unten](#gefundene-und-behobene-fehler). Geprüft an den fertigen Dateien:
+
+| Prüfung | Ergebnis |
+|---|---|
+| Schnittstellen zwischen System und Vendor (`check_target_files_vintf`) | passen |
+| 1038 Programme und Bibliotheken in `vendor` und `odm`: benötigte Bibliotheken und Symbole | vollständig, offen sind nur vier Dateien für den Signalprozessor, die er selbst auflöst |
+| Programme hinter den 215 Diensten in den Startdateien | zwei benötigte fehlten (`qrtr-ns`, `pd-mapper`), beim Nachsehen auch `rmt_storage` und `tftp_server` |
+| SELinux-Regeln aus allen Partitionen zusammen | kompilieren, Prüfsummen der vorkompilierten Fassung stimmen |
+| `release.sh` mit Wegwerf-Schlüsseln | läuft in 22 Minuten mit 4 Kernen durch, Verified Boot über 8 Partitionen bestätigt |
 
 ## Kernel
 
@@ -68,6 +81,8 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 | Angepasste Teile von `tinycompress`, `libhardware` und der Recovery fehlten | Audio-HAL und Recovery lassen sich nicht bauen | Änderungen von LineageOS übernommen |
 | `file_contexts` nannte einen SELinux-Typ für Infrarot, den es im Baum nicht gibt | Build bricht ab | Einträge entfernt, das Pad 5 WiFi nutzt sie nicht |
 | Audio-HAL von Qualcomm legte in jeder Datei eine eigene, leere Tabelle `use_case_table` an | Bibliothek lässt sich nicht verlinken | Nur noch in der Kopfdatei angekündigt, hier probeweise verlinkt |
+| `trim_vendor.py` entfernte mit den Mobilfunk-Programmen auch `qrtr-ns`, `pd-mapper`, `rmt_storage` und `tftp_server`. Das WLAN läuft auf dem Modem-Prozessor, und alle Zusatzprozessoren werden darüber angesprochen | **WLAN und Sensoren hätten nie funktioniert, Ton und Bluetooth wahrscheinlich auch nicht.** Der Build 2026122900 enthält diesen Fehler noch | Programme bleiben erhalten. Neue Prüfung: Kein entferntes Programm darf noch in einer Startdatei stehen, außer es ist als unnötig eingetragen |
+| Android baut Versionsdateien nicht neu, wenn sich nur die Buildnummer ändert | `vendor` trug die Nummer und den Fingerabdruck vom Vortag | `build.sh` entfernt alte Versionsdateien und vergleicht am Ende die Nummern aller Partitionen |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
 
 ## Weitere Prüfungen

@@ -154,15 +154,25 @@ class Build(Tree):
         self.write("tree/device/basalt/nabu-kernel/Image", "image")
         self.write("tree/device/basalt/nabu-kernel/SHA256SUMS",
                    hashlib.sha256(b"image").hexdigest() + "  Image\n")
-        self.write("tree/build/envsetup.sh", 'lunch() { variant=$3; export variant; }\nm() { echo built >> "$HOME/m.log"; }\n')
+        self.write("tree/build/envsetup.sh", 'lunch() { variant=$3; export variant; }\n'
+                   'm() { [[ $1 == installclean ]] || echo built >> "$HOME/m.log"; }\n')
         # Writes to the same place as script/finalize.sh of GrapheneOS
-        self.write("tree/script/finalize.sh", '#!/bin/bash\nmkdir -p "releases/$BUILD_NUMBER"\n'
-                   'echo "$variant" > "releases/$BUILD_NUMBER/nabu-target_files.zip"\n', True)
+        self.write("tree/script/finalize.sh", """#!/usr/bin/env python3
+import os, pathlib, zipfile
+number = os.environ["BUILD_NUMBER"]
+release = pathlib.Path("releases", number)
+release.mkdir(parents=True)
+with zipfile.ZipFile(release / "nabu-target_files.zip", "w") as z:
+    z.writestr("variant", os.environ["variant"])
+    z.writestr("SYSTEM/build.prop", f"ro.build.version.incremental={number}\\n")
+    z.writestr("VENDOR/build.prop",
+               f"ro.vendor.build.version.incremental={os.environ.get('VENDOR_NUMBER', number)}\\n")
+""", True)
         self.program("repo", "echo '<manifest/>'")
         self.program("date", "[[ $* != '-u +%Y%m%d' ]] || { echo 20261229; exit; }\nexec /usr/bin/date \"$@\"")
 
     def built(self):
-        return {p.parent.name: p.read_text().strip()
+        return {p.parent.name: zipfile.ZipFile(p).read("variant").decode()
                 for p in self.tree.glob("releases/*/nabu-target_files.zip")}
 
     def test_two_builds_on_one_day(self):
@@ -205,6 +215,19 @@ class Build(Tree):
                    'm() { sleep 20 > /dev/null 2>&1 & }\n')
         self.assertWorked(self.run_script("build.sh", self.tree, "userdebug"))
         self.assertWorked(self.run_script("build.sh", self.tree, "user"))
+
+    def test_partitions_with_different_numbers(self):
+        # The first complete build had the number of the day before in vendor.
+        result = self.run_script("build.sh", self.tree, "user", VENDOR_NUMBER="2026122800")
+        self.assertFailed(result, "different build numbers: 2026122800 2026122900")
+
+    def test_earlier_output(self):
+        prop = "tree/out/soong/.intermediates/a/build.prop"
+        self.write(prop, "old")
+        self.write("tree/out/soong/.intermediates/a/a.o", "object")
+        self.assertWorked(self.run_script("build.sh", self.tree, "user"))
+        self.assertFalse((self.dir / prop).exists())
+        self.assertTrue((self.dir / "tree/out/soong/.intermediates/a/a.o").exists())
 
     def test_given_number(self):
         self.assertWorked(self.run_script("build.sh", self.tree, "user", BUILD_NUMBER="2026120100"))
