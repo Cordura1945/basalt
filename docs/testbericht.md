@@ -62,10 +62,14 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 | `build.sh` gab zwei Builds eines Tages dieselbe Nummer | `user` überschreibt `userdebug` | Nächste freie Nummer, vorhandene werden nie überschrieben, nur ein Build gleichzeitig pro Quellbaum |
 | `azure-start.sh` meldete einen fertigen Build als abgebrochen | Unnötige Fehlersuche und neue Anläufe | Meldung über die Kosten wird übergangen, fertiger Build erkannt |
 | `azure-start.sh` verweigerte ohne Ausgabenlimit auch `pause` und `delete` | Server lässt sich gerade dann nicht anhalten, wenn er echtes Geld kostet | Limit wird nur vor dem Starten geprüft |
+| Android 17 spielt den Ton der Startanimation nie: `bootanimation` startet vor dem Audiodienst, darf ihn laut SELinux nicht suchen, und `audioserver` lehnt Programme ohne App-Paket ab | Startanimation bliebe stumm | Warten auf den Audiodienst, eine Regel zum Suchen des Dienstes, fester Name für die Kennung `graphics` |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
 
 ## Weitere Prüfungen
 
+- **Startanimation:** Alle Bilder wie im Programm `bootanimation` aus der Datei gelesen und mit dem Video verglichen. Das Warten auf den
+  Audiodienst mit nachgebildeten Diensten durchgespielt, auch ohne Ton und mit zu spätem Audiodienst. Die Änderungen in `frameworks/base`
+  und `frameworks/av` sind noch nicht mit Android übersetzt, und auf dem Tablet lief die Animation noch nie.
 - **SELinux:** GrapheneOS-, Qualcomm-, Xiaomi- und BasaltOS-Regeln zusammen kompiliert, mit allen `neverallow`-Regeln. Gegenprobe: Eine absichtlich
   falsche Regel wurde abgelehnt. Nicht abgedeckt: die Aufteilung in System- und Vendor-Policy und die Dateizuordnung.
 - **Produktkonfiguration:** Mit dem echten Auswerter (`ckati`) für beide Varianten. Android 17, Sicherheitspatch 2026-12-05, Verified Boot an.

@@ -70,7 +70,7 @@ P = Produktkonfiguration ausgewertet, C = nur Quellcode gelesen. Einzelheiten im
 | Seedvault-Sicherung | nur Software | voll | unverändert | P | – |
 | Bis zu 32 Profile, Profil beenden | Speicher | voll | unverändert | C | 6 GB RAM begrenzen gleichzeitig laufende Profile |
 | Einrichtungsassistent | – | angepasst | Eigener Name; die Aufforderung, den Bootloader zu sperren, ist entfernt | C | – |
-| Startanimation, App „Info“ | – | ersetzt, entfernt | Eigene Animation. „Info“ zeigt Neuigkeiten des offiziellen GrapheneOS | P | – |
+| Startanimation, App „Info“ | – | ersetzt, entfernt | Eigene Animation mit Startton, dafür Patches in `frameworks/base`, `frameworks/av` und `system/sepolicy`. „Info“ zeigt Neuigkeiten des offiziellen GrapheneOS | P | Startton und Dauer der Animation sind auf dem Tablet zu prüfen |
 | Automatische Updates (Updater) | eigener Server | noch nein | Nicht enthalten, damit nichts vom offiziellen Server geladen wird. Updates per Sideload | P | Siehe [Wartung](wartung-und-updates.md) |
 
 ## Tablet-Funktionen

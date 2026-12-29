@@ -1,0 +1,159 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 01:58:57 +0000
+Subject: [PATCH] bootanimation: wait for the audio service
+
+The boot sound was never played: bootanimation starts long before
+system_server publishes the audio service and skipped the sound when the
+service was missing.
+
+Wait for it on the thread that initializes the audio. An endless part in
+front of the part with the sound is shown in the meantime. The wait ends
+after 30 seconds or when the boot has finished.
+---
+ cmds/bootanimation/BootAnimation.cpp |  2 ++
+ cmds/bootanimation/BootAnimation.h   |  4 +++
+ cmds/bootanimation/FORMAT.md         |  4 +++
+ cmds/bootanimation/audioplay.cpp     | 41 ++++++++++++++++++++--------
+ 4 files changed, 39 insertions(+), 12 deletions(-)
+
+diff --git a/cmds/bootanimation/BootAnimation.cpp b/cmds/bootanimation/BootAnimation.cpp
+index 39cd3204..94568893 100644
+--- a/cmds/bootanimation/BootAnimation.cpp
++++ b/cmds/bootanimation/BootAnimation.cpp
+@@ -1954,6 +1954,8 @@ bool BootAnimation::playAnimation(const Animation& animation) {
+                 }
+                 break; // exit the infinite non-fading part when it has been played at least once
+             }
++
++            if (!part.count && mCallbacks->finishPart(partIdx)) break;
+         }
+     }
+ 
+diff --git a/cmds/bootanimation/BootAnimation.h b/cmds/bootanimation/BootAnimation.h
+index d51d1393..7a87e587 100644
+--- a/cmds/bootanimation/BootAnimation.h
++++ b/cmds/bootanimation/BootAnimation.h
+@@ -173,6 +173,10 @@ public:
+         virtual void playPart(int /*partNumber*/, const Animation::Part& /*part*/,
+                               int /*playNumber*/) {}
+ 
++        // Will be called each time an endless part has been played. Returns whether to go on
++        // with the next part although the boot isn't finished.
++        virtual bool finishPart(int /*partNumber*/) { return false; }
++
+         // Will be called when animation is done and thread is shutting down.
+         virtual void shutdown() {}
+     };
+diff --git a/cmds/bootanimation/FORMAT.md b/cmds/bootanimation/FORMAT.md
+index df7b7b25..ccc76ffc 100644
+--- a/cmds/bootanimation/FORMAT.md
++++ b/cmds/bootanimation/FORMAT.md
+@@ -113,6 +113,10 @@ If the file is not present, each frame is assumed to be the same size as the ani
+ Each part may optionally play a `wav` sample when it starts. To enable this, add a file
+ with the name `audio.wav` in the part directory.
+ 
++An endless part (`COUNT` is 0) before the first part with a sound ends as soon as sound can be
++played, at the latest after 30 seconds. Without such a part, the sound is skipped if the audio
++service is not running yet.
++
+ ## exiting
+ 
+ The system will end the boot animation (first completing any incomplete or even entirely unplayed
+diff --git a/cmds/bootanimation/audioplay.cpp b/cmds/bootanimation/audioplay.cpp
+index 25904063..c8555b5c 100644
+--- a/cmds/bootanimation/audioplay.cpp
++++ b/cmds/bootanimation/audioplay.cpp
+@@ -25,6 +25,7 @@
+ #include "audioplay.h"
+ 
+ #include <string.h>
++#include <unistd.h>
+ 
+ #include <utils/Log.h>
+ #include <utils/threads.h>
+@@ -321,15 +322,25 @@ public:
+ 
+ private:
+     virtual bool threadLoop() {
+-        if (defaultServiceManager()->checkService(String16("audio")) == nullptr) {
+-            ALOGW("Audio service is not ready yet, ignore creating playback engine");
+-            return false;
++        // The boot animation starts long before system_server publishes the audio service, which
++        // also sets the volume.
++        for (int waitedMs = 0;
++             defaultServiceManager()->checkService(String16("audio")) == nullptr;
++             waitedMs += AUDIO_SERVICE_POLL_MS) {
++            if (exitPending() || waitedMs >= AUDIO_SERVICE_TIMEOUT_MS) {
++                ALOGW("Audio service is not ready yet, ignore creating playback engine");
++                return false;
++            }
++            usleep(AUDIO_SERVICE_POLL_MS * 1000);
+         }
+         audioplay::create(mExampleAudioData, mExampleAudioLength);
+         // Exit immediately
+         return false;
+     }
+ 
++    static constexpr int AUDIO_SERVICE_POLL_MS = 100;
++    static constexpr int AUDIO_SERVICE_TIMEOUT_MS = 30000;
++
+     uint8_t* mExampleAudioData;
+     int mExampleAudioLength;
+ };
+@@ -342,18 +353,15 @@ public:
+     void init(const Vector<Animation::Part>& parts) override {
+         const Animation::Part* partWithAudio = nullptr;
+ 
+-        if (!playSoundsAllowed()) {
+-            return;
+-        }
+-
+-        for (const Animation::Part& part : parts) {
+-            if (part.audioData != nullptr) {
+-                partWithAudio = &part;
++        for (size_t i = 0; i < parts.size(); i++) {
++            if (parts[i].audioData != nullptr) {
++                partWithAudio = &parts[i];
++                partNumberWithAudio = i;
+                 break;
+             }
+         }
+ 
+-        if (partWithAudio == nullptr) {
++        if (partWithAudio == nullptr || !playSoundsAllowed()) {
+             return;
+         }
+ 
+@@ -372,14 +380,22 @@ public:
+         if (playNumber == 0 && part.audioData && playSoundsAllowed()) {
+             ALOGD("playing clip for part%d, size=%d",
+                   partNumber, part.audioLength);
+-            // Block until the audio engine is finished initializing.
++            // Block until the audio engine is finished initializing, but don't wait for the audio
++            // service any longer.
+             if (initAudioThread != nullptr) {
++                initAudioThread->requestExit();
+                 initAudioThread->join();
+             }
+             audioplay::playClip(part.audioData, part.audioLength);
+         }
+     };
+ 
++    // An endless part before the first one with audio is played until the audio is ready.
++    bool finishPart(int partNumber) override {
++        return partNumber < partNumberWithAudio &&
++                (initAudioThread == nullptr || !initAudioThread->isRunning());
++    };
++
+     void shutdown() override {
+         // we've finally played everything we're going to play
+         audioplay::setPlaying(false);
+@@ -388,6 +404,7 @@ public:
+ 
+ private:
+     sp<InitAudioThread> initAudioThread = nullptr;
++    int partNumberWithAudio = -1;
+ };
+ 
+ } // namespace

@@ -2,7 +2,8 @@
 
 Alle Quellen sind auf Commits festgelegt: AOSP und GrapheneOS durch das signierte Manifest `2026121600`, der Rest in
 [`manifests/basalt.xml`](../manifests/basalt.xml). Dieses Repository enthält keine Schlüssel, Passwörter oder ausführbaren Binärdateien.
-Die einzige Binärdatei ist die selbst gezeichnete Startanimation.
+Die einzige Binärdatei ist die Startanimation. `tools/make_bootanimation.py` zeichnet sie nach dem Logo und dem Video des Projektinhabers, der Ton darin
+stammt unverändert aus dem Video. Das Logo liegt als Vektorgrafik in `device/basalt/nabu/media/logo.svg`.
 
 | Teil | Herkunft | Lizenz | Anmerkung |
 |---|---|---|---|

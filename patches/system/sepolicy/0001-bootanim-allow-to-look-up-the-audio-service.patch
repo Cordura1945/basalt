@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 01:58:57 +0000
+Subject: [PATCH] bootanim: allow to look up the audio service
+
+bootanimation checks whether the audio service is running before it plays
+the boot sound. It still may not call system_server.
+---
+ private/bootanim.te | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/private/bootanim.te b/private/bootanim.te
+index 419b28c..7380293 100644
+--- a/private/bootanim.te
++++ b/private/bootanim.te
+@@ -42,6 +42,8 @@ allow bootanim audio_device:dir r_dir_perms;
+ allow bootanim audio_device:chr_file rw_file_perms;
+ 
+ allow bootanim audioserver_service:service_manager find;
++# Only to see that the audio service is running. bootanim can't call system_server.
++allow bootanim audio_service:service_manager find;
+ allow bootanim surfaceflinger_service:service_manager find;
+ allow bootanim surfaceflinger:unix_stream_socket { read write };
+ 

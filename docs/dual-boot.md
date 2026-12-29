@@ -42,7 +42,7 @@ Wer Android für vertrauliche Daten braucht, sollte auf Dual-Boot verzichten.
 ## Empfohlener Ablauf, wenn es so weit ist
 
 1. BasaltOS zuerst installieren und einige Wochen testen. Partitionen und Daten sichern.
-2. **Freigabe von Hans einholen**, erst dann partitionieren, nach der dann aktuellen Anleitung.
+2. **Freigabe des Projektinhabers einholen**, erst dann partitionieren, nach der dann aktuellen Anleitung.
 3. BasaltOS danach mit „Factory reset“ in der Recovery neu einrichten, damit `userdata` neu formatiert und verschlüsselt wird.
 4. Windows bei Bedarf starten: Tablet in Fastboot, dann `fastboot boot <UEFI-Image>`. An Android ändert sich dadurch nichts.
    Der Nachteil ist, dass zum Umschalten ein zweites Gerät mit `fastboot` nötig ist.
