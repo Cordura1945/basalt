@@ -48,6 +48,9 @@ disks=$(adb shell 'ls /sys/block' | tr -d '\r' | grep -x 'sd[a-z]') ||
     { echo "error: could not list the disks" >&2; exit 1; }
 names=$(adb shell 'ls /dev/block/by-name/' | tr -d '\r') ||
     { echo "error: could not list the partitions" >&2; exit 1; }
+# Both lists come from the same directory, a difference means that one of them was cut off.
+[[ $(sort <<< "$names") == "$(sed -nE 's/^(.* )?([^ ]+) -> .*/\2/p' partitions.txt | sort)" ]] ||
+    { echo "error: two lists of the partitions differ, start again" >&2; exit 1; }
 # Contains the calibration of this tablet and exists nowhere else.
 grep -qx persist <<< "$names" || { echo "error: the list has no partition persist" >&2; exit 1; }
 

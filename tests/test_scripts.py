@@ -11,6 +11,7 @@ import hashlib
 import os
 import subprocess
 import tempfile
+import time
 import unittest
 import zipfile
 from pathlib import Path
@@ -35,14 +36,20 @@ stream() {
 case $* in
 root | wait-for-recovery) ;;
 "shell id -u") echo 0 ;;
-"shell ls -l /dev/block/by-name/") echo "persist -> /dev/block/sda1" ;;
+"shell ls -l /dev/block/by-name/")
+    echo "total 0"
+    for name in persist modemst1 super userdata; do
+        [[ $CASE != no-persist || $name != persist ]] || continue
+        printf 'lrwxrwxrwx 1 root root 15 2026-12-29 01:00 %s -> /dev/block/sda1\r\n' "$name"
+    done ;;
 "shell cat /proc/partitions") echo "8 1 4 sda1" ;;
 "shell ls /sys/block") [[ $CASE == no-disks ]] || printf 'loop0\r\nsda\r\n' ;;
 "shell cat /sys/block/sda/size") echo 2048 ;;
 "shell ls /dev/block/by-name/")
     [[ $CASE != disconnected ]] || exit 1
     [[ $CASE == no-persist ]] || echo persist
-    printf 'modemst1\r\nsuper\r\nuserdata\r\n' ;;
+    [[ $CASE == shorter-list ]] || printf 'modemst1\r\n'
+    printf 'super\r\nuserdata\r\n' ;;
 "shell blockdev --getsize64 "*) [[ $CASE == no-size ]] || printf '4096\r\n' ;;
 "shell dd "*" | sha256sum") [[ $CASE != changed ]] && stream "$2" | sha256sum || echo 0 - ;;
 "exec-out dd "*) stream "$2" ;;
@@ -125,7 +132,7 @@ class Backup(Scripts):
 
     def test_bad_lists(self):
         for case, message in {"disconnected": "list the partitions", "no-disks": "list the disks",
-                              "no-persist": "no partition persist"}.items():
+                              "no-persist": "no partition persist", "shorter-list": "lists of the partitions differ"}.items():
             with self.subTest(case):
                 self.setUp()
                 self.assertFailed(self.backup(case), message)
@@ -165,6 +172,39 @@ class Build(Tree):
         self.assertIn("release.sh 2026122901", result.stdout)
         self.assertEqual(self.built(), {"2026122900": "userdebug", "2026122901": "user"})
         self.assertIn("VARIANT=user\n", (self.tree / "releases/2026122901/build-info.txt").read_text())
+
+    def test_two_builds_at_the_same_time(self):
+        # The first build waits in the Android build until the second one has ended.
+        self.write("tree/build/envsetup.sh", 'lunch() { variant=$3; export variant; }\n'
+                   'm() { touch "$HOME/running"; until [[ -e $HOME/go ]]; do sleep 0.05; done; }\n')
+        first = subprocess.Popen([ROOT / "scripts/build.sh", self.tree, "userdebug"], env=self.env,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        try:
+            for _ in range(200):
+                if (self.dir / "running").exists():
+                    break
+                time.sleep(0.05)
+            second = subprocess.Popen([ROOT / "scripts/build.sh", self.tree, "user"], env=self.env,
+                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            try:
+                output, _ = second.communicate(timeout=3)
+            except subprocess.TimeoutExpired:
+                output = "both builds are running"
+        finally:
+            (self.dir / "go").touch()
+            log, _ = first.communicate(timeout=30)
+            second.communicate(timeout=30)
+        self.assertEqual(first.returncode, 0, log)
+        self.assertIn("already running", output)
+        self.assertNotEqual(second.returncode, 0)
+        self.assertEqual(self.built(), {"2026122900": "userdebug"})
+        self.assertWorked(self.run_script("build.sh", self.tree, "user"))
+
+    def test_programs_left_by_a_build_dont_block_the_next(self):
+        self.write("tree/build/envsetup.sh", 'lunch() { variant=$3; export variant; }\n'
+                   'm() { sleep 20 > /dev/null 2>&1 & }\n')
+        self.assertWorked(self.run_script("build.sh", self.tree, "userdebug"))
+        self.assertWorked(self.run_script("build.sh", self.tree, "user"))
 
     def test_given_number(self):
         self.assertWorked(self.run_script("build.sh", self.tree, "user", BUILD_NUMBER="2026120100"))
@@ -207,17 +247,32 @@ class Release(Tree):
         self.assertEqual(list(self.publish.iterdir()), [old])
         self.assertEqual(list(self.release_dir.glob("publish.new")), [])
 
-    def test_good_images_replace_the_earlier_result(self):
-        self.write(f"tree/releases/{self.NUMBER}/publish/old", "old")
+    def release_good(self):
         # The same script, but with a verification that accepts the empty archive
         for name in ("release.sh", "lib.sh"):
             self.write(f"copy/scripts/{name}", (ROOT / "scripts" / name).read_text(), True)
         self.write("copy/tests/verify_release.py", "#!/bin/bash\nexit 0\n", True)
-        self.assertWorked(subprocess.run([self.dir / "copy/scripts/release.sh", self.NUMBER, self.tree],
-                                         env=self.env, capture_output=True, text=True))
+        return subprocess.run([self.dir / "copy/scripts/release.sh", self.NUMBER, self.tree],
+                              env=self.env, capture_output=True, text=True)
+
+    def test_good_images_replace_the_earlier_result(self):
+        self.write(f"tree/releases/{self.NUMBER}/publish/old", "old")
+        self.assertWorked(self.release_good())
         self.assertFalse((self.publish / "old").exists())
         subprocess.run(["sha256sum", "--check", "--quiet", "SHA256SUMS"], cwd=self.publish, check=True)
-        self.assertEqual(list(self.release_dir.glob("publish.new")), [])
+        self.assertEqual(list(self.release_dir.glob("publish.*")), [])
+
+    def test_failed_rename_keeps_the_earlier_result(self):
+        self.write(f"tree/releases/{self.NUMBER}/publish/old", "old")
+        self.program("mv", '[[ $* != *publish.new* ]] || { echo "mv: no space" >&2; exit 1; }\nexec /usr/bin/mv "$@"')
+        self.assertFailed(self.release_good(), "no space")
+        self.assertEqual([p.name for p in self.publish.iterdir()], ["old"])
+
+    def test_interrupted_rename_is_repaired(self):
+        # The computer was switched off between the two renames, then the next images are bad.
+        self.write(f"tree/releases/{self.NUMBER}/publish.old/old", "old")
+        self.assertFailed(self.release(), "missing images")
+        self.assertEqual([p.name for p in self.publish.iterdir()], ["old"])
 
 
 class Azure(Scripts):
@@ -244,6 +299,11 @@ class Azure(Scripts):
               "2026-12-29 01:05:01 UTC  waiting up to 90 minutes for a correction"], 1, "abgebrochen"),
             (["2026-12-29 01:20:00 UTC  nothing to do, stopping the server",
               "2026-12-29 01:20:09 UTC  THE SERVER COULD NOT BE STOPPED and still costs money: x"], 1, "abgebrochen"),
+            # Servers from before 29 December 2026 write the time and the message in two lines.
+            (["2026-12-29 01:05:00 UTC", "setup: FAILED", "E: some error"], 1, "Einrichtung des Servers"),
+            (["2026-12-29 01:05:00 UTC  setup: FAILED"], 1, "Einrichtung des Servers"),
+            (["2026-12-29 00:59:00 UTC", "setup: FAILED"], 1, "noch nicht begonnen"),
+            (["2026-12-29 01:05:00 UTC", "setup: started"], 1, "setup: started"),
             (["2026-12-29 00:59:00 UTC  build finished, unsigned files are in x"], 1, "noch nicht begonnen"),
         ):
             with self.subTest(status[-1]):
