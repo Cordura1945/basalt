@@ -40,12 +40,12 @@ index c41cbcf..6eea2d7 100644
      using media::permission::skipOpsForUid;
      using media::permission::ValidatedAttributionSourceState;
  
-+    // bootanimation plays the boot sound. AppOps knows no package for its uid and would mute it.
-+    const bool isBootAnimation = attributionSource.uid == AID_GRAPHICS;
++    // For the boot sound. AppOps knows no package for the uid of bootanimation and would mute it.
++    const bool isGraphicsUid = attributionSource.uid == AID_GRAPHICS;
 +
      // Don't bother for trusted uids or tracks used for internal redirection
 -    if (!skipOpsForUid(attributionSource.uid) && shouldPlaybackHarden) {
-+    if (!skipOpsForUid(attributionSource.uid) && !isBootAnimation && shouldPlaybackHarden) {
++    if (!skipOpsForUid(attributionSource.uid) && !isGraphicsUid && shouldPlaybackHarden) {
          // For Offload or MMap tracks, we issue asyncBroadcast to wake the Thread
          // if there are no HW volume changes to update volume for the
          // permission callback.

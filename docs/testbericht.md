@@ -88,6 +88,8 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 | `trim_vendor.py` las nur die Startdateien des Gerätebaums und überging Lesefehler von `readelf` | `rmt_storage` und `tftp_server` hätten wieder unbemerkt verschwinden können | Auch Startdateien aus den Vendor-Dateien zählen, Lesefehler brechen ab. Die vier Programme müssen außerdem im fertigen Build stehen |
 | Der Server lud den Build mit der höchsten Nummer hoch, auch wenn er unvollständig war | Falscher oder unbrauchbarer Build im Speicher | `build.sh` hinterlässt die Nummer des neuen Builds, vor dem Hochladen werden Dateien und Archive geprüft |
 | Der Startton-Thread lief weiter, wenn der Ton während des Wartens abgeschaltet wurde, und ein halb eingerichteter Player blieb stehen | Zugriff auf freigegebenen Speicher, Absturz der Startanimation möglich | Thread wird vor dem Aufräumen immer beendet, nach einem Fehler wird aufgeräumt |
+| Ein `userdebug`-Build konnte als `user` durchgehen, leere Programme und eine fehlende Partitionsliste fielen nicht auf | Build mit offenen Debug-Einstellungen im Alltag, WLAN ohne Funktion | `check_target_files.py` vergleicht die Variante jeder Partition, die Debug-Einstellungen, die Partitionsliste und den Aufbau der vier Programme |
+| Vor dem Hochladen wurde nicht geprüft, ob das Archiv zum Build gehört. Eine schon benutzte Nummer im Speicher wurde überschrieben, eine leere Adresse galt als Erfolg | Vertauschte oder vermischte Dateien im Speicher | Prüfung direkt vor dem Hochladen, eigener Ordner für jeden Build, eine leere Adresse ist ein Fehler |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
 
 ## Weitere Prüfungen

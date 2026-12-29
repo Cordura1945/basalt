@@ -52,7 +52,7 @@ Argument). Das Skript liest die Grenzen des Kontos aus, sucht eine erlaubte Serv
 Konto kein Ausgabenlimit hat. Der Server holt den Quellcode selbst von GitHub, ist aus dem Internet nicht erreichbar und legt Stand und
 Protokoll unter Adressen ab, die das Skript ausgibt. Nach einem Fehler wartet er bis zu 90 Minuten auf eine Korrektur im Repository und macht
 damit weiter. Sonst hält er sich an, `retry` startet ihn wieder. Fertige Arbeit bleibt dabei erhalten.
-Einen fertigen Build lädt der Server mit Prüfsummen in denselben Speicher, in einen Ordner mit der Buildnummer. Dateien über 4000 MiB
+Einen fertigen Build lädt der Server mit Prüfsummen in denselben Speicher, in einen Ordner mit der Buildnummer (mit angehängtem `-2`, falls es ihn schon gibt). Dateien über 4000 MiB
 kommen in Teilen an (`cat <Datei>.part-* > <Datei>`). `delete` löscht auch diesen Speicher, die Dateien also vorher herunterladen.
 
 Für Google Cloud erledigt `scripts/google-start.sh` in der Cloud Shell alle Schritte (`status`, `logs`, `delete` als Argument). Bei anderen Anbietern:

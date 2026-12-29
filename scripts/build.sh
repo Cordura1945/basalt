@@ -47,13 +47,13 @@ m ${KEEP_GOING:+-k} target-files-package otatools-package 9>&-
 script/finalize.sh
 
 release=releases/$BUILD_NUMBER
-"$BASALT_DIR/tools/check_target_files.py" "$release/$DEVICE-target_files.zip" "$BUILD_NUMBER"
 {
     echo "BUILD_NUMBER=$BUILD_NUMBER"
     echo "BUILD_DATETIME=$BUILD_DATETIME"
     echo "VARIANT=$variant"
     echo "BASALT_COMMIT=$(git -C "$BASALT_DIR" rev-parse HEAD)"
 } > "$release/build-info.txt"
+"$BASALT_DIR/tools/check_target_files.py" "$release" "$variant"
 repo manifest --revision-as-HEAD > "$release/manifest.xml.new"
 mv "$release/manifest.xml.new" "$release/manifest.xml"
 # For the upload. An older build can have a higher number.

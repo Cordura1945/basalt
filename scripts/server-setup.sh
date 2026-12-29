@@ -78,15 +78,19 @@ rm -f /usr/local/bin/basalt-{build,status,report,stop,guard}
 cat > /usr/local/bin/basalt-report <<'EOF'
 #!/bin/bash
 # Upload the status and the logs, started by basalt-report.timer.
-# "basalt-report release <directory>" uploads a finished build instead.
+# "basalt-report release <directory>" uploads a finished build instead and prints where to.
 set -o errexit -o nounset -o pipefail
 [[ ! -e /etc/basalt.conf ]] || source /etc/basalt.conf
-[[ -n ${BASALT_REPORT:-} ]] || exit 0
+if [[ -z ${BASALT_REPORT:-} ]]; then
+    [[ ${1:-} == release ]] || exit 0
+    echo "error: BASALT_REPORT is empty, there is no place for the upload" >&2
+    exit 1
+fi
 readonly DIR=/var/lib/basalt-report LOGS=/root/basalt-logs.tar.gz
 mkdir -p "$DIR"
 
-upload() { # <file> <name> <type>
-    curl --fail --silent --show-error --retry 5 --max-time 1800 --output /dev/null \
+upload() { # <file> <name> <type> [other options]
+    curl "${@:4}" --fail --silent --show-error --retry 5 --max-time 1800 --output /dev/null \
         --header "Content-Type: $3" ${BASALT_REPORT_HEADER:+--header "$BASALT_REPORT_HEADER"} \
         --upload-file "$1" "$BASALT_REPORT$2${BASALT_REPORT_QUERY:-}"
 }
@@ -102,6 +106,21 @@ if [[ ${1:-} == release ]]; then
     trap 'rm -rf "$parts"' EXIT
     find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\n' | sort > "$parts/list"
     xargs -d '\n' sha256sum -- < "$parts/list" > SHA256SUMS
+    # A new server can use a number again that is already there. Every build gets its own directory,
+    # only an interrupted upload of the same build continues in the old one.
+    place=$DIR/place-$(sha256sum < SHA256SUMS | cut -c1-64)
+    if [[ -s $place ]]; then
+        name=$(cat "$place")
+    else
+        for ((try = 2; ; try++)); do
+            # Refused with 409 or 412 if the file exists. The server isn't allowed to look.
+            answer=$(upload build-info.txt "$name/build-info.txt" application/octet-stream \
+                --header 'If-None-Match: *' --write-out '%{http_code}') && break
+            [[ $answer == 409 || $answer == 412 ]] && [[ $try -lt 100 ]] || exit 1
+            name=$(basename "$2")-$try
+        done
+        echo "$name" > "$place"
+    fi
     while IFS= read -r file; do
         # Azure takes at most 5000 MiB in one upload. "cat file.part-*" puts the parts together.
         if [[ $(stat -c %s "$file") -gt ${MAX_UPLOAD:=4194304000} ]]; then
@@ -116,6 +135,7 @@ if [[ ${1:-} == release ]]; then
     done < "$parts/list"
     # Last, so that it only exists when nothing is missing.
     upload SHA256SUMS "$name/SHA256SUMS" text/plain
+    echo "$name"
     exit 0
 fi
 
@@ -172,7 +192,7 @@ cat > /usr/local/bin/basalt-build <<'EOF'
 #!/bin/bash
 # Started by basalt-build.service. "basalt-build retry" starts the service again.
 set -o nounset -o pipefail
-readonly BASE=/srv/basalt
+readonly BASE=/srv/basalt VARIANT=user
 [[ ${1:-} != retry ]] || { systemctl reset-failed basalt-build; exec systemctl start --no-block basalt-build; }
 
 # runuser and su would reset the limit for open files of the service to 1024.
@@ -295,17 +315,20 @@ step kernel 1 6h "$BASE/basalt/scripts/build-kernel.sh" "$BASE/src"
 # KEEP_GOING collects as many errors as possible in one paid run. The second attempt only
 # repeats what failed, that helps when a program was ended because of too little memory.
 # Without GOMEMLIMIT the analysis lets its garbage grow to twice what it needs, more than there is.
-step build 2 3d env KEEP_GOING=1 GOMEMLIMIT=50GiB "$BASE/basalt/scripts/build.sh" "$BASE/src" user
+step build 2 3d env KEEP_GOING=1 GOMEMLIMIT=50GiB "$BASE/basalt/scripts/build.sh" "$BASE/src" "$VARIANT"
 # The server stops afterwards and nothing can connect to it, so the files have to leave it now.
 if grep -q ^BASALT_REPORT= /etc/basalt.conf 2> /dev/null && [[ ! -e $BASE/steps/export ]]; then
     # build.sh writes this file last.
     release=$BASE/src/releases/$(cat "$BASE/src/releases/last-build")
     status "export: started"
-    if [[ ${release##*/} != [0-9]* ]] || ! basalt-report release "$release" >> "$BASE/log" 2>&1; then
+    if ! as_builder "$BASE/basalt/tools/check_target_files.py" "$release" "$VARIANT" >> "$BASE/log" 2>&1 ||
+        ! place=$(basalt-report release "$release" 2>> "$BASE/log"); then
         finish "export: FAILED" 1
     fi
     touch "$BASE/steps/export"
-    status "export: finished, uploaded to ${release##*/}/"
+    status "export: finished, uploaded to $place/"
+elif [[ ! -e $BASE/steps/export ]]; then
+    status "export: not set up, the build stays on this server"
 fi
 finish "build finished, unsigned files are in $BASE/src/releases" 0
 EOF

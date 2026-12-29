@@ -73,8 +73,14 @@ esac
 
 
 FINALIZE = r"""#!/usr/bin/env python3
-import os, pathlib, zipfile
+import os, pathlib, struct, zipfile
 number, case = os.environ["BUILD_NUMBER"], os.environ.get("CASE", "")
+variant = "userdebug" if case == "variant" else os.environ["variant"]
+debug = int(variant != "user")
+# The smallest file that looks like a complete 64-bit ARM program
+program = (struct.pack("<16sHHIQQQIHHHHHH", b"\x7fELF\x02\x01\x01", 3, 183, 1, 0, 64, 0, 0, 64, 56, 1, 0, 0, 0)
+           + struct.pack("<IIQQQQQQ", 1, 5, 0, 0, 0, 200, 200, 4096) + bytes(80))
+bad_programs = {"empty": b"", "cut off": program[:-1], "text": b"program", "wrong machine": program[:18] + b"\x3e" + program[19:]}
 old = "2026122800"
 release = pathlib.Path("releases", number)
 release.mkdir(parents=True)
@@ -82,20 +88,25 @@ target = release / "nabu-target_files.zip"
 with zipfile.ZipFile(target, "w") as z:
     z.writestr("variant", os.environ["variant"])
     images = "boot dtbo odm product system system_ext vbmeta vendor vendor_boot".split()
-    z.writestr("META/ab_partitions.txt", "\n".join(images + ["other"] * (case == "partition")) + "\n")
+    if case != "no partitions":
+        z.writestr("META/ab_partitions.txt", "\n".join(images + ["other"] * (case == "partition")) + "\n")
     for name in ("system", "system_ext", "product", "vendor", "odm"):
         bad = case if name == "vendor" else ""
         if bad == "no file":
             continue
-        props = f"ro.{name}.build.fingerprint=x/y/z:17/A/{old if bad == 'fingerprint' else number}:user/test-keys\n"
+        props = f"ro.{name}.build.fingerprint=x/y/z:17/A/{old if bad == 'fingerprint' else number}:{variant}/test-keys\n"
+        props += f"ro.{name}.build.type={'userdebug' if bad == 'vendor variant' else variant}\n"
+        if name == "system":
+            props += f"ro.build.type={variant}\nro.debuggable={1 if case == 'debuggable' else debug}\n"
+            props += "ro.secure=1\nro.force.debuggable=0\n" + "ro.adb.secure=1\n" * (case != "adb" and not debug)
         if bad != "no number":
             props += f"ro.{name}.build.version.incremental={old if bad in ('number', 'no newline') else number}\n"
         if case == "no newline":
             props += "# the last line has no end"
         z.writestr(name.upper() + ("" if name in ("system", "vendor") else "/etc") + "/build.prop", props + "#" + bad)
     programs = [p for p in ("qrtr-ns", "pd-mapper", "rmt_storage", "tftp_server") if case != p]
-    for program in programs:
-        z.writestr(f"VENDOR/bin/{program}", "program")
+    for name in programs:
+        z.writestr(f"VENDOR/bin/{name}", bad_programs.get(case, program) if name == "tftp_server" else program)
     for name in ("rmt_storage", "tftp"):
         z.writestr(f"VENDOR/etc/init/vendor.qti.{name}.rc", "")
     services = [p for p in programs if case != "not started " + p]
@@ -246,13 +257,19 @@ class Build(Tree):
     def test_bad_target_files(self):
         for case, message in {
             # The first complete build had the number of the day before in vendor.
-            "number": "VENDOR/build.prop is not from build 2026122900: ro.vendor.build.version.incremental=2026122800",
+            "number": "VENDOR/build.prop is not from build 2026122900 (user): ro.vendor.build.version.incremental=2026122800",
             "no newline": "VENDOR/build.prop is not from build 2026122900",
-            "fingerprint": "VENDOR/build.prop is not from build 2026122900: ro.vendor.build.fingerprint",
+            "fingerprint": "VENDOR/build.prop is not from build 2026122900 (user): ro.vendor.build.fingerprint",
+            "variant": "SYSTEM/build.prop is not from build 2026122900 (user): ro.system.build.fingerprint",
+            "vendor variant": "VENDOR/build.prop is not from build 2026122900 (user): ro.vendor.build.type=userdebug",
+            "debuggable": "ro.debuggable=1",
+            "adb": "system doesn't set ro.adb.secure",
             "no file": "vendor has no build.prop",
             "no number": "vendor has no build number",
             "damaged": "can't read",
             "partition": "list of partitions has changed: ['other']",
+            "no partitions": "the list of partitions is missing",
+            **{case: "VENDOR/bin/tftp_server is not a complete program" for case in ("empty", "cut off", "text", "wrong machine")},
             # Missing in the first complete build, WLAN could not have worked.
             **{p: f"VENDOR/bin/{p} is missing" for p in ("qrtr-ns", "pd-mapper", "rmt_storage", "tftp_server")},
             **{f"not started {p}": f"no start file runs {p}" for p in ("qrtr-ns", "tftp_server")},
@@ -303,21 +320,25 @@ class Export(Build):
         self.write("conf", "BASALT_REPORT=mock://\n")
         self.write("steps/build", "")
         (self.dir / "src").symlink_to(self.tree)
+        (self.dir / "basalt").symlink_to(ROOT)
         self.write("bin/basalt-report", server_script("basalt-report"), True)
         self.program("curl", r"""
 while [[ $# -gt 0 ]]; do
     case $1 in
+    "If-None-Match: *") new=1 ;;
     --upload-file) file=$2; shift ;;
     mock://*) dest=$HOME/storage/${1#mock://} ;;
     esac
     shift
 done
+if [[ -n ${new:-} && -e $dest ]]; then echo 409; exit 22; fi
+[[ -z ${new:-} ]] || echo 201
 [[ -z $DROP || $dest != *$DROP ]] || exit 22
 mkdir -p "$(dirname "$dest")" && cp "$file" "$dest"
 """)
         script = server_script("basalt-build")
         script = script[script.index("# The server stops afterwards and nothing"):]
-        self.write("export", 'BASE=$HOME\nstatus() { echo "$1"; }\nfinish() { status "$1"; exit "$2"; }\n' + script)
+        self.write("export", 'BASE=$HOME VARIANT=user\nas_builder() { "$@"; }\nstatus() { echo "$1"; }\nfinish() { status "$1"; exit "$2"; }\n' + script)
         self.storage = self.dir / "storage/2026122900"
 
     def build(self, **env):
@@ -327,13 +348,14 @@ mkdir -p "$(dirname "$dest")" && cp "$file" "$dest"
         return subprocess.run(["bash", "-uo", "pipefail", self.dir / "export"], capture_output=True, text=True,
                               env={**self.env, "DROP": drop, "MAX_UPLOAD": "200"}, timeout=30)
 
-    def assertUploaded(self):
+    def assertUploaded(self, storage=None):
+        storage = storage or self.storage
         self.assertTrue((self.dir / "steps/export").exists())
         for name in ("nabu-otatools.zip", "nabu-target_files.zip"):
-            parts = sorted(self.storage.glob(name + ".part-*"))
+            parts = sorted(storage.glob(name + ".part-*"))
             self.assertGreater(len(parts), 1)
-            (self.storage / name).write_bytes(b"".join(p.read_bytes() for p in parts))
-        subprocess.run(["sha256sum", "--check", "--quiet", "SHA256SUMS"], cwd=self.storage, check=True)
+            (storage / name).write_bytes(b"".join(p.read_bytes() for p in parts))
+        subprocess.run(["sha256sum", "--check", "--quiet", "SHA256SUMS"], cwd=storage, check=True)
 
     def assertNotUploaded(self, result, message):
         self.assertFailed(result, "export: FAILED")
@@ -352,6 +374,48 @@ mkdir -p "$(dirname "$dest")" && cp "$file" "$dest"
         self.assertNotUploaded(self.export("nabu-target_files.zip.part-01"), "")
         self.assertWorked(self.export())
         self.assertUploaded()
+        self.assertEqual(os.listdir(self.dir / "storage"), ["2026122900"])
+
+    def test_number_is_already_in_the_storage(self):
+        # Another server had the same number. More parts there would be put together with the new ones.
+        for name in ("build-info.txt", "nabu-otatools.zip.part-09", "SHA256SUMS"):
+            self.write(f"storage/2026122900/{name}", "other build")
+        self.build()
+        result = self.export("nabu-target_files.zip.part-01")
+        self.assertFailed(result, "export: FAILED")
+        result = self.export()
+        self.assertWorked(result)
+        self.assertIn("uploaded to 2026122900-2/", result.stdout)
+        self.assertUploaded(self.dir / "storage/2026122900-2")
+        self.assertEqual({p.read_text() for p in self.storage.iterdir()}, {"other build"})
+        self.assertEqual(len(os.listdir(self.dir / "storage")), 2)
+
+    def test_other_archive(self):
+        for other in ({"BUILD_NUMBER": "2026122999"}, {"variant": "userdebug"}):
+            with self.subTest(other):
+                self.setUp()
+                self.build()
+                (self.dir / "other").mkdir()
+                subprocess.run([self.write("finalize", FINALIZE, True)], cwd=self.dir / "other", check=True,
+                               env={**self.env, "BUILD_NUMBER": "2026122900", "variant": "user", **other})
+                next(self.dir.glob("other/releases/*/nabu-target_files.zip")).replace(
+                    self.tree / "releases/2026122900/nabu-target_files.zip")
+                self.assertNotUploaded(self.export(), "is not from build 2026122900 (user)")
+
+    def test_userdebug_instead_of_user(self):
+        self.assertWorked(self.run_script("build.sh", self.tree, "userdebug"))
+        self.assertNotUploaded(self.export(), "is a userdebug build")
+
+    def test_address(self):
+        self.build()
+        self.write("conf", "BASALT_REPORT=''\n")
+        self.assertNotUploaded(self.export(), "BASALT_REPORT is empty")
+        # Without the setting, no upload is wanted.
+        self.write("conf", "")
+        result = self.export()
+        self.assertWorked(result)
+        self.assertIn("export: not set up", result.stdout)
+        self.assertFalse((self.dir / "steps/export").exists())
 
     def test_missing_or_damaged_file(self):
         for name in ("nabu-target_files.zip", "nabu-otatools.zip", "manifest.xml", "build-info.txt"):
@@ -361,10 +425,11 @@ mkdir -p "$(dirname "$dest")" && cp "$file" "$dest"
                 file = self.tree / "releases/2026122900" / name
                 data = file.read_bytes()
                 file.unlink()
-                self.assertNotUploaded(self.export(), "is missing")
+                message = "can't read" if name in ("nabu-target_files.zip", "build-info.txt") else "is missing"
+                self.assertNotUploaded(self.export(), message)
                 if name.endswith(".zip"):
                     file.write_bytes(data[:len(data) // 2])
-                    self.assertNotUploaded(self.export(), "is damaged")
+                    self.assertNotUploaded(self.export(), "can't read" if "target" in name else "is damaged")
 
     def test_the_new_build_is_uploaded(self):
         # An earlier build was given a higher number.
@@ -385,7 +450,7 @@ class Release(Tree):
         self.release_dir = self.tree / "releases" / self.NUMBER
         self.publish = self.release_dir / "publish"
         base = f"tree/releases/{self.NUMBER}"
-        self.write(f"{base}/build-info.txt", "VARIANT=user\n")
+        self.write(f"{base}/build-info.txt", f"BUILD_NUMBER={self.NUMBER}\nVARIANT=user\n")
         self.write(f"{base}/manifest.xml", "<manifest/>")
         self.write("tree/keys/nabu/avb_pkmd.bin", "key")
         script = self.write("finalize", FINALIZE, True)
@@ -424,6 +489,8 @@ class Release(Tree):
         with zipfile.ZipFile(self.release_dir / "nabu-target_files.zip", "w"):
             pass
         self.assertFailed(self.release(), "vendor has no build.prop")
+        (self.release_dir / "build-info.txt").write_text("BUILD_NUMBER=2026122901\nVARIANT=user\n")
+        self.assertFailed(self.release(), "contains build 2026122901")
 
     def test_good_images_replace_the_earlier_result(self):
         self.write(f"tree/releases/{self.NUMBER}/publish/old", "old")
