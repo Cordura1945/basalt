@@ -22,8 +22,14 @@ PRODUCT_PACKAGES += \
     init.basalt.nabu.rc
 
 # Built from source by scripts/build-kernel.sh
+ifeq ($(BASALT_BOOTMENU),true)
+# The same kernel with the start menu and the UEFI for Windows, see scripts/build-bootmenu.sh
+PRODUCT_COPY_FILES += \
+    device/basalt/nabu-kernel/Image.bootmenu:kernel
+else
 PRODUCT_COPY_FILES += \
     device/basalt/nabu-kernel/Image:kernel
+endif
 
 # The directories for the mounts in the fstab have to exist in the image.
 PRODUCT_COPY_FILES += \

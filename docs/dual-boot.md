@@ -2,9 +2,54 @@
 
 Es wurde nichts partitioniert. Dieses Dokument prüft nur, ob Basalt den späteren Wunsch verbaut.
 
-**Ergebnis:** Basalt und Windows passen auf dasselbe Tablet. Empfohlen ist, Windows über ein UEFI zu starten,
-das `fastboot boot` nur in den Arbeitsspeicher lädt. Die verbreiteten Umschalter, die Androids `boot`-Partition verändern,
+**Ergebnis:** Basalt und Windows passen auf dasselbe Tablet. Umgeschaltet wird mit einem Startmenü beim Einschalten, das
+schon beim Bauen in `boot.img` kommt. Ein zweites Gerät und Root sind dafür nicht nötig. Das Menü ist gebaut und im Emulator
+getestet, **auf dem Tablet noch nicht**. Die verbreiteten Umschalter, die Androids `boot`-Partition nachträglich verändern,
 passen nicht zu Basalts Verified Boot.
+
+## Startmenü
+
+Nach dem Xiaomi-Logo erscheint „Basalt“ oder „Windows 11“. Die Lautstärketasten wählen, Ein/Aus startet. Ohne Tastendruck
+startet nach 5 Sekunden Basalt. Zum Wechseln in beide Richtungen genügt ein normaler Neustart.
+
+| Teil | Umsetzung |
+|---|---|
+| Ort | `boot.img` enthält hintereinander Kernel, Menü (`bootmenu/`, eigener Quellcode, 36 KB) und UEFI (3 MB). Der erste Befehl des Kernels springt ins Menü. |
+| Basalt | Das Menü springt mit unveränderten Registern in den unveränderten Kernel. |
+| Windows | Das Menü kopiert das UEFI an seine feste Adresse und startet es. Auf den Speicher des Tablets schreibt es nichts. |
+| Laden bei ausgeschaltetem Tablet | Kein Menü, der Lademodus startet sofort. |
+| Tasten nicht lesbar | Basalt startet nach 5 Sekunden. |
+
+Bauen, nur auf Wunsch: `scripts/build-bootmenu.sh`, danach `BASALT_BOOTMENU=true scripts/build.sh`. Ohne die Variable
+entsteht die ROM wie bisher, ohne Menü und ohne UEFI.
+
+### Folgen
+
+- **Verified Boot:** Menü und UEFI sind Teil von `boot.img`, ihr Hash steht in `vbmeta` und ist mit dem eigenen Schlüssel
+  signiert. Solange der Bootloader offen ist, erzwingt er diese Prüfung nicht. Daran ändert das Menü nichts.
+- **Updates:** Jedes Basalt-Update bringt das Menü wieder mit, in beiden Slots. Ein neues UEFI kommt nur mit einem neuen
+  Basalt-Build. Nach einem Update zuerst Basalt starten: Jeder Start vor der Bestätigung zählt als Versuch, auch einer von
+  Windows, und nach mehreren wechselt das Tablet auf die alte Version.
+- **Windows-Updates:** Windows startet dabei mehrmals neu. Jedes Mal muss Windows im Menü gewählt werden.
+- **Sicherheit in Android:** kein Root, kein neuer Dienst, keine neuen Rechte. Was Windows selbst darf, steht unter „Sicherheit“.
+- **Binärdateien:** Das UEFI enthält Treiber von Qualcomm und Xiaomi ohne Quellcode. Ohne sie startet Windows auf diesem
+  Tablet nicht. Das Skript lädt eine feste Version und prüft ihre SHA-256-Summe.
+
+### Was offen ist
+
+- **Größtes Risiko:** Der [DualBoot Kernel Patcher](https://github.com/Project-Aloha/DualBootKernelPatcher) startet das UEFI
+  nach demselben Prinzip aus dem Kernel-Image. Laut
+  [Anleitung](https://github.com/erdilS/Port-Windows-11-Xiaomi-Pad-5/blob/main/guide/English/dbkp-en.md) startet Windows
+  damit bei etwa der Hälfte der Nutzer nicht. Die Ursache ist dort nicht genannt. Ob das Menü davon betroffen ist, zeigt nur
+  der Test. Android betrifft das nicht.
+- Bildschirmadresse, Farbformat und Tastenregister stammen aus Kernel- und UEFI-Quellcode, nicht aus Messungen.
+- Der Emulator hat weder Bildschirm noch Tasten des Tablets, und an der Stelle des UEFI lief ein kleines Testprogramm.
+
+### Erster Test auf dem Tablet
+
+Nach dem Entsperren, mit installiertem Basalt und nur mit Freigabe von Hans: `fastboot boot boot.img` lädt das Image mit Menü
+in den Arbeitsspeicher, ohne etwas zu flashen. So lassen sich Bild, Tasten und der Start von Basalt prüfen. Hängt es, startet
+langes Drücken von Ein/Aus wieder das installierte System. Windows lässt sich erst nach der Partitionierung testen.
 
 ## Stand der Windows-Projekte
 
@@ -25,7 +70,7 @@ passen nicht zu Basalts Verified Boot.
 | Partitionierung | Die Anleitung löscht `userdata` (Partition 31, die letzte) und legt sie kleiner neu an, dahinter `esp` und `win`. | `super`, `boot`, `metadata` bleiben. Basalt findet Partitionen über ihren Namen und braucht keine Änderung. **Alle Android-Daten gehen verloren.** |
 | Platz | Bei 128 GB beginnt `userdata` nach etwa 11 GB. | Realistisch sind rund 55 GB für Android und 55 GB für Windows. |
 | Laufendes Android-Update | Ein komprimiertes A/B-Update legt Daten vorübergehend in `userdata` ab. | Nur partitionieren, wenn kein Update ansteht und Android danach einmal gestartet wurde. |
-| Kernel-Patcher (DBKP) | Schreibt ein UEFI in das `boot`-Image. | Der Hash in `vbmeta` stimmt nicht mehr, und jedes Update überschreibt den Patch. **Nicht verwenden.** |
+| Kernel-Patcher (DBKP) | Schreibt ein UEFI in das `boot`-Image. | Der Hash in `vbmeta` stimmt nicht mehr, und jedes Update überschreibt den Patch. **Nicht verwenden**, das Startmenü ersetzt ihn. |
 | Umschalt-App (WoA Helper) | Braucht Root in Android. | Root hebt das Sicherheitsmodell auf. **Nicht verwenden.** |
 | Anleitungen mit `vbmeta-disabled` | Schalten die Prüfung aller Partitionen ab. | **Nicht verwenden.** |
 | Originale Partitionstabelle | Mi Flash und `flash_all` können sie wiederherstellen. | Windows geht dabei verloren. |
@@ -44,7 +89,7 @@ Wer Android für vertrauliche Daten braucht, sollte auf Dual-Boot verzichten.
 1. Basalt zuerst installieren und einige Wochen testen. Partitionen und Daten sichern.
 2. **Freigabe von Hans einholen**, erst dann partitionieren, nach der dann aktuellen Anleitung.
 3. Basalt danach mit „Factory reset“ in der Recovery neu einrichten, damit `userdata` neu formatiert und verschlüsselt wird.
-4. Windows bei Bedarf starten: Tablet in Fastboot, dann `fastboot boot <UEFI-Image>`. An Android ändert sich dadurch nichts.
-   Der Nachteil ist, dass zum Umschalten ein zweites Gerät mit `fastboot` nötig ist.
+4. Basalt mit Startmenü bauen, mit `fastboot boot` testen und erst dann als Update installieren.
+5. Startet Windows über das Menü nicht: Tablet in Fastboot, dann `fastboot boot <UEFI-Image>` von einem zweiten Gerät.
 
 Dieser Ablauf ist nicht auf Hardware getestet.
