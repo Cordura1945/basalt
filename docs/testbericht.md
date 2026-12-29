@@ -67,6 +67,7 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 | WLAN-Teil von Qualcomm passt nicht zu `wpa_supplicant` aus Android 17 QPR2 | `hostapd` und `wpa_supplicant` lassen sich nicht bauen | Aufrufe wie im AOSP-Gegenstück für neuere Chips angepasst |
 | Angepasste Teile von `tinycompress`, `libhardware` und der Recovery fehlten | Audio-HAL und Recovery lassen sich nicht bauen | Änderungen von LineageOS übernommen |
 | `file_contexts` nannte einen SELinux-Typ für Infrarot, den es im Baum nicht gibt | Build bricht ab | Einträge entfernt, das Pad 5 WiFi nutzt sie nicht |
+| Audio-HAL von Qualcomm legte in jeder Datei eine eigene, leere Tabelle `use_case_table` an | Bibliothek lässt sich nicht verlinken | Nur noch in der Kopfdatei angekündigt, hier probeweise verlinkt |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
 
 ## Weitere Prüfungen

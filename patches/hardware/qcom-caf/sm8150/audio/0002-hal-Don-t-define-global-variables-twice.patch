@@ -1,0 +1,57 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Tue, 29 Dec 2026 12:18:58 +0000
+Subject: [PATCH 2/2] hal: Don't define global variables twice
+
+The compiler puts uninitialized variables into a section of their own
+(-fno-common), so each object file that includes audio_hw.h defined its own
+use_case_table. Declare it there, and keep the two buffers named
+vendor_config_path in their files.
+---
+ hal/audio_hw.h         | 2 +-
+ hal/msm8974/platform.c | 2 +-
+ hal/platform_info.c    | 2 +-
+ 3 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/hal/audio_hw.h b/hal/audio_hw.h
+index 0374b48..c6eaddc 100644
+--- a/hal/audio_hw.h
++++ b/hal/audio_hw.h
+@@ -251,7 +251,7 @@ enum {
+     AUDIO_USECASE_MAX
+ };
+ 
+-const char * const use_case_table[AUDIO_USECASE_MAX];
++extern const char * const use_case_table[AUDIO_USECASE_MAX];
+ 
+ #define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
+ 
+diff --git a/hal/msm8974/platform.c b/hal/msm8974/platform.c
+index 08760fb..21fdc4c 100644
+--- a/hal/msm8974/platform.c
++++ b/hal/msm8974/platform.c
+@@ -240,7 +240,7 @@ enum {
+ };
+ 
+ #define PLATFORM_CONFIG_KEY_OPERATOR_INFO "operator_info"
+-char vendor_config_path[VENDOR_CONFIG_PATH_MAX_LENGTH];
++static char vendor_config_path[VENDOR_CONFIG_PATH_MAX_LENGTH];
+ char xml_file_path[VENDOR_CONFIG_FILE_MAX_LENGTH];
+ 
+ struct operator_info {
+diff --git a/hal/platform_info.c b/hal/platform_info.c
+index 84f56a1..0dc37a7 100644
+--- a/hal/platform_info.c
++++ b/hal/platform_info.c
+@@ -51,7 +51,7 @@
+ #endif
+ 
+ #define BUF_SIZE                    1024
+-char vendor_config_path[VENDOR_CONFIG_PATH_MAX_LENGTH];
++static char vendor_config_path[VENDOR_CONFIG_PATH_MAX_LENGTH];
+ char platform_info_xml_path_file[VENDOR_CONFIG_FILE_MAX_LENGTH];
+ 
+ typedef enum {
+-- 
+2.43.0
+
