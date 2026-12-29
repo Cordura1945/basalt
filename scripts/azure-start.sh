@@ -43,13 +43,16 @@ trap finish EXIT
 azure() { az "$@" --only-show-errors; }
 find_server() { azure vm list --resource-group "$GROUP" --query '[0].name' --output tsv 2> /dev/null || true; }
 
-check_account() {
+check_account() { # <command>
     local policy
     ACCOUNT=$(azure account show --query id --output tsv) || fail "Das Konto wurde nicht erkannt."
-    policy=$(azure rest --method get --query 'subscriptionPolicies.spendingLimit' --output tsv \
-        --url "https://management.azure.com/subscriptions/$ACCOUNT?api-version=2022-12-01")
-    if [[ $policy != On && -z ${BASALT_ALLOW_COSTS:-} ]]; then
-        fail "Dieses Konto hat kein Ausgabenlimit (${policy:-unbekannt}). Der Server könnte echtes Geld kosten, deshalb passiert hier nichts."
+    # Only starting the server can cost money. Stopping and deleting must always work.
+    if [[ $1 == start || $1 == retry ]]; then
+        policy=$(azure rest --method get --query 'subscriptionPolicies.spendingLimit' --output tsv \
+            --url "https://management.azure.com/subscriptions/$ACCOUNT?api-version=2022-12-01")
+        if [[ $policy != On && -z ${BASALT_ALLOW_COSTS:-} ]]; then
+            fail "Dieses Konto hat kein Ausgabenlimit (${policy:-unbekannt}). Der Server könnte echtes Geld kosten, deshalb passiert hier nichts."
+        fi
     fi
     # Names of storage accounts are unique in the whole world.
     STORAGE=basalt$(printf %s "$ACCOUNT" | sha256sum | cut -c1-16)
@@ -267,15 +270,19 @@ allow_stop() { # <server>
 }
 
 # Wait until the server downloads the sources of Android. All checks have passed then.
+# RESULT is the message for the end.
 wait_for_build() { # <time of the start, UTC>
-    local url line='' failed=0 i
+    local url line='' failed=0 finished=0 i
+    RESULT="FERTIG. Der Server baut jetzt allein weiter, das Fenster kann zu."
     KEY=$(storage_key)
     url="${BASALT_STATUS_URL:-https://$STORAGE.blob.core.windows.net/basalt/status.txt?$(access_token r)}"
     echo "Warten, bis der Build wirklich läuft (meistens 5 bis 10 Minuten, bitte offen lassen)"
     for ((i = 0; i < 40; i++)); do
         sleep "${POLL_DELAY:-30}"
+        # The notes about the costs and about stopping follow after every end, good or bad.
         line=$(curl --silent --fail --max-time 20 "$url" | sed '/^---$/,$d' |
-            grep -E '^[0-9-]+ [0-9:]+ UTC' | tail -n 1) || line=
+            grep -E '^[0-9-]+ [0-9:]+ UTC' |
+            grep -vE 'UTC  (The server costs money until|nothing to do, stopping)' | tail -n 1) || line=
         [[ ${line:0:19} > $1 ]] || continue
         case $line in
         *FAILED* | *"costs money"* | *"waiting up to"*)
@@ -287,7 +294,14 @@ wait_for_build() { # <time of the start, UTC>
             echo "Der Build läuft: $line"
             return 0
             ;;
-        *) failed=0 ;;
+        *"build finished"*)
+            # Nothing was left to do. As above, this can be the end of an earlier attempt.
+            finished=$((finished + 1))
+            [[ $finished -ge 12 ]] || continue
+            RESULT="FERTIG. Der Build war schon fertig, es gab nichts mehr zu bauen."
+            return 0
+            ;;
+        *) failed=0 finished=0 ;;
         esac
     done
     echo "Letzte Meldung: ${line:-keine}"
@@ -352,7 +366,7 @@ start | link | retry | pause | delete) ;;
     ;;
 esac
 command -v az > /dev/null || fail "Das hier ist nicht die Cloud Shell von Azure."
-check_account
+check_account "${1:-start}"
 
 readonly CANNOT_STOP="ACHTUNG: Der Server kann sich NICHT selbst anhalten. Bitte nach dem Build anhalten mit: bash azure-start.sh pause"
 ending="Am Ende oder bei einem Fehler hält er sich selbst an."
@@ -375,7 +389,7 @@ start)
         allow_stop "$(find_server)" || ending=$CANNOT_STOP
         wait_for_build "$begin"
         echo
-        echo "FERTIG. Der Server baut jetzt allein weiter, das Fenster kann zu."
+        echo "$RESULT"
         echo "$ending"
         echo "Diese Adressen bitte aufheben:"
     fi
@@ -404,7 +418,7 @@ retry | pause)
         echo "Der Server startet neu und holt den neuesten Quellcode."
         wait_for_build "$begin"
         echo
-        echo "FERTIG. Der Server baut jetzt allein weiter, das Fenster kann zu."
+        echo "$RESULT"
         echo "$ending"
         echo
         show_links

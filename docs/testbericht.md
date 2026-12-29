@@ -57,6 +57,11 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 | `trim_vendor.py` hielt die gleichnamige Bibliothek in `system_ext` für die in `vendor` | **Der Bluetooth-Dienst hätte nie gestartet** | Prüfung trennt die beiden Seiten, `vendor.qti.hardware.fm@1.0.so` bleibt erhalten |
 | Ein Abbruch mitten in `repo sync` hinterließ Sperrdateien und fehlende Dateien | Neuer Anlauf bricht ab oder baut mit unvollständigen Quellen | `sync.sh` räumt vorher auf, mit harten Abbrüchen getestet |
 | `check-host.sh` verlangte auch bei schon geladenen Quellen 400 GB freien Platz | Jeder neue Anlauf mit geändertem Quellcode wäre abgebrochen | Grenze hängt jetzt davon ab, ob die Quellen da sind |
+| `backup-partitions.sh` hielt leere und abgeschnittene Kopien für gut und übersah einen Verbindungsabbruch | **Installation ohne brauchbare Sicherung von `persist`** | Größe jeder Kopie und die Listen werden geprüft, `COMPLETE` nur bei vollständiger Sicherung |
+| `release.sh` löschte den alten `publish`-Ordner, bevor die neuen Images geprüft waren | Abgelehnte Images lagen im Ausgabeordner | Ordner wird erst nach bestandener Prüfung ersetzt |
+| `build.sh` gab zwei Builds eines Tages dieselbe Nummer | `user` überschreibt `userdebug` | Nächste freie Nummer, vorhandene werden nie überschrieben |
+| `azure-start.sh` meldete einen fertigen Build als abgebrochen | Unnötige Fehlersuche und neue Anläufe | Meldung über die Kosten wird übergangen, fertiger Build erkannt |
+| `azure-start.sh` verweigerte ohne Ausgabenlimit auch `pause` und `delete` | Server lässt sich gerade dann nicht anhalten, wenn er echtes Geld kostet | Limit wird nur vor dem Starten geprüft |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
 
 ## Weitere Prüfungen
@@ -71,7 +76,9 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 - **Vendor-Dateien:** Nach dem Entfernen von 304 Dateien fehlt keiner der rund 500 übrigen Bibliotheken eine Abhängigkeit.
 - **Prüfer für signierte Images:** 6 von 6 Fällen richtig. Er lehnt Testschlüssel, abgeschaltete Prüfung, fehlende oder veränderte Partitionen und einen
   fehlenden Rollback-Index ab. Verwendet wurden selbst erzeugte kleine Images.
-- **Sicherungsskript:** Gegen ein nachgebildetes Gerät getestet, die Kopien waren identisch.
+- **Sicherung, Buildnummer, Veröffentlichung und Azure-Steuerung:** `tests/test_scripts.py` mit nachgebildeten Programmen, auch mit leeren
+  und abgeschnittenen Kopien. Mit echter Recovery und echtem Azure ungetestet. Die fünf Fehler dieser Skripte in der Tabelle oben fand
+  eine Prüfung durch ChatGPT.
 - **Einrichtungsassistent:** Nur Verweise und XML geprüft, nicht kompiliert.
 - **Schlüsselerzeugung:** Alle zehn Schlüssel lassen sich nur mit der eingegebenen Passphrase öffnen. Getestet mit den Skripten von
   GrapheneOS, aber mit nachgebildetem `make_key` und dem OpenSSL des Computers.
