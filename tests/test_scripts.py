@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests backup-partitions.sh, build.sh, release.sh, azure-start.sh and the upload with replaced programs.
+"""Tests backup-partitions.sh, build.sh, release.sh, sign-on-pc.sh, azure-start.sh and the upload with replaced programs.
 
 No tablet, Azure account or source tree is needed: adb, az, curl and the Android build are small
 scripts here. That proves the logic of our scripts, not that the real programs behave the same way.
@@ -510,6 +510,81 @@ class Release(Tree):
         self.write(f"tree/releases/{self.NUMBER}/publish.old/old", "old")
         self.assertFailed(self.release(), "missing images")
         self.assertEqual([p.name for p in self.publish.iterdir()], ["old"])
+
+
+class SignOnPc(Scripts):
+    """Download and copying in sign-on-pc.sh. Keys and signatures are stubs here."""
+
+    def setUp(self):
+        super().setUp()
+        for name in ("sign-on-pc.sh", "lib.sh"):
+            self.write(f"copy/scripts/{name}", (ROOT / "scripts" / name).read_text(), True)
+        self.write("copy/scripts/generate-keys.sh", """#!/bin/bash
+mkdir -p "$1/keys/nabu"; for name in avb.pem avb_pkmd.bin; do echo secret > "$1/keys/nabu/$name"; done
+""", True)
+        self.write("copy/scripts/release.sh", """#!/bin/bash
+cd "$2/releases/$1"; [[ -s ../../development/tools/make_key && -s ../../external/avb/avbtool.py ]] || exit 1
+mkdir publish; cp nabu-target_files.zip publish/signed; cd publish; sha256sum signed > SHA256SUMS
+""", True)
+        self.program("dpkg-query", "echo install ok installed")
+        # Git itself is not under test.
+        self.program("git", """
+if [[ $1 == init ]]; then mkdir -p "$3"; fi
+if [[ $3 == checkout ]]; then mkdir -p "$2/$(dirname "$7")"; echo "$5" > "$2/$7"; fi
+""")
+        self.program("curl", """
+while [[ $# -gt 0 ]]; do case $1 in --output) out=$2 ;; esac; shift; done
+read -r _ _ url; url=${url//\\"/}; name=${url%%\\?*}; name=${name##*/basalt/}
+echo "$name" >> "$HOME/requests"
+[[ $url == *"?sig=secret" ]] || { echo 403 >&2; exit 22; }
+[[ $name != "$DROP" ]] || { echo reset >&2; exit 56; }
+[[ -e $HOME/storage/$name ]] || { echo "The requested URL returned error: 404" >&2; exit 22; }
+cat "$HOME/storage/$name" > "$out"
+""".replace("\\\\", "\\"))
+        storage = self.dir / "storage/2026122900"
+        project = '<project name="platform_{0}" path="{1}" remote="grapheneos" revision="{2}" upstream="x"/>\n'
+        self.write("storage/2026122900/manifest.xml", project.format("development", "development", "a" * 40)
+                   + project.format("external_avb", "external/avb", "b" * 40))
+        self.write("storage/2026122900/build-info.txt", "BUILD_NUMBER=2026122900\nVARIANT=user\n")
+        with zipfile.ZipFile(storage / "nabu-otatools.zip", "w") as z:
+            z.writestr("script/common.sh", "")
+        self.write("storage/2026122900/nabu-target_files.zip", "0123456789")
+        subprocess.run("sha256sum -- * > SHA256SUMS; split -b 4 -d nabu-target_files.zip nabu-target_files.zip.part-;"
+                       "rm nabu-target_files.zip", shell=True, cwd=storage, check=True)
+        self.write("tree/adresse", "https://account.blob.core.windows.net/basalt?sig=secret\n")
+
+    def sign(self, place="2026122900", drop=""):
+        return subprocess.run([self.dir / "copy/scripts/sign-on-pc.sh", place, self.dir / "windows"],
+                              capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                              env={**self.env, "DROP": drop, "BASALT_NEEDED_GB": "0",
+                                   "BASALT_SIGN_DIR": str(self.dir / "tree")})
+
+    def test_parts(self):
+        self.assertWorked(self.sign())
+        self.assertEqual((self.dir / "windows/2026122900-user/signed").read_text(), "0123456789")
+        self.assertEqual(len(list(self.dir.glob("windows/schluessel-sicherung-*.zip"))), 1)
+        # The second time nothing is downloaded and the keys stay the same.
+        requests = (self.dir / "requests").read_text()
+        self.assertWorked(self.sign())
+        self.assertEqual((self.dir / "requests").read_text(), requests)
+
+    def test_interrupted_download(self):
+        result = self.sign(drop="2026122900/nabu-target_files.zip.part-01")
+        self.assertFailed(result, "noch einmal starten")
+        self.assertFalse((self.dir / "windows/2026122900-user").exists())
+        self.assertWorked(self.sign())
+        requests = (self.dir / "requests").read_text().split()
+        self.assertEqual(requests.count("2026122900/nabu-target_files.zip.part-00"), 1)
+
+    def test_missing_part(self):
+        (self.dir / "storage/2026122900/nabu-target_files.zip.part-02").unlink()
+        self.assertFailed(self.sign(), "beschädigt")
+        self.assertFalse((self.dir / "windows/2026122900-user").exists())
+
+    def test_unfinished_upload(self):
+        (self.dir / "storage/2026122900/SHA256SUMS").unlink()
+        self.assertFailed(self.sign(), "nicht (vollständig) im Speicher")
+        self.assertFailed(self.sign("../x"), "Aufruf")
 
 
 class Azure(Scripts):

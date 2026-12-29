@@ -7,11 +7,12 @@
 # when nothing is missing.
 # The copies contain keys and serial numbers of your tablet, never upload them.
 #
-# Usage: backup-partitions.sh <new directory>
+# Usage: [ADB=<path of adb>] backup-partitions.sh <new directory>
 
 set -o errexit -o nounset -o pipefail
 
 [[ $# -eq 1 && ! -e $1 ]] || { echo "usage: backup-partitions.sh <new directory>" >&2; exit 1; }
+adb() { command "${ADB:-adb}" "$@"; }
 umask 077
 mkdir -p "$1"
 cd "$1"

@@ -20,6 +20,8 @@
 
 Am Tablet ist nichts zu tun. Damit eine laufende Wartezeit nicht neu beginnt:
 
+- das Tablet mit dem Internet verbunden lassen. Laut [Xiaomi](https://www.mi.com/global/support/faq/details/KA-07238/)
+  zählen nur Tage mit Verbindung,
 - im verknüpften Xiaomi-Konto angemeldet bleiben, kein anderes Konto anmelden. Ein Kontowechsel startet die
   Zählung laut [Xiaomi](https://www.mi.com/global/support/faq/details/KA-07238/) neu,
 - nicht auf Werkseinstellungen zurücksetzen,
@@ -32,20 +34,36 @@ Das Entsperren löscht alle Daten auf dem Tablet, also vorher sichern.
 ## Phase 1: Vorbereitung am Computer
 
 1. Platform-Tools (`adb`, `fastboot`) von Google installieren.
-2. Die ROM bauen und signieren, siehe [README](../README.md). Gebraucht werden ein `userdebug`-Build für die
+2. Die ROM bauen, siehe [README](../README.md). Gebraucht werden ein `userdebug`-Build für die
    erste Sicherung und der `user`-Build für den Alltag, beide mit denselben Schlüsseln signiert.
+   Builds von einem Mietserver signiert `scripts/sign-on-pc.sh <Ordner im Speicher>` auf dem eigenen PC,
+   unter Windows in Ubuntu (WSL 2). Es lädt den Build, prüft ihn und legt das Ergebnis nach `BasaltOS` im
+   Benutzerordner von Windows.
 3. Beide originalen Xiaomi-Pakete für **EEA**, Version `OS1.0.6.0.TKXEUXM`, herunterladen:
 
    | Paket | MD5 | Zweck |
    |---|---|---|
    | [Recovery-Paket](https://bn.d.miui.com/OS1.0.6.0.TKXEUXM/miui_NABUEEAGlobal_OS1.0.6.0.TKXEUXM_d2d151c706_13.0.zip) | `d2d151c706af84deeef54ab08f279e42` | Prüfen der Vendor-Dateien |
-   | [Fastboot-Paket](https://xmfirmwareupdater.com/hyperos/nabu/stable/OS1.0.6.0.TKXEUXM) | `dd27c366778a5a305a2170af3551f428` | Firmware und Rettung |
+   | [Fastboot-Paket](https://bn.d.miui.com/OS1.0.6.0.TKXEUXM/nabu_eea_global_images_OS1.0.6.0.TKXEUXM_20240914.0000.00_13.0_eea_dd27c36677.tgz) | `dd27c366778a5a305a2170af3551f428` | Firmware und Rettung |
 
    Das Tablet hat derzeit 1.0.1.0. LineageOS verlangt für die verwendeten Vendor-Dateien genau 1.0.6.0
    ([Quelle](https://github.com/LineageOS/lineage_wiki/blob/main/_data/devices/nabu.yml)). Die Prüfsummen
-   stammen von xmfirmwareupdater.com, nicht von Xiaomi. MD5 erkennt nur Übertragungsfehler.
-4. Im Fastboot-Paket `flash_all.sh` (Linux) oder `flash_all.bat` lesen: Es darf kein `lock` enthalten, und die
-   Zeile `CURRENT_ANTI_VER` nennt den Anti-Rollback-Stand des Pakets.
+   stammen von [xmfirmwareupdater.com](https://xmfirmwareupdater.com/hyperos/nabu/stable/OS1.0.6.0.TKXEUXM), nicht von Xiaomi. MD5 erkennt nur Übertragungsfehler.
+4. Das Fastboot-Paket entpacken und **`flash_all_lock.bat` und `flash_all_lock.sh` sofort löschen**. Sie unterscheiden sich
+   von `flash_all` nur in der letzten Zeile, die den Bootloader sperrt. Im geprüften Paket (MD5 oben) enthält `flash_all`
+   keinen Sperrbefehl und rührt `persist` nicht an. Der Anti-Rollback-Stand ist dort 1: Meldet das Tablet mehr, bricht
+   das Skript vor dem ersten Schreiben ab.
+
+## Entsperren
+
+1. Alles sichern, was auf dem Tablet bleiben soll. Das Entsperren löscht den Speicher.
+2. Xiaomis [Mi Unlock](http://en.miui.com/unlock/) auf einem Windows-Rechner starten und mit **demselben** Konto wie auf dem
+   Tablet anmelden. Andere Programme und Dienste, die das Entsperren versprechen, nicht verwenden.
+3. Tablet ausschalten, Leiser + Ein/Aus halten, bis „FASTBOOT“ erscheint, anschließen und auf „Unlock“ klicken.
+4. Nennt das Programm eine restliche Wartezeit, diese abwarten und am Tablet nichts ändern.
+
+Die Erlaubnis läuft laut [Xiaomi](https://www.mi.com/global/support/faq/details/KA-07238/) nach einiger Zeit ab, das
+Entsperren also nicht wochenlang aufschieben.
 
 ## Phase 2: originale Firmware auf 1.0.6.0 bringen
 
@@ -90,6 +108,9 @@ Damit ist die Firmware aktuell, und der Rettungsweg ist einmal erprobt, bevor er
    ```
    scripts/backup-partitions.sh nabu-sicherung
    ```
+
+   WSL sieht das Tablet nicht direkt. Dort das `adb` von Windows verwenden:
+   `ADB=/mnt/c/<Pfad>/platform-tools/adb.exe scripts/backup-partitions.sh nabu-sicherung`
 
    **Nur weitermachen, wenn das Skript ohne Fehler endet und die Datei `COMPLETE` da ist.** Persönliche Daten und die schon
    ersetzten Boot-Images sind nicht enthalten.

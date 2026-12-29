@@ -64,7 +64,8 @@ Für Google Cloud erledigt `scripts/google-start.sh` in der Cloud Shell alle Sch
    Nach einer Korrektur setzt `basalt-build retry` beim fehlgeschlagenen Schritt fort.
 5. **Server löschen**, nicht nur ausschalten. Ausgeschaltet kostet er weiter.
 
-Der erste Build ist unsigniert und dient der Fehlersuche. Schlüssel für die Nutzung auf dem Tablet gehören nicht auf einen Mietserver.
+Der erste Build ist unsigniert und dient der Fehlersuche. Schlüssel für die Nutzung auf dem Tablet gehören nicht auf einen Mietserver:
+`scripts/sign-on-pc.sh <Ordner im Speicher>` lädt den Build auf den eigenen PC und signiert ihn dort.
 
 ## Aufbau
 
