@@ -16,7 +16,7 @@ Die einzige Binärdatei ist die selbst gezeichnete Startanimation.
 | Kernel-Patches | GrapheneOS (sm8150), AOSP (`dm-user`), eigene | GPL 2.0 | Autor und Herkunft stehen in jedem Patch |
 | Vendor-Dateien | github.com/TheMuppets | **proprietär**, Xiaomi und Qualcomm | siehe unten |
 | Compiler für den Kernel | AOSP clang-r416183b (Spiegel bei LineageOS) | Apache 2.0 mit LLVM-Ausnahme | Fertige Binärdatei von Google |
-| Skripte, Tests, Produktdefinition | Basalt | Apache 2.0 | |
+| Skripte, Tests, Produktdefinition | BasaltOS | Apache 2.0 | |
 
 ## Proprietäre Dateien
 
@@ -34,5 +34,5 @@ Ohne sie laufen weder Grafik noch Kamera, WLAN, Ton oder Verschlüsselung. Es gi
 ## Name
 
 „GrapheneOS“ und sein Logo gehören dem GrapheneOS-Projekt. Name und Symbol sind im Einrichtungsassistenten, in der Startanimation und beim
-Notfall-Passwort ersetzt, und der Assistent nennt Basalt ausdrücklich einen inoffiziellen Port. Der Name bleibt, wo er eine Tatsache beschreibt,
+Notfall-Passwort ersetzt, und der Assistent nennt BasaltOS ausdrücklich einen inoffiziellen Port. Der Name bleibt, wo er eine Tatsache beschreibt,
 etwa bei „GrapheneOS server“ in den Netzwerkeinstellungen und in Paketnamen.

@@ -453,8 +453,8 @@ index 1aaad57..878a32a 100644
 -    <string name="welcome_to_grapheneos">Welcome to GrapheneOS</string>
 -    <string name="grapheneos_icon">GrapheneOS icon</string>
 -    <string name="grapheneos_desc">Privacy and security, crafted for your mobile device, usable by everyone.</string>
-+    <string name="welcome_to_basalt">Welcome to Basalt</string>
-+    <string name="basalt_icon">Basalt icon</string>
++    <string name="welcome_to_basalt">Welcome to BasaltOS</string>
++    <string name="basalt_icon">BasaltOS icon</string>
 +    <string name="basalt_desc">Unofficial port of GrapheneOS for the Xiaomi Pad 5. It is neither made nor supported by the GrapheneOS project.</string>
      <string name="lets_setup_your_device">Let\'s set up your device in a few steps.</string>
      <string name="lets_setup_your_profile">Let\'s set up your user profile in a few steps.</string>

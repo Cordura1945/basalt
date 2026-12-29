@@ -10,7 +10,7 @@ P = Produktkonfiguration ausgewertet, C = nur Quellcode gelesen. Einzelheiten im
 
 ## Schutz vor Exploits
 
-| Originalfunktion | Voraussetzungen | nabu | Umsetzung in Basalt | Test | Verbleibendes Risiko |
+| Originalfunktion | Voraussetzungen | nabu | Umsetzung in BasaltOS | Test | Verbleibendes Risiko |
 |---|---|---|---|---|---|
 | hardened_malloc | 64 Bit, für die volle Konfiguration 48-Bit-Adressraum | voll, ohne Speichermarkierung | Kernel auf `ARM64_VA_BITS_48` umgestellt, dazu das Kompatibilitäts-Flag für 39 Bit; `MADV_DONTNEED_LOCKED` ergänzt | K, Q | Manche alten Hersteller-Bibliotheken könnten Fehler enthalten, die jetzt zum Absturz führen |
 | Hardware-Speichermarkierung (MTE) | ARMv8.5, Pixel 8 oder neuer | nein | Kein Ersatz | C | Speicherfehler werden nur nach Wahrscheinlichkeit entdeckt |
@@ -30,7 +30,7 @@ P = Produktkonfiguration ausgewertet, C = nur Quellcode gelesen. Einzelheiten im
 
 ## Verschlüsselung und Anmeldung
 
-| Originalfunktion | Voraussetzungen | nabu | Umsetzung in Basalt | Test | Verbleibendes Risiko |
+| Originalfunktion | Voraussetzungen | nabu | Umsetzung in BasaltOS | Test | Verbleibendes Risiko |
 |---|---|---|---|---|---|
 | Dateiverschlüsselung mit Schlüssel pro Profil | Inline-Crypto | voll | AES-256-XTS mit hardwaregebundenen Schlüsseln (`wrappedkey_v0`) und Metadatenverschlüsselung | C | Schlüssel hängen an der alten TrustZone |
 | Bremse gegen Durchprobieren der PIN | Secure Element (Titan M, Weaver) | teilweise | Gatekeeper in der TrustZone | C | Mit einem Exploit gegen die alte TrustZone entfällt die Bremse. **Lange Passphrase statt PIN verwenden** |
@@ -46,7 +46,7 @@ P = Produktkonfiguration ausgewertet, C = nur Quellcode gelesen. Einzelheiten im
 
 ## Privatsphäre
 
-| Originalfunktion | Voraussetzungen | nabu | Umsetzung in Basalt | Test | Verbleibendes Risiko |
+| Originalfunktion | Voraussetzungen | nabu | Umsetzung in BasaltOS | Test | Verbleibendes Risiko |
 |---|---|---|---|---|---|
 | Netzwerk-Berechtigung | nur Software | voll | unverändert | C | – |
 | Sensor-Berechtigung | nur Software | voll | unverändert | C | Sensor-HAL stammt von Xiaomi |
@@ -62,7 +62,7 @@ P = Produktkonfiguration ausgewertet, C = nur Quellcode gelesen. Einzelheiten im
 
 ## Apps und Bedienung
 
-| Originalfunktion | Voraussetzungen | nabu | Umsetzung in Basalt | Test | Verbleibendes Risiko |
+| Originalfunktion | Voraussetzungen | nabu | Umsetzung in BasaltOS | Test | Verbleibendes Risiko |
 |---|---|---|---|---|---|
 | Vanadium (Browser und WebView) | arm64 | voll, ohne MTE, BTI und PAC | Fertiges, von GrapheneOS signiertes Paket | P | Aktualisiert sich über den App Store unabhängig vom System |
 | Sandboxed Google Play | nur Software | voll | unverändert, nicht vorinstalliert | C | Play Integrity meldet kein geprüftes Gerät. Manche Bank-Apps laufen nicht |
@@ -76,7 +76,7 @@ P = Produktkonfiguration ausgewertet, C = nur Quellcode gelesen. Einzelheiten im
 ## Tablet-Funktionen
 
 Die Treiber und HALs kommen vom gepflegten LineageOS-24.0-Zweig für nabu, dessen Betreuer sie auf Android 17 nutzen.
-Basalt ändert an diesen Teilen nichts Funktionales. Trotzdem ist jede Zeile auf dem Tablet zu testen.
+BasaltOS ändert an diesen Teilen nichts Funktionales. Trotzdem ist jede Zeile auf dem Tablet zu testen.
 
 | Funktion | Grundlage | Besonderes Risiko |
 |---|---|---|

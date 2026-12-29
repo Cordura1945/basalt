@@ -32,7 +32,7 @@ export PATH=$ROOT/prebuilts/build-tools/linux-x86/bin:$PATH
     # shellcheck disable=SC2154
     for key in "${signing_keys[@]}"; do
         # make_key returns 1 on success
-        "$ROOT/development/tools/make_key" "$key" "/CN=Basalt/" < /dev/null || true
+        "$ROOT/development/tools/make_key" "$key" "/CN=BasaltOS/" < /dev/null || true
         [[ -s $key.pk8 && -s $key.x509.pem ]] || die "$key was not created"
     done
     openssl genrsa 4096 | openssl pkcs8 -topk8 -nocrypt -out avb.pem

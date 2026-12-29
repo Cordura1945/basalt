@@ -38,7 +38,7 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 | hardened_malloc bricht ab bei doppelter Freigabe, Schreiben nach Freigabe, Überlauf | bestanden |
 | `dm-user`: 1 MiB vom Userspace bereitgestellt und richtig gelesen | bestanden |
 | `deny_new_usb2`: neue USB-Tastatur wird abgelehnt und danach wieder angenommen | bestanden |
-| Vollständige Basalt-Policy lädt, Enforcing-Modus | bestanden |
+| Vollständige BasaltOS-Policy lädt, Enforcing-Modus | bestanden |
 | Verbot von dynamischem Code und von `ptrace` pro App, App kann ihr Verbot nicht aufheben, unbekannte Flags abgelehnt | bestanden |
 
 ## Gefundene und behobene Fehler
@@ -66,7 +66,7 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 
 ## Weitere Prüfungen
 
-- **SELinux:** GrapheneOS-, Qualcomm-, Xiaomi- und Basalt-Regeln zusammen kompiliert, mit allen `neverallow`-Regeln. Gegenprobe: Eine absichtlich
+- **SELinux:** GrapheneOS-, Qualcomm-, Xiaomi- und BasaltOS-Regeln zusammen kompiliert, mit allen `neverallow`-Regeln. Gegenprobe: Eine absichtlich
   falsche Regel wurde abgelehnt. Nicht abgedeckt: die Aufteilung in System- und Vendor-Policy und die Dateizuordnung.
 - **Produktkonfiguration:** Mit dem echten Auswerter (`ckati`) für beide Varianten. Android 17, Sicherheitspatch 2026-12-05, Verified Boot an.
 - **Patches:** Alle passen auf die festgelegten Commits und ergeben dieselben Dateien wie die Arbeitskopie.

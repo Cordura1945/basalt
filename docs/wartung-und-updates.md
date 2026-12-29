@@ -1,6 +1,6 @@
 # Wartung und Updates
 
-Sicherheitsupdates für das System kommen von GrapheneOS, für Kernel und Gerätebaum von LineageOS. Basalt ist eine
+Sicherheitsupdates für das System kommen von GrapheneOS, für Kernel und Gerätebaum von LineageOS. BasaltOS ist eine
 kleine Schicht darüber. Je seltener sie wächst, desto länger bleibt sie pflegbar.
 
 ## Monatlicher Ablauf
@@ -33,7 +33,7 @@ mehr tragen.
 ## Schlüssel
 
 - `scripts/generate-keys.sh` legt sie einmalig an, mit Passphrase verschlüsselt. **Verlust heißt:** kein Update ohne Löschen des Tablets.
-- `keys/nabu-kernel-modules.pem` ist unverschlüsselt. Er signiert nur Kernelmodule, von denen Basalt keine ausliefert. Er
+- `keys/nabu-kernel-modules.pem` ist unverschlüsselt. Er signiert nur Kernelmodule, von denen BasaltOS keine ausliefert. Er
   gehört trotzdem nicht in ein öffentliches Repository, und ohne ihn ist das Kernel-Image nicht bitgenau wiederholbar.
 - Sicherung verschlüsselt an zwei Orten, nie auf dem Build-Rechner allein.
 
@@ -47,7 +47,7 @@ Der Updater von GrapheneOS ist nicht enthalten, weil er sonst `releases.graphene
    `device/basalt/nabu/nabu.mk` aufnehmen. `OFFICIAL_BUILD` bleibt ungesetzt.
 
 Der Server braucht keine Schlüssel: Das Tablet nimmt nur Pakete an, die mit den eigenen Schlüsseln signiert und nicht älter sind. Vorher
-muss ein A/B-Update auf dem Tablet erfolgreich getestet sein, weil Basalt dafür den nachgerüsteten Kernel-Treiber `dm-user` verwendet.
+muss ein A/B-Update auf dem Tablet erfolgreich getestet sein, weil BasaltOS dafür den nachgerüsteten Kernel-Treiber `dm-user` verwendet.
 
 ## Nächste sinnvolle Arbeiten
 

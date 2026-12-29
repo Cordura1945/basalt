@@ -1,6 +1,6 @@
 # Sicherheitsbewertung
 
-**Kurz:** Basalt ist nach dem Quellcode deutlich besser gegen bösartige Apps und Webseiten geschützt als HyperOS auf diesem
+**Kurz:** BasaltOS ist nach dem Quellcode deutlich besser gegen bösartige Apps und Webseiten geschützt als HyperOS auf diesem
 Tablet. Es erreicht aber **nicht** die Sicherheit von GrapheneOS auf einem Pixel. Bei Verlust, Diebstahl
 oder Beschlagnahme schützt vor allem eine lange Passphrase, nicht die Hardware.
 
@@ -44,7 +44,7 @@ Kein Teil davon ist auf dem Tablet geprüft, und niemand außerhalb des Projekts
 ## Was absichtlich nicht abgeschwächt wurde
 
 - SELinux ist im Enforcing-Modus, alle `neverallow`-Verbote bleiben aktiv. Keine Domäne ist auf „permissive“ gesetzt.
-- Verified Boot ist an. Der LineageOS-Baum schaltet die Prüfung ab, Basalt hat das zurückgenommen.
+- Verified Boot ist an. Der LineageOS-Baum schaltet die Prüfung ab, BasaltOS hat das zurückgenommen.
 - Release-Builds mit dem öffentlichen Testschlüssel lehnt `release.sh` ab.
 - Für alle Benutzer beschreibbare Geräte- und Systemdateien aus dem Gerätebaum sind entfernt.
 
@@ -53,7 +53,7 @@ Sekunden fehlen) und die gemeldete Kernelversion 5.10 für BPF-Programme (sonst 
 
 ## Verbindungen ohne Zutun
 
-Basalt fügt keine Telemetrie hinzu. Wie im Original verbindet sich das System mit Servern von GrapheneOS für Verbindungsprüfung,
+BasaltOS fügt keine Telemetrie hinzu. Wie im Original verbindet sich das System mit Servern von GrapheneOS für Verbindungsprüfung,
 Uhrzeit, App Store und, falls genutzt, für Schlüssel- und Widevine-Bereitstellung sowie Standorthilfe. Die meisten lassen sich in den
 Einstellungen umstellen oder abschalten.
 

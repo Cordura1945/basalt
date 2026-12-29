@@ -104,7 +104,7 @@ Damit ist die Firmware aktuell, und der Rettungsweg ist einmal erprobt, bevor er
 7. Danach denselben Weg mit dem **user**-Build, wieder mit „Factory reset“.
 
 Beim Einrichten erscheint die Seite „Bootloader is unlocked“. Im Original fordert GrapheneOS dort zum Sperren auf
-und bietet den Neustart in den Bootloader an. Beides ist in Basalt entfernt.
+und bietet den Neustart in den Bootloader an. Beides ist in BasaltOS entfernt.
 
 ## Updates
 

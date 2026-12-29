@@ -1,8 +1,8 @@
 # Windows 11 als zweites System
 
-Es wurde nichts partitioniert. Dieses Dokument prüft nur, ob Basalt den späteren Wunsch verbaut.
+Es wurde nichts partitioniert. Dieses Dokument prüft nur, ob BasaltOS den späteren Wunsch verbaut.
 
-**Ergebnis:** Basalt und Windows passen auf dasselbe Tablet. Empfohlen ist, Windows über ein UEFI zu starten,
+**Ergebnis:** BasaltOS und Windows passen auf dasselbe Tablet. Empfohlen ist, Windows über ein UEFI zu starten,
 das `fastboot boot` nur in den Arbeitsspeicher lädt. Die verbreiteten Umschalter, die Androids `boot`-Partition verändern,
 passen nicht zu Basalts Verified Boot.
 
@@ -20,9 +20,9 @@ passen nicht zu Basalts Verified Boot.
 
 ## Konflikte
 
-| Thema | Wirkung | Folge für Basalt |
+| Thema | Wirkung | Folge für BasaltOS |
 |---|---|---|
-| Partitionierung | Die Anleitung löscht `userdata` (Partition 31, die letzte) und legt sie kleiner neu an, dahinter `esp` und `win`. | `super`, `boot`, `metadata` bleiben. Basalt findet Partitionen über ihren Namen und braucht keine Änderung. **Alle Android-Daten gehen verloren.** |
+| Partitionierung | Die Anleitung löscht `userdata` (Partition 31, die letzte) und legt sie kleiner neu an, dahinter `esp` und `win`. | `super`, `boot`, `metadata` bleiben. BasaltOS findet Partitionen über ihren Namen und braucht keine Änderung. **Alle Android-Daten gehen verloren.** |
 | Platz | Bei 128 GB beginnt `userdata` nach etwa 11 GB. | Realistisch sind rund 55 GB für Android und 55 GB für Windows. |
 | Laufendes Android-Update | Ein komprimiertes A/B-Update legt Daten vorübergehend in `userdata` ab. | Nur partitionieren, wenn kein Update ansteht und Android danach einmal gestartet wurde. |
 | Kernel-Patcher (DBKP) | Schreibt ein UEFI in das `boot`-Image. | Der Hash in `vbmeta` stimmt nicht mehr, und jedes Update überschreibt den Patch. **Nicht verwenden.** |
@@ -41,9 +41,9 @@ Wer Android für vertrauliche Daten braucht, sollte auf Dual-Boot verzichten.
 
 ## Empfohlener Ablauf, wenn es so weit ist
 
-1. Basalt zuerst installieren und einige Wochen testen. Partitionen und Daten sichern.
+1. BasaltOS zuerst installieren und einige Wochen testen. Partitionen und Daten sichern.
 2. **Freigabe von Hans einholen**, erst dann partitionieren, nach der dann aktuellen Anleitung.
-3. Basalt danach mit „Factory reset“ in der Recovery neu einrichten, damit `userdata` neu formatiert und verschlüsselt wird.
+3. BasaltOS danach mit „Factory reset“ in der Recovery neu einrichten, damit `userdata` neu formatiert und verschlüsselt wird.
 4. Windows bei Bedarf starten: Tablet in Fastboot, dann `fastboot boot <UEFI-Image>`. An Android ändert sich dadurch nichts.
    Der Nachteil ist, dass zum Umschalten ein zweites Gerät mit `fastboot` nötig ist.
 

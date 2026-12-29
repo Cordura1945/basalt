@@ -1,7 +1,7 @@
-# Basalt
+# BasaltOS
 
-Inoffizieller Port von GrapheneOS für das Xiaomi Pad 5 WiFi (`nabu`, Snapdragon 860). Basalt gehört nicht zum GrapheneOS-Projekt und
-wird von ihm nicht unterstützt. „Basalt“ ist ein Arbeitsname.
+Inoffizieller Port von GrapheneOS für das Xiaomi Pad 5 WiFi (`nabu`, Snapdragon 860). BasaltOS gehört nicht zum GrapheneOS-Projekt und
+wird von ihm nicht unterstützt. Andere, kleine Linux-Projekte heißen ebenfalls „BasaltOS“, sie haben mit diesem hier nichts zu tun.
 
 **Stand:** Kernel gebaut und in einer virtuellen Maschine getestet, Konfiguration und SELinux-Regeln geprüft. **Die ganze ROM wurde noch nie gebaut und nichts lief bisher auf einem Tablet.**
 
