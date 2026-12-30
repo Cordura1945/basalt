@@ -2,22 +2,22 @@
 # Start the result of build-emulator.sh without a window and test it: start, SELinux, setup, launcher,
 # every app once, restart. The pictures and logs have to be looked at as well.
 #
-# Usage: test-emulator.sh <source root> <output directory of the build> <directory for the results>
+# Usage: test-emulator.sh <source root> <directory for the results>
 #
 # Exits with 1 if a test failed, summary.txt lists all of them.
 
 set -o errexit -o nounset -o pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-[[ $# -eq 3 ]] || die "usage: test-emulator.sh <source root> <output directory> <results>"
-rm -rf "$3"
-mkdir -p "$3"
-results=$(realpath "$3")
+[[ $# -eq 2 ]] || die "usage: test-emulator.sh <source root> <results>"
+rm -rf "$2"
+mkdir -p "$2"
+results=$(realpath "$2")
 ANDROID_BUILD_TOP=$(realpath "$1")
-ANDROID_PRODUCT_OUT=$(realpath "$2")/target/product/$EMULATOR_DEVICE
+ANDROID_PRODUCT_OUT=$ANDROID_BUILD_TOP/$EMULATOR_OUT/target/product/$EMULATOR_DEVICE
 export ANDROID_BUILD_TOP ANDROID_PRODUCT_OUT
 readonly PORT=5584
 export ANDROID_SERIAL=emulator-$PORT
-adb=$(realpath "$2")/host/linux-x86/bin/adb
+adb=$ANDROID_BUILD_TOP/$EMULATOR_OUT/host/linux-x86/bin/adb
 emulator=$ANDROID_BUILD_TOP/prebuilts/android-emulator/linux-x86_64/emulator
 [[ -x $adb && -x $emulator ]] || die "adb or the emulator is missing"
 

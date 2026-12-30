@@ -3,20 +3,17 @@
 # settings, boot animation. It has the same system sources and patches as the tablet. The
 # kernel, the drivers and everything else from Xiaomi and Qualcomm are not in it.
 #
-# Usage: build-emulator.sh <source root> <output directory>
+# Usage: build-emulator.sh [source root]
 #
-# The output directory needs about 150 GB. The build for the tablet in out/ isn't touched. Test it with
-# test-emulator.sh.
+# The output is in out_emulator/ and needs about 150 GB, another disk can be mounted there. The build
+# for the tablet in out/ isn't touched. Test the result with test-emulator.sh.
 
 set -o errexit -o pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-[[ $# -eq 2 ]] || die "usage: build-emulator.sh <source root> <output directory>"
-mkdir -p "$2"
-OUT_DIR=$(realpath "$2")
-export OUT_DIR
-enter_tree "$1"
+enter_tree "${1:-.}"
 lock_tree
-[[ $OUT_DIR != "$ROOT/out" ]] || die "out/ belongs to the build for the tablet"
+export OUT_DIR=$EMULATOR_OUT
+mkdir -p "$OUT_DIR"
 
 BUILD_NUMBER=${BUILD_NUMBER:-$(date -u +%Y%m%d)00}
 BUILD_DATETIME=${BUILD_DATETIME:-$(date -u +%s)}
@@ -42,7 +39,7 @@ lunch "$EMULATOR_PRODUCT" cur userdebug 9>&-
 m ${KEEP_GOING:+-k} droid emu_img_zip adb 9>&-
 
 product=$OUT_DIR/target/product/$EMULATOR_DEVICE
-result=$OUT_DIR/emulator-$BUILD_NUMBER
+result=$ROOT/$OUT_DIR/emulator-$BUILD_NUMBER
 rm -rf "$result"
 mkdir "$result"
 images=("$product"/sdk-repo-linux-system-images*.zip)

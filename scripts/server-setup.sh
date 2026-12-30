@@ -225,7 +225,7 @@ update_source() {
 finish() { # <message> <exit code>
     status "$1"
     local files=(status) f
-    for f in log emulator/out/{error.log,soong.log,verbose.log.gz,build_error} src/out/error.log src/out/soong.log src/out/verbose.log.gz src/out/build_error \
+    for f in log emulator/build/{error.log,soong.log,verbose.log.gz,build_error} src/out/error.log src/out/soong.log src/out/verbose.log.gz src/out/build_error \
         src/out/soong/soong.nabu.{variables,extra.variables}; do
         [[ ! -e $BASE/$f ]] || files+=("$f")
     done
@@ -285,7 +285,11 @@ prepare_disk() {
         udevadm settle || true
         mountpoint --quiet "$EMULATOR" || mount LABEL=basalt-emulator "$EMULATOR" 2> /dev/null || true
         if mountpoint --quiet "$EMULATOR"; then
-            chown builder: "$EMULATOR"
+            rm -rf "$EMULATOR/out" # From a first attempt, with paths that don't work
+            mkdir -p "$EMULATOR/build" "$BASE/src/out_emulator"
+            mountpoint --quiet "$BASE/src/out_emulator" ||
+                mount --bind "$EMULATOR/build" "$BASE/src/out_emulator" || finish "second disk: FAILED" 1
+            chown builder: "$EMULATOR" "$EMULATOR/build"
             return 0
         fi
         while read -r disk; do
@@ -305,8 +309,8 @@ prepare_disk() {
 emulator() {
     local place result
     step emulator-build 2 3d env KEEP_GOING=1 GOMEMLIMIT=50GiB \
-        "$BASE/basalt/scripts/build-emulator.sh" "$BASE/src" "$EMULATOR/out"
-    result=$(cat "$EMULATOR/out/last-emulator")
+        "$BASE/basalt/scripts/build-emulator.sh" "$BASE/src"
+    result=$(cat "$EMULATOR/build/last-emulator")
     if [[ ! -e $BASE/steps/emulator-upload ]]; then
         status "emulator-upload: started"
         place=$(basalt-report files "$result" 2>> "$BASE/log") || finish "emulator-upload: FAILED" 1
@@ -320,7 +324,7 @@ emulator() {
     ! getent group kvm > /dev/null || usermod --append --groups kvm builder
     status "emulator-test: started"
     if as_builder timeout --kill-after=5m 3h "$BASE/basalt/scripts/test-emulator.sh" "$BASE/src" \
-        "$EMULATOR/out" "$result-test" >> "$BASE/log" 2>&1; then
+        "$result-test" >> "$BASE/log" 2>&1; then
         status "emulator-test: finished"
     else
         status "emulator-test: found problems"

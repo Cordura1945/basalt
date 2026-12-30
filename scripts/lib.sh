@@ -4,6 +4,8 @@
 readonly DEVICE=nabu
 # The emulator of AOSP that is closest to the tablet: large screen, no mobile network.
 readonly EMULATOR_PRODUCT=sdk_tablet_x86_64 EMULATOR_DEVICE=emu64x
+# In the source tree, because some modules refuse an output directory outside of it.
+readonly EMULATOR_OUT=out_emulator
 readonly GRAPHENEOS_TAG=2026121600
 # Commit the tag points to. The manifest in it pins every project to a commit.
 readonly GRAPHENEOS_MANIFEST_COMMIT=b8bb8e751c76ff8cf8b99a8b5162a323df32327c
