@@ -39,7 +39,7 @@ done
 # shellcheck disable=SC1091
 source build/envsetup.sh
 lunch "$EMULATOR_PRODUCT" cur userdebug 9>&-
-m ${KEEP_GOING:+-k} droid emu_img_zip 9>&-
+m ${KEEP_GOING:+-k} droid emu_img_zip adb 9>&-
 
 product=$OUT_DIR/target/product/$EMULATOR_DEVICE
 result=$OUT_DIR/emulator-$BUILD_NUMBER
