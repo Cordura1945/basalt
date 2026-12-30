@@ -79,10 +79,11 @@ cat > /usr/local/bin/basalt-report <<'EOF'
 #!/bin/bash
 # Upload the status and the logs, started by basalt-report.timer.
 # "basalt-report release <directory>" uploads a finished build instead and prints where to.
+# "basalt-report files <directory>" does the same with any other files.
 set -o errexit -o nounset -o pipefail
 [[ ! -e /etc/basalt.conf ]] || source /etc/basalt.conf
 if [[ -z ${BASALT_REPORT:-} ]]; then
-    [[ ${1:-} == release ]] || exit 0
+    [[ $# -gt 0 ]] || exit 0
     echo "error: BASALT_REPORT is empty, there is no place for the upload" >&2
     exit 1
 fi
@@ -95,10 +96,12 @@ upload() { # <file> <name> <type> [other options]
         --upload-file "$1" "$BASALT_REPORT$2${BASALT_REPORT_QUERY:-}"
 }
 
-if [[ ${1:-} == release ]]; then
+if [[ $# -gt 0 ]]; then
     cd "$2"
     name=$(basename "$2")
-    for file in manifest.xml build-info.txt nabu-otatools.zip nabu-target_files.zip; do
+    required=(build-info.txt)
+    [[ $1 != release ]] || required+=(manifest.xml nabu-otatools.zip nabu-target_files.zip)
+    for file in "${required[@]}"; do
         [[ -s $file ]] || { echo "error: $2/$file is missing" >&2; exit 1; }
         [[ $file != *.zip ]] || unzip -tqq "$file" || { echo "error: $2/$file is damaged" >&2; exit 1; }
     done
@@ -222,7 +225,7 @@ update_source() {
 finish() { # <message> <exit code>
     status "$1"
     local files=(status) f
-    for f in log src/out/error.log src/out/soong.log src/out/verbose.log.gz src/out/build_error \
+    for f in log emulator/out/{error.log,soong.log,verbose.log.gz,build_error} src/out/error.log src/out/soong.log src/out/verbose.log.gz src/out/build_error \
         src/out/soong/soong.nabu.{variables,extra.variables}; do
         [[ ! -e $BASE/$f ]] || files+=("$f")
     done
@@ -272,6 +275,61 @@ step() { # <name> <attempts> <time limit of an attempt> <command>...
     finish "$name: FAILED" 1
 }
 
+# The first disk is full of the build for the tablet, so the emulator gets a second one. Only a
+# disk without any content is formatted.
+readonly EMULATOR=$BASE/emulator
+prepare_disk() {
+    local disk i
+    mkdir -p "$EMULATOR"
+    for ((i = 0; i < 120; i++)); do
+        udevadm settle || true
+        mountpoint --quiet "$EMULATOR" || mount LABEL=basalt-emulator "$EMULATOR" 2> /dev/null || true
+        if mountpoint --quiet "$EMULATOR"; then
+            chown builder: "$EMULATOR"
+            return 0
+        fi
+        while read -r disk; do
+            [[ $(lsblk --noheadings --list "$disk" | wc -l) -eq 1 ]] || continue
+            [[ -z $(wipefs --no-act "$disk" 2>&1) ]] || continue
+            status "formatting the empty disk $disk"
+            mkfs.ext4 -q -m 0 -L basalt-emulator "$disk" >> "$BASE/log" 2>&1
+            continue 2
+        done < <(lsblk --bytes --nodeps --noheadings --paths --output NAME,TYPE,SIZE |
+            awk '$2 == "disk" && $3 >= 200 * 2 ^ 30 {print $1}')
+        [[ $i -gt 0 ]] || { status "waiting for a second disk with at least 200 GB"; basalt-report || true; }
+        sleep "${DISK_DELAY:-30}"
+    done
+    finish "second disk: FAILED, none was attached" 0
+}
+
+emulator() {
+    local place result
+    step emulator-build 2 3d env KEEP_GOING=1 GOMEMLIMIT=50GiB \
+        "$BASE/basalt/scripts/build-emulator.sh" "$BASE/src" "$EMULATOR/out"
+    result=$(cat "$EMULATOR/out/last-emulator")
+    if [[ ! -e $BASE/steps/emulator-upload ]]; then
+        status "emulator-upload: started"
+        place=$(basalt-report files "$result" 2>> "$BASE/log") || finish "emulator-upload: FAILED" 1
+        touch "$BASE/steps/emulator-upload"
+        status "emulator-upload: finished, uploaded to $place/"
+    fi
+    # The libraries of the emulator, and the permission to use the virtualization of the processor.
+    apt-get -o DPkg::Lock::Timeout=300 install -y --no-install-recommends libasound2t64 libdbus-1-3 \
+        libegl1 libgl1 libnss3 libpulse0 libx11-xcb1 libxcb-cursor0 libxcomposite1 libxcursor1 libxi6 \
+        libxkbcommon-x11-0 libxkbfile1 libxtst6 >> "$BASE/log" 2>&1 || status "packages for the emulator are missing"
+    ! getent group kvm > /dev/null || usermod --append --groups kvm builder
+    status "emulator-test: started"
+    if as_builder timeout --kill-after=5m 3h "$BASE/basalt/scripts/test-emulator.sh" "$BASE/src" \
+        "$EMULATOR/out" "$result-test" >> "$BASE/log" 2>&1; then
+        status "emulator-test: finished"
+    else
+        status "emulator-test: found problems"
+    fi
+    cp "$result/build-info.txt" "$result-test/"
+    place=$(basalt-report files "$result-test" 2>> "$BASE/log") || finish "emulator-test: FAILED, no upload" 1
+    finish "emulator finished, results uploaded to $place/" 0
+}
+
 # Succeeds if there is source code to build. Takes over a new or changed basalt.bundle. An
 # incomplete upload can't be cloned and is ignored.
 receive_source() {
@@ -306,8 +364,12 @@ as_builder git config --global color.ui false
 as_builder mkdir -p "$BASE/src"
 cd "$BASE/src"
 
+# "emulator" builds and tests the version for the Android emulator instead.
+task=$(cat "$BASE/basalt/scripts/server-task" 2> /dev/null)
+[[ $task != emulator ]] || prepare_disk
 step check-host 1 10m "$BASE/basalt/scripts/check-host.sh" "$BASE/src"
 step sync 4 12h "$BASE/basalt/scripts/sync.sh" "$BASE/src" -j8
+[[ $task != emulator ]] || emulator
 step kernel 1 6h "$BASE/basalt/scripts/build-kernel.sh" "$BASE/src"
 [[ -e $BASE/steps/build ]] || ! update_source || exit 0
 # The build needs most of the disk. This shows what could be deleted.
