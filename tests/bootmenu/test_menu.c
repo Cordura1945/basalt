@@ -32,6 +32,8 @@ static const struct {
 };
 
 uint8_t mock_fb[1600 * 2560 * 4] __attribute__((aligned(8)));
+#define FDT(options) "\xd0\x0d\xfe\xed\0\0\0\x60" options
+static const uint8_t normal[0x60] __attribute__((aligned(8))) = FDT("androidboot.force_normal_boot=1");
 static uint64_t now;
 static unsigned int test;
 
@@ -57,10 +59,25 @@ int main(void)
 
     for (test = 0; test < sizeof(tests) / sizeof(tests[0]); test++) {
         now = 0;
-        int choice = menu_main(NULL);
+        int choice = menu_main(normal);
         int ok = choice == tests[test].choice && now >= tests[test].earliest && now <= tests[test].latest;
         printf("%s %s (%s after %llu ms)\n", ok ? "PASS" : "FAIL", tests[test].name,
                choice ? "Windows" : "Basalt", (unsigned long long)now);
+        failed |= !ok;
+    }
+
+    /* Must return without looking at the keys and without touching the screen */
+    static const struct { const char *name; uint8_t fdt[0x60] __attribute__((aligned(8))); } no_menu[] = {
+        { "recovery: no menu", FDT("androidboot.slot_suffix=_a") },
+        { "option set to 0: no menu", FDT("androidboot.force_normal_boot=0") },
+        { "charging: no menu", FDT("androidboot.force_normal_boot=1 androidboot.mode=charger") },
+        { "damaged device tree: no menu", "androidboot.force_normal_boot=1" },
+    };
+    for (unsigned int i = 0; i < sizeof(no_menu) / sizeof(no_menu[0]); i++) {
+        now = 0;
+        mock_fb[0] = 42;
+        int ok = menu_main(no_menu[i].fdt) == 0 && now == 0 && mock_fb[0] == 42;
+        printf("%s %s\n", ok ? "PASS" : "FAIL", no_menu[i].name);
         failed |= !ok;
     }
     return failed;

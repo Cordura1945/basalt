@@ -21,6 +21,8 @@ import add_bootmenu  # noqa: E402
 
 WIDTH, HEIGHT = 1600, 2560
 FB, RAM, RAM_SIZE = 0x9C000000, 0x40000000, 0xC0000000
+# The bootloader adds this option for a start of Android, see is_normal_boot in menu.c
+NORMAL = "androidboot.force_normal_boot=1"
 # Log of a kernel that has started (Image files keep the text only as a format string)
 BOOTED = b"Booting Linux on physical CPU 0x0"
 
@@ -121,16 +123,17 @@ def main():
 
         cases = [
             # name, keys, seconds to wait afterwards, kernel command line, picture, expected, key held at the start
-            ("no key, before the end of the countdown", "", 0.5, "", "start.ppm", "menu"),
-            ("no key: Basalt after the countdown", "", 7, "", None, "basalt"),
-            ("power: Basalt", "p", 2, "", None, "basalt"),
-            ("volume down: menu stays open", "d", 7, "", "windows.ppm", "menu"),
-            ("volume down, power: Windows", "dp", 2, "", None, "windows"),
-            ("volume up, power: Windows", "up", 2, "", None, "windows"),
-            ("down, up, power: Basalt", "dup", 2, "", None, "basalt"),
-            ("charging while off: no menu", "", 0.5, "androidboot.mode=charger", None, "basalt"),
-            ("power still held from switching on: menu stays", "", 0.5, "", None, "menu", "p"),
-            ("volume still held from switching on: Basalt", "p", 2, "", None, "basalt", "d"),
+            ("no key, before the end of the countdown", "", 0.5, NORMAL, "start.ppm", "menu"),
+            ("no key: Basalt after the countdown", "", 7, NORMAL, None, "basalt"),
+            ("power: Basalt", "p", 2, NORMAL, None, "basalt"),
+            ("volume down: menu stays open", "d", 7, NORMAL, "windows.ppm", "menu"),
+            ("volume down, power: Windows", "dp", 2, NORMAL, None, "windows"),
+            ("volume up, power: Windows", "up", 2, NORMAL, None, "windows"),
+            ("down, up, power: Basalt", "dup", 2, NORMAL, None, "basalt"),
+            ("charging while off: no menu", "", 0.5, NORMAL + " androidboot.mode=charger", None, "basalt"),
+            ("recovery and fastbootd: no menu", "", 0.5, "", None, "basalt"),
+            ("power still held from switching on: menu stays", "", 0.5, NORMAL, None, "menu", "p"),
+            ("volume still held from switching on: Basalt", "p", 2, NORMAL, None, "basalt", "d"),
         ]
         with concurrent.futures.ThreadPoolExecutor(3) as pool:
             results = list(pool.map(lambda case: run(

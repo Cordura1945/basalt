@@ -16,6 +16,7 @@ Die einzige Binärdatei ist die selbst gezeichnete Startanimation.
 | Kernel-Patches | GrapheneOS (sm8150), AOSP (`dm-user`), eigene | GPL 2.0 | Autor und Herkunft stehen in jedem Patch |
 | Vendor-Dateien | github.com/TheMuppets | **proprietär**, Xiaomi und Qualcomm | siehe unten |
 | Compiler für den Kernel | AOSP clang-r416183b (Spiegel bei LineageOS) | Apache 2.0 mit LLVM-Ausnahme | Fertige Binärdatei von Google |
+| Bild und Zeichenroutine des Startmenüs | ChatGPT, Paket „Basalt-Labor 02“; Schriftzug „Windows 11“ gezeichnet mit Inter | Apache 2.0, Inter: SIL OFL 1.1 | `bootmenu/artwork/pack.cjs` erzeugt `br_frames.h`. Name und Logo von Windows gehören Microsoft, vor einer Veröffentlichung der ROM klären |
 | Skripte, Tests, Produktdefinition | Basalt | Apache 2.0 | |
 
 ## Proprietäre Dateien

@@ -16,7 +16,7 @@ $(OUT)/bootmenu.bin: $(OUT)/bootmenu.elf
 $(OUT)/bootmenu.elf: $(OUT)/start.o $(OUT)/menu.o $(OUT)/keys_$(KEYS).o bootmenu.lds
 	$(LD) --no-undefined -static -T bootmenu.lds -o $@ $(filter %.o,$^)
 
-$(OUT)/%.o: %.c menu.h font.h Makefile | $(OUT)
+$(OUT)/%.o: %.c menu.h br_draw.h br_frames.h Makefile | $(OUT)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 $(OUT)/%.o: %.S Makefile | $(OUT)

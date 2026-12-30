@@ -9,15 +9,16 @@ passen nicht zu Basalts Verified Boot.
 
 ## Startmenü
 
-Nach dem Xiaomi-Logo erscheint „Basalt“ oder „Windows 11“. Die Lautstärketasten wählen, Ein/Aus startet. Ohne Tastendruck
+Nach dem Xiaomi-Logo erscheint „BasaltOS“ oder „Windows 11“ im Querformat. Entwurf und Zeichenroutine stammen von ChatGPT. Die Lautstärketasten wählen, Ein/Aus startet. Ohne Tastendruck
 startet nach 5 Sekunden Basalt. Zum Wechseln in beide Richtungen genügt ein normaler Neustart.
 
 | Teil | Umsetzung |
 |---|---|
-| Ort | `boot.img` enthält hintereinander Kernel, Menü (`bootmenu/`, eigener Quellcode, 36 KB) und UEFI (3 MB). Der erste Befehl des Kernels springt ins Menü. |
+| Ort | `boot.img` enthält hintereinander Kernel, Menü (`bootmenu/`, eigener Quellcode, 316 KB, davon 292 KB Bilddaten) und UEFI (3 MB). Der erste Befehl des Kernels springt ins Menü. |
 | Basalt | Das Menü springt mit unveränderten Registern in den unveränderten Kernel. |
 | Windows | Das Menü kopiert das UEFI an seine feste Adresse und startet es. Auf den Speicher des Tablets schreibt es nichts. |
 | Laden bei ausgeschaltetem Tablet | Kein Menü, der Lademodus startet sofort. |
+| Recovery und Fastbootd | Kein Menü. Das Pad 5 hat keine eigene Recovery-Partition, sie startet mit demselben Kernel aus `boot.img`. Das Menü erscheint nur, wenn der Bootloader `androidboot.force_normal_boot=1` übergibt. Danach entscheidet auch Android selbst. |
 | Tasten nicht lesbar | Basalt startet nach 5 Sekunden. |
 
 Bauen, nur auf Wunsch: `scripts/build-bootmenu.sh`, danach `BASALT_BOOTMENU=true scripts/build.sh`. Ohne die Variable

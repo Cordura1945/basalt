@@ -58,11 +58,11 @@ class AddBootmenu(unittest.TestCase):
 
 
 class Keys(unittest.TestCase):
-    def run_c(self, test, source):
+    def run_c(self, test, *sources, options=()):
         with tempfile.TemporaryDirectory() as directory:
             program = f"{directory}/test"
-            subprocess.run(["cc", "-Wall", "-O1", "-DMOCK_MMIO", "-o", program, ROOT / "tests/bootmenu" / test,
-                            ROOT / "bootmenu" / source], check=True)
+            subprocess.run(["cc", "-Wall", "-O1", "-DMOCK_MMIO", *options, "-o", program,
+                            ROOT / "tests/bootmenu" / test, *(ROOT / "bootmenu" / s for s in sources)], check=True)
             result = subprocess.run([program], capture_output=True, text=True, timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout)
 
@@ -71,6 +71,11 @@ class Keys(unittest.TestCase):
 
     def test_menu(self):
         self.run_c("test_menu.c", "menu.c")
+
+    def test_picture(self):
+        for turn in (90, 270):
+            with self.subTest(turn):
+                self.run_c("test_draw.c", options=[f"-DBR_TURN={turn}"])
 
 
 if __name__ == "__main__":
