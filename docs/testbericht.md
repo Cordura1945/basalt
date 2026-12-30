@@ -11,21 +11,29 @@ und 32 GB RAM gebaut.
 | Kernel in der virtuellen Maschine | startet, 28 von 28 Prüfungen bestanden |
 | SELinux-Regeln | kompilieren für `user` und `userdebug` ohne verletztes Verbot |
 | Produktkonfiguration | wird fehlerfrei ausgewertet |
-| Android selbst (Userspace, Apps, HALs) | baut vollständig als `userdebug`, `user` noch nicht versucht |
+| Android selbst (Userspace, Apps, HALs) | baut vollständig als `userdebug` und als `user` |
 | Signieren, Update-Paket, Verified Boot | mit Wegwerf-Schlüsseln durchgespielt, 8 Partitionen geprüft |
 | Alles auf dem Tablet | **nicht getestet** |
 
-## Erster vollständiger Build
+## Vollständige Builds
 
-Build 2026122901 aus Commit `2ea6c0d`, `userdebug`, unsigniert. Der Build 2026122900 davor hat noch Fehler und darf **nicht installiert
+| Build | Commit | Variante | Zweck |
+|---|---|---|---|
+| 2026122901 | `2ea6c0d` | `userdebug` | Sicherung der Partitionen und erster Start |
+| 2026122902 | `ebe5285` | `user` | Alltag |
+
+Beide sind unsigniert und haben die folgenden Prüfungen bestanden. Der Build 2026122900 davor hat noch Fehler und darf **nicht installiert
 werden**: Ihm fehlen Programme für WLAN und Sensoren, siehe [unten](#gefundene-und-behobene-fehler). Geprüft an den fertigen Dateien:
 
 | Prüfung | Ergebnis |
 |---|---|
 | Schnittstellen zwischen System und Vendor (`check_target_files_vintf`) | passen |
 | 1043 Programme und Bibliotheken in `vendor` und `odm`: benötigte Bibliotheken und Symbole | vollständig, offen sind nur vier Dateien für den Signalprozessor, die er selbst auflöst |
-| Programme hinter den 217 Diensten in den Startdateien | alle benötigten sind da, im Build davor fehlten vier |
+| Programme hinter den Diensten in den Startdateien (217 in `userdebug`, 215 in `user`) | alle benötigten sind da, im Build davor fehlten vier |
 | Buildnummer | in allen Partitionen und in `vbmeta` gleich |
+| Archiv gehört zum Build: Nummer, Variante und Prozessorprogramme (`tools/check_target_files.py`) | stimmt |
+| Nur `user`: `ro.debuggable=0`, `ro.force.debuggable=0`, `ro.secure=1`, `ro.adb.secure=1` | in allen Partitionen, die sie setzen |
+| Nur `user`: weggefallene Dateien gegenüber `userdebug` | 75 Einträge, fast nur Werkzeuge und Test-Apps für Entwickler, darunter `su`. Kein Dienst verweist auf eine davon |
 | SELinux-Regeln aus allen Partitionen zusammen | kompilieren, Prüfsummen der vorkompilierten Fassung stimmen |
 | `release.sh` mit Wegwerf-Schlüsseln (mit Build 2026122900) | läuft in 22 Minuten mit 4 Kernen durch, Verified Boot über 8 Partitionen bestätigt |
 
@@ -96,8 +104,8 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 
 - **Startanimation:** Alle Bilder wie im Programm `bootanimation` aus der Datei gelesen und in Stichproben angesehen. Das Warten auf den
   Audiodienst mit nachgebildeten Diensten durchgespielt (`tests/test_boot_sound.py`), auch ohne Ton, mit zu spätem Audiodienst und mit
-  gescheiterter Einrichtung. Die Patches waren im Build 2026122901 übersetzt, ihre Korrekturen von danach noch nicht. Auf dem Tablet lief die
-  Animation noch nie.
+  gescheiterter Einrichtung. Die Patches sind mit ihren Korrekturen im Build 2026122902 übersetzt, Bilder und Ton darin entsprechen den
+  Dateien im Repository. Auf dem Tablet lief die Animation noch nie.
 - **SELinux:** GrapheneOS-, Qualcomm-, Xiaomi- und BasaltOS-Regeln zusammen kompiliert, mit allen `neverallow`-Regeln. Gegenprobe: Eine absichtlich
   falsche Regel wurde abgelehnt. Nicht abgedeckt: die Aufteilung in System- und Vendor-Policy und die Dateizuordnung.
 - **Produktkonfiguration:** Mit dem echten Auswerter (`ckati`) für beide Varianten. Android 17, Sicherheitspatch 2026-12-05, Verified Boot an.
@@ -111,7 +119,7 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 - **Sicherung, Buildnummer, Veröffentlichung, Hochladen und Azure-Steuerung:** `tests/test_scripts.py` mit nachgebildeten Programmen, auch mit
   leeren, abgeschnittenen und beschädigten Dateien. Mit echter Recovery und echtem Azure ungetestet. Die Fehler dieser Skripte in der Tabelle oben fand
   eine Prüfung durch ChatGPT.
-- **Einrichtungsassistent:** Im Build 2026122901 übersetzt. Das neue Symbol ist einzeln mit `aapt2` übersetzt.
+- **Einrichtungsassistent:** In beiden Builds übersetzt. Das neue Symbol ist einzeln mit `aapt2` übersetzt.
 - **Schlüsselerzeugung:** Alle zehn Schlüssel lassen sich nur mit der eingegebenen Passphrase öffnen. Getestet mit den Skripten von
   GrapheneOS, aber mit nachgebildetem `make_key` und dem OpenSSL des Computers.
 - `sync.sh`, `build.sh` und `release.sh` wurden noch nicht vollständig ausgeführt, weil sie den ganzen Quellbaum brauchen.
