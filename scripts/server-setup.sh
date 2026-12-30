@@ -367,7 +367,11 @@ cd "$BASE/src"
 # "emulator" builds and tests the version for the Android emulator instead.
 task=$(cat "$BASE/basalt/scripts/server-task" 2> /dev/null)
 [[ $task != emulator ]] || prepare_disk
-step check-host 1 10m "$BASE/basalt/scripts/check-host.sh" "$BASE/src"
+if [[ $task == emulator ]]; then
+    step check-host 1 10m env BASALT_NEEDED_GB=150 "$BASE/basalt/scripts/check-host.sh" "$EMULATOR"
+else
+    step check-host 1 10m "$BASE/basalt/scripts/check-host.sh" "$BASE/src"
+fi
 step sync 4 12h "$BASE/basalt/scripts/sync.sh" "$BASE/src" -j8
 [[ $task != emulator ]] || emulator
 step kernel 1 6h "$BASE/basalt/scripts/build-kernel.sh" "$BASE/src"

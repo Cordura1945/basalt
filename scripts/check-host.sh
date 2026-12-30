@@ -23,6 +23,7 @@ threads=$(ulimit -n)
 # Most of the space is already used when the sources are there.
 needed=400
 [[ ! -d $dir/.repo ]] || needed=30
+needed=${BASALT_NEEDED_GB:-$needed}
 
 check "Linux on x86_64" test "$(uname -sm)" = "Linux x86_64"
 check "at least 60 GiB of RAM and swap together (found $memory)" test "$memory" -ge 60
