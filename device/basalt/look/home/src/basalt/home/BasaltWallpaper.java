@@ -15,10 +15,10 @@ import android.view.SurfaceHolder;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Still picture of the logo that follows the light and the dark theme. */
+/** Still picture of basalt that follows the light and the dark theme. */
 public final class BasaltWallpaper extends WallpaperService {
-    /** Centre of the logo in the picture. Stays visible when the sides are cut off. */
-    static final float FOCUS_X = 0.74f;
+    /** Centre of the part that stays visible when the sides are cut off. */
+    static final float FOCUS_X = 0.62f;
 
     private final List<StillEngine> mEngines = new ArrayList<>();
     private boolean mNight;
@@ -54,9 +54,9 @@ public final class BasaltWallpaper extends WallpaperService {
 
     /** Dark text on the light picture, light text on the dark one. */
     static WallpaperColors colors(boolean night) {
-        return new WallpaperColors(Color.valueOf(0xff16d3e6),
-                Color.valueOf(night ? 0xff0a5c6d : 0xff35697a),
-                Color.valueOf(night ? 0xff0b151b : 0xffe6ebee),
+        return new WallpaperColors(Color.valueOf(0xff3fe0cb),
+                Color.valueOf(night ? 0xff12675b : 0xff2f6f67),
+                Color.valueOf(night ? 0xff14191b : 0xffe3e8ea),
                 night ? WallpaperColors.HINT_SUPPORTS_DARK_THEME
                         : WallpaperColors.HINT_SUPPORTS_DARK_TEXT);
     }

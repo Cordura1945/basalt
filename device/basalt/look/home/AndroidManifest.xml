@@ -54,6 +54,31 @@
                 android:resource="@xml/calendar_widget" />
         </receiver>
 
+        <receiver
+            android:name=".SearchWidget"
+            android:exported="false"
+            android:label="@string/search">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/search_widget" />
+        </receiver>
+
+        <!-- Window over the home screen for the text. The browser does the search. -->
+        <activity
+            android:name=".SearchActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/search"
+            android:launchMode="singleInstance"
+            android:noHistory="true"
+            android:theme="@style/Search"
+            android:windowSoftInputMode="stateVisible|adjustResize" />
+
         <!-- Last icon of the dock. Opens the app list of the launcher. -->
         <activity
             android:name=".AllAppsActivity"

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Hanken Grotesk for the interface. Read by android.graphics.fonts.SystemFonts. Apps that ask
+<!-- Hanken Grotesk for the interface, Fredoka for the large clocks. Read by android.graphics.fonts.SystemFonts. Apps that ask
      for "sans-serif" still get Roboto. -->
 <fonts-modification version="1">
     <family customizationType="new-named-family" name="hanken-grotesk">
@@ -7,6 +7,14 @@
         <font supportedAxes="wght" style="italic" postScriptName="HankenGrotesk-Italic">HankenGrotesk-Italic.ttf</font>
     </family>
     <alias name="hanken-grotesk-medium" to="hanken-grotesk" weight="500" />
+
+    <!-- The second name is the one that the clock of the lock screen asks for -->
+    <family customizationType="new-named-family" name="basalt-clock">
+        <font supportedAxes="wght" postScriptName="Fredoka-Light">Fredoka.ttf</font>
+    </family>
+    <family customizationType="new-named-family" name="google-sans-flex-clock">
+        <font supportedAxes="wght" postScriptName="Fredoka-Light">Fredoka.ttf</font>
+    </family>
 
     <!-- Names that SystemUI and the settings use for the text styles of Material -->
     <alias name="variable-display-large" to="hanken-grotesk" weight="400" />

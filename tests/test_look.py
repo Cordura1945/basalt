@@ -11,6 +11,11 @@ LOOK = ROOT / "device/basalt/look"
 LAUNCHER = "{http://schemas.android.com/apk/res-auto/com.android.launcher3}"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 COLUMNS, ROWS = 6, 5
+OWN_APPS = {
+    "basalt.home": LOOK / "home",
+    "basalt.note": ROOT / "device/basalt/note",
+    "basalt.weather": ROOT / "device/basalt/weather",
+}
 
 
 class Look(unittest.TestCase):
@@ -24,9 +29,12 @@ class Look(unittest.TestCase):
         self.assertEqual(len(defined), len(set(defined)))
 
     def test_copied_into_the_tree(self):
-        """nabu.mk includes the directory, so sync.sh has to copy it."""
-        self.assertIn("device/basalt/look/look.mk", (ROOT / "device/basalt/nabu/nabu.mk").read_text())
-        self.assertRegex((ROOT / "scripts/sync.sh").read_text(), r"for dir in [^;]*\blook\b[^;]*;")
+        """nabu.mk includes the directories, so sync.sh has to copy them."""
+        for name in ("look", "weather"):
+            self.assertIn(f"device/basalt/{name}/{name}.mk",
+                          (ROOT / "device/basalt/nabu/nabu.mk").read_text())
+            self.assertRegex((ROOT / "scripts/sync.sh").read_text(),
+                             rf"for dir in [^;]*\b{name}\b[^;]*;")
 
     def test_home_screen(self):
         """Everything lies inside the grid and nothing covers another item."""
@@ -48,19 +56,61 @@ class Look(unittest.TestCase):
         self.assertEqual(dock, list(range(COLUMNS)))
 
     def test_own_classes(self):
-        """The classes in the manifest and on the home screen exist."""
-        names = {element.get(ANDROID + "name")
-                 for element in ET.parse(LOOK / "home/AndroidManifest.xml").iter()
-                 if element.tag in ("activity", "receiver", "service")}
-        names = {name.replace("basalt.home", "", 1).lstrip(".") for name in names}
-        sources = {file.stem for file in (LOOK / "home/src/basalt/home").glob("*.java")}
-        self.assertEqual(names, sources)
+        """The classes in the manifests and on the home screen exist."""
+        declared = {}
+        for package, directory in OWN_APPS.items():
+            root = directory / "src" / package.replace(".", "/")
+            declared[package] = {
+                package + element.get(ANDROID + "name")
+                for element in ET.parse(directory / "AndroidManifest.xml").iter()
+                if element.tag in ("activity", "receiver", "service")}
+            for name in declared[package]:
+                self.assertTrue((root / (name.rpartition(".")[2] + ".java")).is_file(), name)
         for item in ET.parse(LOOK / "home/res/xml/partner_default_layout.xml").getroot():
-            if item.get(LAUNCHER + "packageName") == "basalt.home":
-                self.assertIn(item.get(LAUNCHER + "className").rpartition(".")[2], sources)
+            package = item.get(LAUNCHER + "packageName")
+            if package.startswith("basalt."):
+                self.assertIn(item.get(LAUNCHER + "className"), declared[package])
+
+    def test_permissions(self):
+        """Only the weather and the notes reach the network, and nothing asks for the location."""
+        network = {"android.permission.INTERNET"}
+        expected = {
+            "basalt.home": set(),
+            "basalt.note": network,
+            "basalt.weather": network | {"android.permission.ACCESS_NETWORK_STATE"},
+        }
+        for package, directory in OWN_APPS.items():
+            asked = {element.get(ANDROID + "name")
+                     for element in ET.parse(directory / "AndroidManifest.xml").iter()
+                     if element.tag.startswith("uses-permission")}
+            self.assertEqual(asked, expected[package])
+
+    def test_fonts(self):
+        """Every font in fonts_customization.xml is installed, and every family that is used exists."""
+        families = ET.parse(LOOK / "fonts/fonts_customization.xml").getroot()
+        for font in families.iter("font"):
+            self.assertIn(f'filename: "{font.text.strip()}"', (LOOK / "fonts/Android.bp").read_text())
+        names = {element.get("name") for element in families}
+        for directory in OWN_APPS.values():
+            for file in directory.glob("res/values/styles.xml"):
+                for item in ET.parse(file).iter("item"):
+                    if item.get("name") == "android:fontFamily":
+                        self.assertIn(item.text, names, file)
+
+    def test_translations(self):
+        """German has every text, and the dark theme every colour."""
+        for package, directory in OWN_APPS.items():
+            for kind, other, tag in (("strings", "values-de", "string"),
+                                     ("colors", "values-night", "color")):
+                plain, special = (
+                    {element.get("name") for element in ET.parse(
+                        directory / "res" / values / f"{kind}.xml").iter(tag)
+                     if element.get("translatable") != "false"}
+                    for values in ("values", other))
+                self.assertEqual(plain, special, package)
 
     def test_icons(self):
-        """Every icon has a source, all three layers, and every layer a file."""
+        """Every icon has all three layers, every layer a file, and both themes their colours."""
         overlays = sorted(file.parent.name for file in LOOK.glob("icons/*/AndroidManifest.xml"))
         self.assertGreater(len(overlays), 0)
         for name in overlays:
@@ -68,6 +118,8 @@ class Look(unittest.TestCase):
             files = {f"{file.parent.name.partition('-')[0]}/{file.stem}" for file in res.glob("*/*")}
             icons = [file for file in res.glob("*-anydpi*/*.xml")]
             self.assertTrue(icons, name)
+            self.assertIn("values-night/colors.xml",
+                          {f"{file.parent.name}/{file.name}" for file in res.glob("*/*")}, name)
             for icon in icons:
                 layers = {layer.tag: layer.get(ANDROID + "drawable") for layer in ET.parse(icon).getroot()}
                 self.assertEqual(set(layers), {"background", "foreground", "monochrome"}, icon)

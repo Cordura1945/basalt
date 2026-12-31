@@ -1,0 +1,53 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Thu, 31 Dec 2026 14:15:02 +0000
+Subject: [PATCH] Load the icons again when the dark theme is switched
+
+Icons can have other resources for the dark theme, but the cache only
+noticed a new version of the app, language, shape or icon theme. The theme
+is now part of the state that is kept with every icon.
+---
+ .../android/launcher3/graphics/ThemeManager.kt    | 15 ++++++++++++++-
+ 1 file changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/src/com/android/launcher3/graphics/ThemeManager.kt b/src/com/android/launcher3/graphics/ThemeManager.kt
+index 46c0d6b..09fcd38 100644
+--- a/src/com/android/launcher3/graphics/ThemeManager.kt
++++ b/src/com/android/launcher3/graphics/ThemeManager.kt
+@@ -16,7 +16,9 @@
+ 
+ package com.android.launcher3.graphics
+ 
++import android.content.ComponentCallbacks
+ import android.content.Context
++import android.content.res.Configuration
+ import android.content.res.Resources
+ import androidx.annotation.AnyThread
+ import com.android.launcher3.LauncherPrefChangeListener
+@@ -105,6 +107,16 @@ constructor(
+     init {
+         lifecycle.addCloseable(overlayChangeHandler.addCallback { verifyIconState() })
+ 
++        // Icons can look different in the dark theme
++        val configListener =
++            object : ComponentCallbacks {
++                override fun onConfigurationChanged(newConfig: Configuration) = verifyIconState()
++
++                override fun onLowMemory() {}
++            }
++        context.registerComponentCallbacks(configListener)
++        lifecycle.addCloseable { context.unregisterComponentCallbacks(configListener) }
++
+         val prefListener = LauncherPrefChangeListener {
+             if (it == PREF_ICON_SHAPE.sharedPrefKey) verifyIconState()
+         }
+@@ -187,7 +199,8 @@ constructor(
+                 }
+ 
+         val themeKey = themePreference.value
+-        val themeCode = themeKey?.toString() ?: "no-theme"
++        val night = context.resources.configuration.isNightModeActive
++        val themeCode = (themeKey?.toString() ?: "no-theme") + if (night) "-night" else ""
+ 
+         val iconControllerFactory =
+             if (oldState?.themeCode == themeCode) {

@@ -6,7 +6,10 @@ license {
     name: "basalt_look_fonts_license",
     visibility: [":__subpackages__"],
     license_kinds: ["SPDX-license-identifier-OFL"],
-    license_text: ["OFL.txt"],
+    license_text: [
+        "OFL.txt",
+        "OFL-Fredoka.txt",
+    ],
 }
 
 prebuilt_font {
@@ -20,6 +23,13 @@ prebuilt_font {
     name: "BasaltHankenGrotesk-Italic",
     src: "HankenGrotesk-Italic.ttf",
     filename: "HankenGrotesk-Italic.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "BasaltFredoka",
+    src: "Fredoka.ttf",
+    filename: "Fredoka.ttf",
     product_specific: true,
 }
 

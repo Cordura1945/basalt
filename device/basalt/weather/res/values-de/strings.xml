@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wetter</string>
+    <string name="enter_place">Ort eingeben</string>
+    <string name="hint">Ort oder Postleitzahl</string>
+    <string name="search">Suchen</string>
+    <string name="turn_off">Ausschalten</string>
+    <string name="explanation">Aus, bis du einen Ort auswählst. Die Suche und danach etwa eine Abfrage pro Stunde gehen an Open-Meteo. Der Dienst sieht die IP-Adresse und den Ort.</string>
+    <string name="nothing">Kein Ort mit diesem Namen gefunden.</string>
+    <string name="failed">Keine Antwort. Prüfe die Verbindung und versuche es noch einmal.</string>
+    <string name="source">Wetterdaten von Open-Meteo.com (CC BY 4.0)</string>
+    <string name="waiting">Wird geladen …</string>
+    <string name="old">Keine aktuellen Daten</string>
+    <string name="clear_day">Sonnig</string>
+    <string name="clear_night">Klar</string>
+    <string name="part">Leicht bewölkt</string>
+    <string name="cloudy">Bewölkt</string>
+    <string name="fog">Nebel</string>
+    <string name="drizzle">Nieselregen</string>
+    <string name="rain">Regen</string>
+    <string name="freezing">Gefrierender Regen</string>
+    <string name="snow">Schnee</string>
+    <string name="showers">Schauer</string>
+    <string name="storm">Gewitter</string>
+</resources>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="56dp"
+    android:layout_gravity="center_vertical"
+    android:background="@drawable/capsule"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="20dp"
+    android:paddingEnd="6dp">
+
+    <ImageView
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:contentDescription="@null"
+        android:src="@drawable/search" />
+
+    <TextView
+        android:id="@+id/label"
+        style="@style/Text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="14dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:text="@string/search_hint"
+        android:textColor="@color/text_muted"
+        android:textFontWeight="500"
+        android:textSize="16sp" />
+
+    <LinearLayout
+        android:id="@+id/ai"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:background="@drawable/button"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="20dp">
+
+        <ImageView
+            android:layout_width="21dp"
+            android:layout_height="21dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ai" />
+
+        <TextView
+            android:id="@+id/ai_label"
+            style="@style/Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="9dp"
+            android:text="@string/ask_ai"
+            android:textColor="@color/on_accent"
+            android:textFontWeight="700"
+            android:textSize="15sp" />
+    </LinearLayout>
+</LinearLayout>

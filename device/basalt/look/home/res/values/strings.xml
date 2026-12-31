@@ -2,7 +2,17 @@
 <resources>
     <string name="app_name" translatable="false">BasaltOS</string>
     <string name="wallpaper" translatable="false">BasaltOS</string>
+
+    <!-- The question is added to the end. If DuckDuckGo changes the address of its chat, the second
+         one still finds pages for the question. -->
+    <string name="search_url" translatable="false">https://duckduckgo.com/?q=</string>
+    <string name="ai_url" translatable="false">https://duckduckgo.com/?ia=chat&amp;q=</string>
+    <string name="ai_start_url" translatable="false">https://duck.ai/</string>
+
     <string name="clock">Clock</string>
     <string name="calendar">Calendar</string>
     <string name="all_apps">All apps</string>
+    <string name="search">Search</string>
+    <string name="search_hint">Search with DuckDuckGo</string>
+    <string name="ask_ai">Ask AI</string>
 </resources>

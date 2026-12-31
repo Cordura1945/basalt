@@ -11,7 +11,7 @@
 | `test_generate_keys.py` | `avbtool`, GrapheneOS' `script` | Checks that `generate-keys.sh` encrypts the keys with the passphrase |
 | `test_scripts.py` | nothing | Backup, build, upload, release and Azure scripts with replaced `adb`, `az`, `curl` and Android build |
 | `test_trim_vendor.py` | `readelf` | Checks that `trim_vendor.py` keeps every program that a start file runs |
-| `test_look.py` | nothing | Home screen, icons and modules in `device/basalt/look` fit together |
+| `test_look.py` | nothing | Home screen, icons, fonts and modules in `device/basalt/look` fit together, permissions of the own apps |
 | `test_apps.py` | nothing, or the fetched apps in `APPS` | Pins, signers and modules in `device/basalt/apps` |
 | `test_note.py` | JDK 17 | Format of one-time notes in `device/basalt/note`, compared with results that Cryptgeon could read |
 | `test_boot_sound.py` | `g++`, patched `frameworks/base` | Runs the class that plays the boot sound with a simulated audio service |

@@ -1,5 +1,5 @@
-// One overlay per app, because every overlay has one target. Drawn by tools/look/render.py.
-// A new version of an app that renames its icon shows its own icon again.
+// One overlay per app, because every overlay has one target. A new version of an app that renames
+// its icon shows its own icon again.
 
 runtime_resource_overlay {
     name: "BasaltIconAppStore",
@@ -51,6 +51,13 @@ runtime_resource_overlay {
 }
 
 runtime_resource_overlay {
+    name: "BasaltIconFDroid",
+    manifest: "FDroid/AndroidManifest.xml",
+    resource_dirs: ["FDroid/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
     name: "BasaltIconFiles",
     manifest: "Files/AndroidManifest.xml",
     resource_dirs: ["Files/res"],
@@ -65,6 +72,13 @@ runtime_resource_overlay {
 }
 
 runtime_resource_overlay {
+    name: "BasaltIconMullvad",
+    manifest: "Mullvad/AndroidManifest.xml",
+    resource_dirs: ["Mullvad/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
     name: "BasaltIconPdfViewer",
     manifest: "PdfViewer/AndroidManifest.xml",
     resource_dirs: ["PdfViewer/res"],
@@ -75,6 +89,13 @@ runtime_resource_overlay {
     name: "BasaltIconSettings",
     manifest: "Settings/AndroidManifest.xml",
     resource_dirs: ["Settings/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "BasaltIconTuta",
+    manifest: "Tuta/AndroidManifest.xml",
+    resource_dirs: ["Tuta/res"],
     product_specific: true,
 }
 

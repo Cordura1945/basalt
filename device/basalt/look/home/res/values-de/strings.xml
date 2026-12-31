@@ -3,4 +3,7 @@
     <string name="clock">Uhr</string>
     <string name="calendar">Kalender</string>
     <string name="all_apps">Alle Apps</string>
+    <string name="search">Suchen</string>
+    <string name="search_hint">Mit DuckDuckGo suchen</string>
+    <string name="ask_ai">KI fragen</string>
 </resources>

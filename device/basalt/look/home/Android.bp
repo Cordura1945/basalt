@@ -1,4 +1,4 @@
-// Wallpaper, clock and calendar widget and the default home screen. Needs no permissions and
+// Wallpaper, widgets for clock, calendar and search, and the default home screen. Needs no permissions and
 // uses the public API only.
 android_app {
     name: "BasaltHome",

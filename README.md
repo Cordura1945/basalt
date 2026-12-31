@@ -70,7 +70,7 @@ Der erste Build ist unsigniert und dient der Fehlersuche. Schlüssel für die Nu
 ## Aufbau
 
 - `manifests/`, `patches/`: festgelegte Quellen und alle Änderungen daran, nach Projektpfad sortiert
-- `device/basalt/`: Produktdefinition, SELinux-Regeln, Overlay, Startanimation; Aussehen in `look/` (Hintergrund, Farben, Symbole, Startbildschirm)
+- `device/basalt/`: Produktdefinition, SELinux-Regeln, Overlay, Startanimation; Aussehen in `look/` (Hintergrund, Farben, Symbole, Startbildschirm), Wetter in `weather/`
 - `scripts/`, `tools/`, `tests/`: Ablauf, Hilfsprogramme, Prüfungen
 
 ## Lizenz

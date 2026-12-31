@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="circle">#0B1214</color>
+    <color name="ring">#38474A</color>
+    <color name="line">#F0F4F3</color>
+    <color name="accent">#74F0D8</color>
+</resources>

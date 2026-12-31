@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_url" translatable="false">https://geocoding-api.open-meteo.com/v1/search</string>
+    <string name="weather_url" translatable="false">https://api.open-meteo.com/v1/forecast</string>
+    <string name="source_url" translatable="false">https://open-meteo.com/</string>
+
+    <string name="app_name">Weather</string>
+    <string name="enter_place">Enter a place</string>
+    <string name="hint">Place or postcode</string>
+    <string name="search">Search</string>
+    <string name="turn_off">Turn off</string>
+    <string name="explanation">Off until you choose a place. The search and then a request about once an hour go to Open-Meteo. The service sees the IP address and the place.</string>
+    <string name="nothing">No place with this name was found.</string>
+    <string name="failed">No answer. Check the connection and try again.</string>
+    <string name="source">Weather data by Open-Meteo.com (CC BY 4.0)</string>
+    <string name="waiting">Loading…</string>
+    <string name="old">No current data</string>
+    <string name="clear_day">Sunny</string>
+    <string name="clear_night">Clear</string>
+    <string name="part">Partly cloudy</string>
+    <string name="cloudy">Cloudy</string>
+    <string name="fog">Fog</string>
+    <string name="drizzle">Drizzle</string>
+    <string name="rain">Rain</string>
+    <string name="freezing">Freezing rain</string>
+    <string name="snow">Snow</string>
+    <string name="showers">Showers</string>
+    <string name="storm">Thunderstorm</string>
+</resources>

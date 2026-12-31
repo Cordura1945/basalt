@@ -13,6 +13,7 @@ $(call inherit-product, device/xiaomi/nabu/device.mk)
 $(call inherit-product, device/basalt/look/look.mk)
 $(call inherit-product, device/basalt/apps/apps.mk)
 $(call inherit-product, device/basalt/note/note.mk)
+$(call inherit-product, device/basalt/weather/weather.mk)
 
 PRODUCT_NAME := nabu
 PRODUCT_DEVICE := nabu

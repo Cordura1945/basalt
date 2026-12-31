@@ -18,7 +18,7 @@ The icons spread over the whole width. Now they sit next to each other on a roun
 
 diff --git a/res/drawable/basalt_dock.xml b/res/drawable/basalt_dock.xml
 new file mode 100644
-index 0000000..792648a
+index 0000000..5b1cee2
 --- /dev/null
 +++ b/res/drawable/basalt_dock.xml
 @@ -0,0 +1,16 @@
@@ -27,38 +27,38 @@ index 0000000..792648a
 +     drawable would. -->
 +<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
 +    <item
-+        android:bottom="-8dp"
-+        android:left="-20dp"
-+        android:right="-20dp"
-+        android:top="-8dp">
++        android:bottom="-9dp"
++        android:left="-16dp"
++        android:right="-16dp"
++        android:top="-9dp">
 +        <shape>
 +            <solid android:color="@color/basalt_dock" />
 +            <stroke android:width="1dp" android:color="@color/basalt_dock_line" />
-+            <corners android:radius="34dp" />
++            <corners android:radius="42dp" />
 +        </shape>
 +    </item>
 +</layer-list>
 diff --git a/res/values-night/basalt.xml b/res/values-night/basalt.xml
 new file mode 100644
-index 0000000..7edde78
+index 0000000..710a90b
 --- /dev/null
 +++ b/res/values-night/basalt.xml
 @@ -0,0 +1,5 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
-+    <color name="basalt_dock">#D1151E26</color>
-+    <color name="basalt_dock_line">#218CDCF0</color>
++    <color name="basalt_dock">#CC0A1214</color>
++    <color name="basalt_dock_line">#6B96EBDC</color>
 +</resources>
 diff --git a/res/values/basalt.xml b/res/values/basalt.xml
 new file mode 100644
-index 0000000..a95e795
+index 0000000..e2bcc63
 --- /dev/null
 +++ b/res/values/basalt.xml
 @@ -0,0 +1,6 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<resources>
-+    <color name="basalt_dock">#DBFFFFFF</color>
-+    <color name="basalt_dock_line">#0F143246</color>
++    <color name="basalt_dock">#D6F8FCFC</color>
++    <color name="basalt_dock_line">#330A5A50</color>
 +    <dimen name="basalt_dock_icon_space">20dp</dimen>
 +</resources>
 diff --git a/src/com/android/launcher3/Hotseat.java b/src/com/android/launcher3/Hotseat.java

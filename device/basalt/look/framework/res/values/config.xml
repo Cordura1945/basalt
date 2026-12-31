@@ -3,14 +3,11 @@
     <!-- Follows the light and the dark theme, see BasaltWallpaper -->
     <string name="default_wallpaper_component" translatable="false">basalt.home/basalt.home.BasaltWallpaper</string>
 
-    <!-- Turquoise of the logo instead of a colour taken from the wallpaper. The user can still
+    <!-- Turquoise of the light in the wallpaper instead of a colour taken from the wallpaper. The user can still
          choose another one in the settings. -->
     <string-array name="theming_defaults" translatable="false">
-        <item>*|TONAL_SPOT|#16D3E6</item>
+        <item>*|VIBRANT|#3FE0CB</item>
     </string-array>
-
-    <!-- Rounded square -->
-    <string name="config_icon_mask" translatable="false">"M50 0C88 0 100 12 100 50C100 88 88 100 50 100C12 100 0 88 0 50C0 12 12 0 50 0Z"</string>
 
     <!-- Defined in fonts_customization.xml -->
     <string name="config_headlineFontFamily" translatable="false">hanken-grotesk</string>

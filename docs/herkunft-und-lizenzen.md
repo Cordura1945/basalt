@@ -2,15 +2,17 @@
 
 Alle Quellen sind auf Commits festgelegt: AOSP und GrapheneOS durch das signierte Manifest `2026121600`, der Rest in
 [`manifests/basalt.xml`](../manifests/basalt.xml). Dieses Repository enthält keine Schlüssel, Passwörter oder ausführbaren Binärdateien.
-Binärdateien sind nur Bilder, eine Schriftart und die Startanimation:
+Binärdateien sind nur Bilder, zwei Schriftarten und die Startanimation:
 
 - Logo und Startanimation in `device/basalt/nabu/media` stammen vom Projektinhaber.
-- Hintergrundbild und App-Symbole in `device/basalt/look` sind für BasaltOS neu gezeichnet. `tools/look/wallpaper.py` und `tools/look/render.py`
-  erzeugen sie aus den Quellen in `tools/look`. Es sind keine Bilder, Symbole oder Schriften von Apple oder GrapheneOS darin.
+- Hintergrundbild und App-Symbole in `device/basalt/look` sind für BasaltOS neu gezeichnet. `tools/look/wallpaper.py`
+  berechnet das Hintergrundbild, die Symbole sind Vektorgrafiken als Text, auch die für F-Droid, Mullvad VPN und Tuta. Es sind keine Bilder, Symbole oder Schriften von Apple oder GrapheneOS darin.
 - Die Schriftart Hanken Grotesk in `device/basalt/look/fonts` ist unverändert aus github.com/google/fonts, Commit
   `d50d12f162efc7bde4ce60f64b03949c56c9f317`, Ordner `ofl/hankengrotesk`. SHA-256:
   `813b3f8fa0965405669a89b38e51bbefd95eef6b8e20d1cb2d8c10cce062662f` (`HankenGrotesk.ttf`),
   `ae5731726ff75301a3cb63f2e98d1babc77d55ab09fb8e229ca75f5bd46fbe32` (`HankenGrotesk-Italic.ttf`).
+- Die Schriftart Fredoka für die großen Uhren ist unverändert aus demselben Commit, Ordner `ofl/fredoka`. SHA-256:
+  `2ba02e68b152868aef9ba28e24b3648c7d457fe6f25c761f2c2c53fb61a73fc8` (`Fredoka.ttf`).
 
 `tools/make_bootanimation.py` macht die Animation aus dem Video (SHA-256 `fb77aa752ec4511221af542f01bff2d051b5e0f6c8662bf76641c714535ca196`,
 nicht im Repository), mit dessen Bildern und Ton. Nur was oben und unten über das Video hinausragt, ist ergänzt.
@@ -30,7 +32,8 @@ nicht im Repository), mit dessen Bildern und Ton. Nur was oben und unten über d
 | Kernel-Patches | GrapheneOS (sm8150), AOSP (`dm-user`), eigene | GPL 2.0 | Autor und Herkunft stehen in jedem Patch |
 | Vendor-Dateien | github.com/TheMuppets | **proprietär**, Xiaomi und Qualcomm | siehe unten |
 | Compiler für den Kernel | AOSP clang-r416183b (Spiegel bei LineageOS) | Apache 2.0 mit LLVM-Ausnahme | Fertige Binärdatei von Google |
-| Schriftart Hanken Grotesk | github.com/google/fonts | SIL Open Font License 1.1 | Lizenztext in `device/basalt/look/fonts/OFL.txt` |
+| Schriftarten Hanken Grotesk und Fredoka | github.com/google/fonts | SIL Open Font License 1.1 | Lizenztexte in `device/basalt/look/fonts/OFL.txt` und `OFL-Fredoka.txt` |
+| Wetter | Eigener Code in `device/basalt/weather` | wie dieses Projekt | Daten von [Open-Meteo](https://open-meteo.com/) (CC BY 4.0, Quelle steht im Fenster der App). Der kostenlose Zugang gilt nur für nicht kommerzielle Nutzung. Vor einer Veröffentlichung von BasaltOS neu prüfen |
 | Aussehen (`device/basalt/look`), Skripte, Tests, Produktdefinition | BasaltOS | Apache 2.0 | |
 
 ## Proprietäre Dateien

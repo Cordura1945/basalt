@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Thu, 31 Dec 2026 14:15:29 +0000
+Subject: [PATCH] Quick settings: fill active tiles with two targets
+
+A tile like Wi-Fi had the colour only behind the icon. On and off are easier
+to tell apart when it looks like the other tiles.
+---
+ .../qs/panels/ui/compose/infinitegrid/Tile.kt       | 13 ++-----------
+ 1 file changed, 2 insertions(+), 11 deletions(-)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
+index 8246178..52d7be2 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
++++ b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/infinitegrid/Tile.kt
+@@ -574,17 +574,8 @@ private object TileDefaults {
+             icon = MaterialTheme.colorScheme.onPrimary,
+         )
+ 
+-    /** An active tile with dual target only show the active color on the icon */
+-    @Composable
+-    @ReadOnlyComposable
+-    fun activeDualTargetTileColors(): TileColors =
+-        TileColors(
+-            background = LocalAndroidColorScheme.current.surfaceEffect1,
+-            iconBackground = MaterialTheme.colorScheme.primary,
+-            label = MaterialTheme.colorScheme.onSurface,
+-            secondaryLabel = MaterialTheme.colorScheme.onSurface,
+-            icon = MaterialTheme.colorScheme.onPrimary,
+-        )
++    /** An active tile with dual target looks like the other active tiles */
++    @Composable @ReadOnlyComposable fun activeDualTargetTileColors(): TileColors = activeTileColors()
+ 
+     @Composable
+     @ReadOnlyComposable

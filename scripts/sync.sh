@@ -72,7 +72,7 @@ if [[ $(cat .repo/basalt-synced 2> /dev/null) != "$state" ]]; then
 fi
 
 mkdir -p device/basalt
-for dir in apps look note nabu nabu-kernel; do
+for dir in apps look note weather nabu nabu-kernel; do
     rsync --archive --checksum --no-times --exclude=/Image --exclude=/dtb --exclude=/dtbo.img --exclude=/headers --exclude=/SHA256SUMS --exclude=.gitignore \
         "$BASALT_DIR/device/basalt/$dir/" "device/basalt/$dir/"
 done
