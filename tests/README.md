@@ -12,10 +12,12 @@
 | `test_scripts.py` | nothing | Backup, build, upload, release and Azure scripts with replaced `adb`, `az`, `curl` and Android build |
 | `test_trim_vendor.py` | `readelf` | Checks that `trim_vendor.py` keeps every program that a start file runs |
 | `test_look.py` | nothing | Home screen, icons and modules in `device/basalt/look` fit together |
+| `test_apps.py` | nothing, or the fetched apps in `APPS` | Pins, signers and modules in `device/basalt/apps` |
+| `test_note.py` | JDK 17 | Format of one-time notes in `device/basalt/note`, compared with results that Cryptgeon could read |
 | `test_boot_sound.py` | `g++`, patched `frameworks/base` | Runs the class that plays the boot sound with a simulated audio service |
 | `check_source.sh` | ShellCheck, xmllint | Scripts, manifest, patch format, no keys or unknown binaries |
 
-The last seven run on GitHub for every pull request and every push to a `claude/` branch (`.github/workflows/checks.yml`).
+The last nine run on GitHub for every pull request and every push to a `claude/` branch (`.github/workflows/checks.yml`).
 
 Kernel for `run_qemu.sh`: `cuttlefish_defconfig`, then `basalt-hardening.config` and `qemu.config` appended to
 `.config`, `make olddefconfig`, `make Image`, with the variables of `scripts/build-kernel.sh`.

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Cryptgeon server, without a slash at the end -->
+    <string name="server" translatable="false">https://cryptgeon.org</string>
+
+    <string name="app_name">One-time note</string>
+    <string name="hint">Write a message</string>
+    <string name="explanation">Deleted after it is read once</string>
+    <string name="create">Create link</string>
+    <string name="working">Encrypting and sending…</string>
+    <string name="ready">Whoever opens this link first reads the message. Don\'t open it yourself.</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="share">Share</string>
+    <string name="failed">Not sent. Check the connection and try again.</string>
+</resources>
