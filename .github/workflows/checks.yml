@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libxml2-utils shellcheck
       - run: tests/check_source.sh
-      - run: python3 -m unittest --verbose tests/test_scripts.py tests/test_trim_vendor.py tests/test_look.py
+      - run: python3 -m unittest --verbose tests/test_scripts.py tests/test_trim_vendor.py tests/test_look.py tests/test_apps.py
       # Same commit as in GRAPHENEOS_TAG in scripts/lib.sh. Update them together.
       - name: Fetch bootanimation (tag 2026121600) and apply the patch
         run: |

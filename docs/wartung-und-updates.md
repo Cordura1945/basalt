@@ -9,17 +9,20 @@ kleine Schicht darüber. Je seltener sie wächst, desto länger bleibt sie pfleg
    `GRAPHENEOS_TAG` und `GRAPHENEOS_MANIFEST_COMMIT` ändern. Die Signatur des Tags prüft `sync.sh`.
 2. **Gerätebaum.** Neue Commits der Zweige in `manifests/basalt.xml` (Attribut `upstream`) ansehen, dann `revision` ändern.
    Wichtig sind `kernel/xiaomi/sm8150`, `device/xiaomi/*`, `hardware/qcom-caf/*` und `vendor/xiaomi/*`.
-3. **Holen und patchen.** `scripts/sync.sh <Verzeichnis>`. Passt ein Patch nicht, hält das Skript an diesem Projekt an. Dort
+3. **Apps.** `tools/update_apps.py` schreibt die aktuellen Versionen von F-Droid und den mitgelieferten Apps in
+   `device/basalt/apps/apps.lock`. Unterschied ansehen, dann mit `scripts/fetch-apps.sh` laden und
+   `APPS=<Ordner> tests/test_apps.py` ausführen. Auf dem Tablet aktualisiert F-Droid sie auch ohne neue Systemversion.
+4. **Holen und patchen.** `scripts/sync.sh <Verzeichnis>`. Passt ein Patch nicht, hält das Skript an diesem Projekt an. Dort
    `git am --3way` verwenden, lösen und mit `tools/export_patches.sh` neu exportieren.
-4. **Schnelle Prüfungen**, zusammen unter 10 Minuten:
+5. **Schnelle Prüfungen**, zusammen unter 10 Minuten:
 
    ```
    basalt/tests/check_product_config.sh .
    basalt/tests/check_sepolicy.py --checkpolicy out/host/linux-x86/bin/checkpolicy .
    AVB=external/avb python3 basalt/tests/test_verify_release.py
    ```
-5. **Bauen.** `build-kernel.sh`, `build.sh`, `release.sh`.
-6. **Testen**, zuerst die kurze Liste im [Testbericht](testbericht.md), dann per Sideload einspielen.
+6. **Bauen.** `build-kernel.sh`, `build.sh`, `release.sh`.
+7. **Testen**, zuerst die kurze Liste im [Testbericht](testbericht.md), dann per Sideload einspielen.
 
 Bei einem Sprung auf eine neue Android-Version zuerst warten, bis LineageOS nabu darauf unterstützt, und die Patches unter
 `patches/system`, `patches/hardware` und `patches/packages` mit deren Stand vergleichen. Einige gehören dort zum Standard.

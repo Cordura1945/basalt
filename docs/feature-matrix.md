@@ -67,6 +67,8 @@ P = Produktkonfiguration ausgewertet, C = nur Quellcode gelesen. Einzelheiten im
 | Vanadium (Browser und WebView) | arm64 | voll, ohne MTE, BTI und PAC | Fertiges, von GrapheneOS signiertes Paket | P | Aktualisiert sich über den App Store unabhängig vom System |
 | Sandboxed Google Play | nur Software | voll | unverändert, nicht vorinstalliert | C | Play Integrity meldet kein geprüftes Gerät. Manche Bank-Apps laufen nicht |
 | App Store, Camera, PDF Viewer | nur Software | voll | Fertige, von GrapheneOS signierte Pakete | P | Qualität der Kamera hängt vom Xiaomi-HAL ab |
+| F-Droid (nicht in GrapheneOS) | – | zusätzlich | App-Store für quelloffene Apps ohne Konto, dazu die Quelle des Guardian Project für Tor Browser und Orbot. Ohne Sonderrechte, fragt vor der ersten Installation um Erlaubnis | C | Man vertraut zusätzlich F-Droid, das die Apps selbst baut und signiert |
+| Mullvad VPN, Tuta, Session (nicht in GrapheneOS) | Mullvad kostet Geld, Tuta braucht ein Konto | zusätzlich | Unveränderte APKs von F-Droid, vorinstalliert ohne Sonderrechte, lassen sich deaktivieren, aber nicht löschen | C | Keine dieser Apps macht anonym. Bei Mullvad sieht statt des Internetanbieters Mullvad die Verbindungen |
 | Seedvault-Sicherung | nur Software | voll | unverändert | P | – |
 | Bis zu 32 Profile, Profil beenden | Speicher | voll | unverändert | C | 6 GB RAM begrenzen gleichzeitig laufende Profile |
 | Einrichtungsassistent | – | angepasst | Eigener Name; die Aufforderung, den Bootloader zu sperren, ist entfernt | C | – |
