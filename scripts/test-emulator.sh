@@ -50,13 +50,13 @@ fi
 process=$!
 trap '"$adb" emu kill > /dev/null 2>&1 || true; sleep 5; kill "$process" 2> /dev/null || true; "$adb" kill-server || true' EXIT
 
-wait_for_start() { # <name for the pictures>
+wait_for_start() { # <name for the pictures, empty for none>
     local end=$((SECONDS + limit * 60)) i=0
     while [[ $(prop sys.boot_completed 2> /dev/null) != 1 ]]; do
         [[ $SECONDS -lt $end ]] || { echo "not started after $limit minutes"; return 1; }
         kill -0 "$process" || { echo "the emulator ended"; return 1; }
         # The boot animation is on the first pictures.
-        [[ $i -ge 40 ]] || picture "$1-$(printf %02d "$i")"
+        [[ -z $1 || $i -ge 40 ]] || picture "$1-$(printf %02d "$i")"
         i=$((i + 1))
         sleep 2
     done
@@ -198,4 +198,41 @@ as_root
 check "data is still there" shell ls /data/local/tmp/basalt-test
 collect restart
 check "no crash after the restart" empty "$results/restart-crashes.txt"
+
+# Two videos of the start up to the launcher: one from the emulator, and one from Android itself, that
+# begins later. No pictures meanwhile, they slow the boot animation down.
+show_launcher() {
+    sleep 25
+    shell input swipe 600 1700 600 500 300
+    sleep 4
+    shell input keyevent KEYCODE_HOME
+    sleep 4
+}
+"$adb" reboot
+"$adb" emu screenrecord start --time-limit 170 --bit-rate 12000000 "$results/video-emulator.webm" \
+    >> "$results/details.txt" 2>&1 || true
+sleep 10
+check "restart for the first video" wait_for_start ""
+show_launcher
+"$adb" emu screenrecord stop >> "$results/details.txt" 2>&1 || true
+sleep 10
+as_root
+"$adb" reboot
+sleep 5
+(
+    timeout 300 "$adb" wait-for-device
+    for ((i = 1; i <= 100; i++)); do
+        # Ends at once with an error as long as the encoder isn't there.
+        timeout 200 "$adb" shell screenrecord --time-limit 120 --bit-rate 12000000 /data/local/tmp/start.mp4 \
+            < /dev/null >> "$results/details.txt" 2>&1 && break
+        sleep 0.3
+    done
+) &
+recorder=$!
+check "restart for the second video" wait_for_start ""
+show_launcher
+shell pkill -INT screenrecord || true
+wait "$recorder" || true
+"$adb" pull /data/local/tmp/start.mp4 "$results/video-android.mp4" >> "$results/details.txt" 2>&1 || true
+check "videos of the start" ls -l "$results/video-emulator.webm" "$results/video-android.mp4"
 exit "$failed"
