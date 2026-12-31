@@ -308,6 +308,11 @@ prepare_disk() {
 
 emulator() {
     local place result
+    # Only test the finished build again, with the test of this commit.
+    if [[ $task == emulator-test ]]; then
+        [[ -d $(cat "$EMULATOR/build/last-emulator") ]] || finish "emulator-test: FAILED, there is no build" 1
+        touch "$BASE/steps/emulator-build" "$BASE/steps/emulator-upload"
+    fi
     step emulator-build 2 3d env KEEP_GOING=1 GOMEMLIMIT=50GiB \
         "$BASE/basalt/scripts/build-emulator.sh" "$BASE/src"
     result=$(cat "$EMULATOR/build/last-emulator")
@@ -368,9 +373,11 @@ as_builder git config --global color.ui false
 as_builder mkdir -p "$BASE/src"
 cd "$BASE/src"
 
-# "emulator" builds and tests the version for the Android emulator instead.
+# "emulator" builds and tests the version for the Android emulator instead, "emulator-test" only tests
+# the last one again.
 task=$(cat "$BASE/basalt/scripts/server-task" 2> /dev/null)
-[[ $task != emulator ]] || prepare_disk
+[[ $task != emulator* ]] || prepare_disk
+[[ $task != emulator-test ]] || emulator
 if [[ $task == emulator ]]; then
     step check-host 1 10m env BASALT_NEEDED_GB=150 "$BASE/basalt/scripts/check-host.sh" "$EMULATOR"
 else

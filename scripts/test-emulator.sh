@@ -65,20 +65,73 @@ wait_for_start() { # <name for the pictures>
 collect() { # <name>
     timeout 120 "$adb" logcat -b all -d > "$results/$1-logcat.txt" < /dev/null || true
     shell dmesg > "$results/$1-dmesg.txt" || true
-    grep -hE 'FATAL EXCEPTION|Fatal signal|ANR in |WATCHDOG|kernel panic' "$results/$1-logcat.txt" \
-        > "$results/$1-crashes.txt" || true
+    # The emulator has no UWB chip, its service for it ends again and again. The tablet doesn't have it.
+    local uwb
+    uwb=$(sed -nE 's/.* tid: ([0-9]+),.*hardware\.uwb-service <<<.*/\1/p' "$results/$1-logcat.txt" | sort -u | paste -sd '|')
+    grep -hE 'FATAL EXCEPTION|Fatal signal|ANR in |WATCHDOG|kernel panic' "$results/$1-logcat.txt" |
+        grep -vE "pid (${uwb:-none}) \\(android.hardwar\\)" > "$results/$1-crashes.txt" || true
     grep -hE 'avc: +denied' "$results/$1-logcat.txt" "$results/$1-dmesg.txt" | sort -u > "$results/$1-denials.txt" || true
 }
 
-check "system starts" wait_for_start start
+as_root() {
+    "$adb" root > /dev/null 2>&1 || true
+    timeout 60 "$adb" wait-for-device
+}
+# Tap on the first button with one of these texts, in this order.
+press() { # <text>...
+    shell uiautomator dump /data/local/tmp/window.xml > /dev/null 2>&1 || return 1
+    shell cat /data/local/tmp/window.xml > "$results/window.xml" || return 1
+    local place
+    place=$(python3 -I - "$results/window.xml" "$@" << 'EOF'
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+nodes = list(ET.parse(sys.argv[1]).iter("node"))
+for text in sys.argv[2:]:
+    for node in nodes:
+        if text.lower() in (node.get("text", "").lower(), node.get("content-desc", "").lower()) \
+                and node.get("enabled") == "true":
+            left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
+            print((left + right) // 2, (top + bottom) // 2)
+            sys.exit()
+sys.exit(1)
+EOF
+    ) || return 1
+    # shellcheck disable=SC2086
+    shell input tap $place
+}
+
+check "system starts" wait_for_start first
 if [[ $failed -ne 0 ]]; then
-    collect start
+    collect first
     exit 1
 fi
+sleep 20
+as_root
+
+# The settings of AOSP for an emulated tablet turn on the desktop windows, but not the freeform
+# windows that they need, and SystemUI crashes. They are off on the tablet, so do the same here.
+for name in isDesktopModeSupported canInternalDisplayHostDesktops; do
+    shell cmd overlay fabricate --target android --name "$name" "android:bool/config_$name" 0x12 0 \
+        >> "$results/details.txt" 2>&1 || true
+    shell cmd overlay enable --user 0 "com.android.shell:$name" >> "$results/details.txt" 2>&1 || true
+done
+# SdkSetup of the emulator marks the device as set up, the setup assistant ends at once then.
+shell pm disable-user --user 0 com.android.sdksetup >> "$results/details.txt" 2>&1 || true
+shell pm enable --user 0 app.grapheneos.setupwizard >> "$results/details.txt" 2>&1 || true
+shell settings put secure user_setup_complete 0 || true
+shell settings put global device_provisioned 0 || true
+shell cmd overlay list android >> "$results/details.txt" 2>&1 || true
+shell sync
+"$adb" reboot
+sleep 20
+check "system starts like on the tablet" wait_for_start start
 sleep 60
 picture setup
-"$adb" root > /dev/null 2>&1 || true
-timeout 60 "$adb" wait-for-device
+as_root
+check "no desktop windows" bash -c \
+    '[[ $("$0" shell cmd overlay lookup android android:bool/config_isDesktopModeSupported | tr -d "\r") == false ]]' "$adb"
 collect start
 
 check "SELinux is enforcing" bash -c '[[ $("$0" shell getenforce | tr -d "\r") == Enforcing ]]' "$adb"
@@ -90,6 +143,11 @@ check "boot animation of BasaltOS" bash -c \
     "$adb" "$BASALT_DIR/device/basalt/nabu/media/bootanimation.zip"
 check "setup assistant is shown" bash -c \
     '"$0" shell dumpsys activity activities | grep -m 1 -i "ResumedActivity.*setupwizard"' "$adb"
+for ((i = 1; i <= 15; i++)); do
+    press Start "Get started" Next Skip Continue Done Finish >> "$results/details.txt" 2>&1 || break
+    sleep 4
+    picture "setup-$(printf %02d "$i")"
+done
 grep -iE 'bootanim|audioserver' "$results/start-logcat.txt" > "$results/boot-sound.txt" || true
 
 # Skip the setup and look at the system behind it.
@@ -134,6 +192,7 @@ sleep 20
 check "restart" wait_for_start restart
 sleep 30
 picture restart
+as_root
 check "data is still there" shell ls /data/local/tmp/basalt-test
 collect restart
 check "no crash after the restart" empty "$results/restart-crashes.txt"
