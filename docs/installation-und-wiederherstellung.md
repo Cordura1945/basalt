@@ -95,6 +95,8 @@ Entsperren also nicht wochenlang aufschieben.
    [USB-Treiber von Google](https://developer.android.com/studio/run/win-usb). Dasselbe gilt für `adb` in der Recovery.
 3. Akku über 60 %, gutes Kabel, kein USB-Hub. Dann `flash_all` aus dem Fastboot-Paket ausführen, nicht
    `flash_all_lock`. Nicht unterbrechen.
+   Bricht es mit einem Fehler ab: in Fastboot bleiben, **nicht neu starten**, die Fehlermeldung festhalten und erst die
+   Ursache klären. `boot` ist dann schon gelöscht, ein Neustart gelingt nicht mehr.
 4. HyperOS einmal starten und WLAN, Ton, Kamera, Stift und Laden prüfen.
 
 Damit ist die Firmware aktuell, und der Rettungsweg ist einmal erprobt, bevor er gebraucht wird.
@@ -165,4 +167,5 @@ Updates auf dem Tablet nicht erprobt sind.
 
 ## Zurück zu HyperOS
 
-Phase 2 ausführen. Der Bootloader bleibt auch dann entsperrt, HyperOS läuft so.
+Phase 2 ausführen, mit eigener Freigabe. Nach der Installation von BasaltOS ist Slot b normal, `pruefen.ps1` läuft dann
+ohne `-ErwarteterSlot a`. Der Bootloader bleibt auch dann entsperrt, HyperOS läuft so.
