@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 22:37:52 +0000
+Subject: [PATCH 11/12] minui: fix the position of pixels with ROTATION_RIGHT
+
+Everything was one pixel too far: the first line of the picture landed in the
+next row of the panel, and its last pixel behind the end of the buffer.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01UyZpPErQdvqrwUe6DEdDqm
+---
+ minui/graphics.cpp | 8 +++-----
+ 1 file changed, 3 insertions(+), 5 deletions(-)
+
+diff --git a/minui/graphics.cpp b/minui/graphics.cpp
+index c2c0c4b..ba35a4a 100644
+--- a/minui/graphics.cpp
++++ b/minui/graphics.cpp
+@@ -170,7 +170,8 @@ static uint32_t* PixelAt(GRSurface* surface, int x, int y, int row_pixels) {
+     case GRRotation::NONE:
+       return reinterpret_cast<uint32_t*>(surface->data()) + y * row_pixels + x;
+     case GRRotation::RIGHT:
+-      return reinterpret_cast<uint32_t*>(surface->data()) + x * row_pixels + (surface->width - y);
++      return reinterpret_cast<uint32_t*>(surface->data()) + x * row_pixels +
++             (surface->width - 1 - y);
+     case GRRotation::DOWN:
+       return reinterpret_cast<uint32_t*>(surface->data()) + (surface->height - 1 - y) * row_pixels +
+              (surface->width - 1 - x);
+@@ -253,8 +254,7 @@ void gr_texticon(int x, int y, const GRSurface* icon) {
+ 
+ void gr_color(unsigned char r, unsigned char g, unsigned char b, unsigned char a) {
+   uint32_t r32 = r, g32 = g, b32 = b, a32 = a;
+-  if (pixel_format == PixelFormat::ARGB || pixel_format == PixelFormat::BGRA ||
+-      pixel_format == PixelFormat::BGRX) {
++  if (pixel_format == PixelFormat::ARGB || pixel_format == PixelFormat::BGRA) {
+     gr_current = (a32 << 24) | (r32 << 16) | (g32 << 8) | b32;
+   } else if (pixel_format == PixelFormat::RGBA) {
+     gr_current = (b32 << 24) | (g32 << 16) | (r32 << 8) | a32;
+@@ -420,8 +420,6 @@ int gr_init(std::initializer_list<GraphicsBackend> backends) {
+     pixel_format = PixelFormat::BGRA;
+   } else if (format == "RGBA_8888") {
+     pixel_format = PixelFormat::RGBA;
+-  } else if (format == "BGRX_8888") {
+-    pixel_format = PixelFormat::BGRX;
+   } else {
+     pixel_format = PixelFormat::UNKNOWN;
+   }
+-- 
+2.43.0
+

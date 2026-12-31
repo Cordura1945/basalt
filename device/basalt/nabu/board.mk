@@ -16,3 +16,9 @@ BOARD_VENDOR_SEPOLICY_DIRS += $(BASALT_PATH)/sepolicy/vendor
 
 # Read by script/generate-release.sh
 TARGET_GENERATE_RELEASE_ENV_FILE := $(BASALT_PATH)/env-for-generate-release.sh
+
+# BasaltRecovery, see patches/bootable/recovery. In landscape like the start menu (BR_TURN in
+# bootmenu/br_draw.h). The right edge of the panel is on top, as in the device tree of Linux for nabu
+# (rotation = <90>). Also turns the picture that shows the charging battery. Not tested on the tablet.
+TARGET_RECOVERY_UI_LIB := librecovery_ui_basalt
+TARGET_RECOVERY_DEFAULT_ROTATION := ROTATION_RIGHT

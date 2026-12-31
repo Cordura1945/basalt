@@ -19,7 +19,11 @@ static void check(const char *name, int ok)
 
 static uint32_t pixel(unsigned x, unsigned y)
 {
+#if BR_PORTRAIT
+    return fb[br_at(y + 480u, 1599u - (x - 480u))];
+#else
     return fb[br_at(x, y)];
+#endif
 }
 
 int main(void)
@@ -32,7 +36,13 @@ int main(void)
         memcpy(whole[i], fb, sizeof whole[i]);
         /* The selected entry is bright, the other one dark, the corners are black */
         ok &= (pixel(640, 610 + 272 * i) & 255) > 75 && (pixel(640, 610 + 272 * (1 - i)) & 255) < 35;
-        ok &= !pixel(0, 0) && !pixel(2559, 0) && !pixel(0, 1599) && !pixel(2559, 1599);
+        ok &= !fb[0] && !fb[BR_WIDTH-1] && !fb[BR_PIXELS-BR_WIDTH] && !fb[BR_PIXELS-1];
+        /* The small key legend must be visible in both orientations. */
+        int legend = 0;
+        for (unsigned y = 1280; y < 1360; y++)
+            for (unsigned x = 660; x < 1900; x++)
+                legend += (pixel(x, y) & 255) > 85;
+        ok &= legend > 2000;
     }
     check("both pictures", ok);
 

@@ -7,6 +7,11 @@
 #include <stdint.h>
 #include "br_frames.h"
 
+#ifndef BR_PORTRAIT
+#error "br_frames.h is from an older pack.cjs"
+#endif
+
+// 90: the right edge of the panel is on top, the same as ROTATION_RIGHT in device/basalt/nabu/board.mk
 #ifndef BR_TURN
 #define BR_TURN 90
 #endif
@@ -101,5 +106,9 @@ static void br_countdown(volatile uint32_t *dst, unsigned capacity, int remainin
     unsigned lit = 1320u * (unsigned)remaining / total;
     for (unsigned x = 0; x < 1320u; x++)
         for (unsigned y = 788u; y < 796u; y++)
+#if BR_PORTRAIT
+            dst[br_at(y + 480u, 1599u - (140u + x))] = x < lit ? 0xb8faffu : 0x09516au;
+#else
             dst[br_at(620u + x, y)] = x < lit ? 0xb8faffu : 0x09516au;
+#endif
 }

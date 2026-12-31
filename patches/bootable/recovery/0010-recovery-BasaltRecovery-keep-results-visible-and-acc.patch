@@ -1,0 +1,235 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 05:28:34 +0000
+Subject: [PATCH 10/12] recovery: BasaltRecovery: keep results visible and
+ accept taps with an unchanged axis
+
+Open the original list with the log when something was printed since the last
+menu. Otherwise a failed sideload, wipe or mount is covered by the Basalt page.
+
+Follow the position of slot 0 between contacts. The kernel does not report an
+axis again whose value is unchanged (input_handle_abs_event), such taps were lost.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01UyZpPErQdvqrwUe6DEdDqm
+---
+ recovery_ui/basalt/device.cpp | 41 +++++++++++++++++++++++------------
+ recovery_ui/basalt/touch.cpp  | 25 +++++++++++++++------
+ recovery_ui/basalt/touch.h    |  9 ++++++--
+ 3 files changed, 52 insertions(+), 23 deletions(-)
+
+diff --git a/recovery_ui/basalt/device.cpp b/recovery_ui/basalt/device.cpp
+index 40cf335..47ddc43 100644
+--- a/recovery_ui/basalt/device.cpp
++++ b/recovery_ui/basalt/device.cpp
+@@ -3,6 +3,7 @@
+ #include "touch.h"
+ #include "recovery_ui/screen_ui.h"
+ #include <algorithm>
++#include <cstdarg>
+ #include <functional>
+ #include <memory>
+ #include <mutex>
+@@ -25,6 +26,9 @@ class BasaltUI final : public ScreenRecoveryUI {
+     // All warnings, confirmations, log viewers and Fastbootd stay upstream.
+     if (menu_only || !headers.empty() || &items!=&owner_->Device::GetMenuItems())
+       return ScreenRecoveryUI::ShowMenu(headers,items,initial,menu_only,handler);
++    // A result printed since the last menu, such as a failed update, must not vanish behind the
++    // Basalt page: open the original list first, it shows the log. "Back" leads to Basalt.
++    bool original=false;
+     FlushKeys();
+     if (IsKeyInterrupted()) return size_t(KeyError::INTERRUPTED);
+     {
+@@ -35,11 +39,25 @@ class BasaltUI final : public ScreenRecoveryUI {
+       // lookup in g_menu_actions, after upstream runtime filtering.
+       for (size_t i=0;i<items.size();i++) enabled_.push_back(owner_->Device::InvokeMenuItem(i));
+       enabled_.push_back(Device::REBOOT_RECOVERY);
+-      active_=true;
++      original=printed_;
++      printed_=false;
++      active_=!original;
+       failed_=false;
+       update_screen_locked();
+     }
+     for (;;) {
++      if (original) {
++        original=false;
++        List list=items;
++        list.push_back("Back to BasaltRecovery");
++        auto pos=ScreenRecoveryUI::ShowMenu({},list,items.size(),true,handler);
++        if (pos!=items.size()) return pos;
++        FlushKeys();
++        std::lock_guard<std::mutex> guard(updateMutex);
++        view_.open(Page::Home);
++        active_=true;
++        update_screen_locked();
++      }
+       bool fallback;
+       {
+         std::lock_guard<std::mutex> guard(updateMutex);
+@@ -56,7 +74,6 @@ class BasaltUI final : public ScreenRecoveryUI {
+       }
+       if (key==int(KeyError::TIMED_OUT) || !IsTextVisible()) continue;
+       const int cmd=key>KEY_MAX ? Device::kNoAction : handler(key,true);
+-      bool original=false;
+       size_t result=0;
+       bool chosen=false;
+       {
+@@ -97,21 +114,17 @@ class BasaltUI final : public ScreenRecoveryUI {
+       }
+       close();
+       if (chosen) return result;
+-      List list=items;
+-      list.push_back("Back to BasaltRecovery");
+-      auto pos=ScreenRecoveryUI::ShowMenu({},list,items.size(),true,handler);
+-      if (pos!=items.size()) return pos;
+-      FlushKeys();
+-      {
+-        std::lock_guard<std::mutex> guard(updateMutex);
+-        view_.open(Page::Home);
+-        active_=true;
+-        update_screen_locked();
+-      }
+     }
+   }
+ 
+  protected:
++  void PrintV(const char* fmt,bool copy_to_stdout,va_list ap) override {
++    {
++      std::lock_guard<std::mutex> guard(updateMutex);
++      printed_=true;
++    }
++    ScreenRecoveryUI::PrintV(fmt,copy_to_stdout,ap);
++  }
+   void draw_screen_locked() override {
+     if (!active_ || !show_text || failed_) {
+       touch_->hide();
+@@ -138,7 +151,7 @@ class BasaltUI final : public ScreenRecoveryUI {
+   }
+   Device* owner_;
+   std::shared_ptr<Touch> touch_=std::make_shared<Touch>();
+-  bool active_=false,failed_=false;
++  bool active_=false,failed_=false,printed_=false;
+   View view_{};
+   Actions enabled_;
+ };
+diff --git a/recovery_ui/basalt/touch.cpp b/recovery_ui/basalt/touch.cpp
+index 2c8ac6f..df571b8 100644
+--- a/recovery_ui/basalt/touch.cpp
++++ b/recovery_ui/basalt/touch.cpp
+@@ -19,6 +19,13 @@ bool read_range(int fd,Range* r) {
+   *r={x.minimum,x.maximum,y.minimum,y.maximum};
+   return r->right>r->left && r->bottom>r->top;
+ }
++bool read_position(int fd,int* x,int* y) {
++  // Slot 0 only. The first member is the requested code, see EVIOCGMTSLOTS.
++  struct { uint32_t code; int32_t value[1]; } px{ABS_MT_POSITION_X,{0}},py{ABS_MT_POSITION_Y,{0}};
++  if (ioctl(fd,EVIOCGMTSLOTS(sizeof(px)),&px)<0 || ioctl(fd,EVIOCGMTSLOTS(sizeof(py)),&py)<0) return false;
++  *x=px.value[0];*y=py.value[0];
++  return true;
++}
+ namespace {
+ constexpr int kBase=KEY_MAX+1;
+ constexpr int kStride=16;
+@@ -27,7 +34,7 @@ int scale(int value,int low,int high,int size) {
+ }
+ }
+ void Touch::reset() {
+-  active_=invalid_=ended_=x_seen_=y_seen_=pressed_=tracking_=false;
++  active_=invalid_=ended_=pressed_=tracking_=false;
+ }
+ void Touch::show(const View& v,int count,Geometry g) {
+   std::lock_guard<std::mutex> l(lock_);
+@@ -79,7 +86,7 @@ bool Touch::point(int& x,int& y) const {
+ }
+ int Touch::finish() {
+   if (!active_) return 0;
+-  if (!invalid_ && x_seen_ && y_seen_) {
++  if (!invalid_ && x_known_ && y_known_) {
+     int x=0,y=0;
+     if (!point(x,y)) invalid_=true;
+     else if (!pressed_) { first_x_=x;first_y_=y;pressed_=true; }
+@@ -101,15 +108,22 @@ int Touch::event(int fd,const input_event& ev) {
+               (ev.code>=BTN_TOOL_PEN && ev.code<=BTN_TOOL_QUADTAP));
+   if (ev.type!=EV_SYN && ev.type!=EV_ABS && !button) return -1;
+   std::lock_guard<std::mutex> l(lock_);
+-  if (!count_) return 0;
+   if (fd_==-1 && (ev.type==EV_ABS || button)) {
+     Range range{};
+     if (!calibrate_(fd,&range)) return 0;
+     fd_=fd;range_=range;
++    x_known_=y_known_=position_(fd,&x_,&y_);
+   }
+   if (fd!=fd_) return 0;
++  // Slot and position are followed even while no Basalt page is shown.
++  if (ev.type==EV_ABS) {
++    if (ev.code==ABS_MT_SLOT) slot_=ev.value;
++    else if (slot_==0 && ev.code==ABS_MT_POSITION_X) { x_=ev.value;x_known_=true; }
++    else if (slot_==0 && ev.code==ABS_MT_POSITION_Y) { y_=ev.value;y_known_=true; }
++  }
++  if (!count_) return 0;
+   if (ev.type==EV_SYN) {
+-    if (ev.code==SYN_DROPPED) { reset();slot_=0; }
++    if (ev.code==SYN_DROPPED) { reset();slot_=0;x_known_=y_known_=position_(fd,&x_,&y_); }
+     else if (ev.code==SYN_REPORT) return finish();
+     return 0;
+   }
+@@ -121,7 +135,6 @@ int Touch::event(int fd,const input_event& ev) {
+     return 0;
+   }
+   if (ev.code==ABS_MT_SLOT) {
+-    slot_=ev.value;
+     if (slot_!=0 && active_) invalid_=true;
+   } else if (slot_==0) {
+     switch (ev.code) {
+@@ -129,8 +142,6 @@ int Touch::event(int fd,const input_event& ev) {
+         if (ev.value<0) ended_=true;
+         else { begin(); if (tracking_) invalid_=true; tracking_=true; }
+         break;
+-      case ABS_MT_POSITION_X: if(active_) { x_=ev.value; x_seen_=true; } break;
+-      case ABS_MT_POSITION_Y: if(active_) { y_=ev.value; y_seen_=true; } break;
+       default: break;
+     }
+   }
+diff --git a/recovery_ui/basalt/touch.h b/recovery_ui/basalt/touch.h
+index 7561b36..5a899ca 100644
+--- a/recovery_ui/basalt/touch.h
++++ b/recovery_ui/basalt/touch.h
+@@ -8,12 +8,15 @@ namespace basalt {
+ struct Range { int left, right, top, bottom; };
+ using Calibrate = bool (*)(int, Range*);
+ bool read_range(int fd, Range* range);
++using Position = bool (*)(int, int*, int*);
++bool read_position(int fd, int* x, int* y);
+ 
+ // The input thread owns the contact. The menu thread changes the active
+ // viewport under the same mutex. Never store a UI pointer in this object.
+ class Touch {
+  public:
+-  explicit Touch(Calibrate get=read_range) : calibrate_(get) {}
++  explicit Touch(Calibrate get=read_range,Position position=read_position)
++      : calibrate_(get),position_(position) {}
+   void show(const View& v, int count, Geometry g);
+   void hide();
+   int event(int fd, const input_event& e);
+@@ -24,14 +27,16 @@ class Touch {
+   bool point(int& x,int& y) const;
+   int finish();
+   Calibrate calibrate_;
++  Position position_;
+   std::mutex lock_;
+   unsigned generation_=1;
+   View view_{};
+   Geometry geometry_{};
+   Range range_{};
+   int count_=0, fd_=-1, slot_=0;
+-  bool active_=false, invalid_=false, ended_=false, x_seen_=false, y_seen_=false;
++  bool active_=false, invalid_=false, ended_=false, x_known_=false, y_known_=false;
+   bool pressed_=false, tracking_=false;
++  // Last position of slot 0, kept between contacts: the kernel does not repeat unchanged values.
+   int x_=0,y_=0,first_x_=0,first_y_=0;
+ };
+ }  // namespace basalt
+-- 
+2.43.0
+

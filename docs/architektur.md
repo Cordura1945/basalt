@@ -25,6 +25,7 @@ gewählt, weil GrapheneOS nur seinen neuesten Zweig mit Sicherheitsupdates verso
 | `libion`, `libdmabufheap` | ION-Speicher | alte Qualcomm-HALs |
 | `dng_sdk`, `libjxl`, `google-highway`, `skia`, `XMP-Toolkit-SDK` | Bibliotheken auch für die Vendor-Partition | eine Kameradatei von Xiaomi braucht `libdng_sdk` |
 | `bootable/recovery` | Qualcomm-Displaytreiber | sonst bleibt die Recovery dunkel |
+| `bootable/recovery` | Oberfläche BasaltRecovery (`recovery_ui/basalt`) mit Touch, ein Rechenfehler im Querformat behoben | Bedienung auf Deutsch. Paketprüfung, ADB, Installation, Löschen und alle Rückfragen sind unverändert. Lässt sich die Oberfläche nicht zeichnen, erscheint das Originalmenü |
 | `frameworks/base` | USB-Sperre auch für HIDL-USB-HAL | Das Original wirft hier einen Fehler im Systemdienst |
 | `build/make` | Namespaces im BoardConfig, Info-App entfernt | Qualcomm-Baum, eigener Name |
 | `build/soong` | Pfade in `PRODUCT_COPY_FILES` werden genau verglichen | sonst bricht der Build bei `vendor/firmware_mnt` ab |

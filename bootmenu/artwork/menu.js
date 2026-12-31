@@ -60,6 +60,9 @@ function bootFrame(g,chosen=0,remaining=0) {
   windowsMark(g,384,BOOT.y+pitch+15,82);
   g.font='400 64px BasaltUI, sans-serif';g.fillStyle='#fbfcfe';g.textAlign='left';g.textBaseline='alphabetic';
   g.fillText('Windows 11',523,BOOT.y+pitch+79,355);
+  // Visible in both states. The countdown and selection remain independent.
+  g.textAlign='center';g.fillStyle='#a5b3bc';g.font='400 20px BasaltUI, sans-serif';
+  g.fillText('Lautstärke zum Auswählen    ·    Ein/Aus zum Starten',640,665,615);
   if(remaining>0) {
     g.fillStyle='#09516a';g.fillRect(x,y+h-4,w,4);
     g.fillStyle='#b8faff';g.fillRect(x,y+h-4,Math.round(w*Math.min(remaining,1)),4);

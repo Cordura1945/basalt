@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests of the boot menu that need neither an emulator nor the source tree of Android."""
 import pathlib
+import re
 import struct
 import subprocess
 import sys
@@ -76,6 +77,13 @@ class Keys(unittest.TestCase):
         for turn in (90, 270):
             with self.subTest(turn):
                 self.run_c("test_draw.c", options=[f"-DBR_TURN={turn}"])
+
+    def test_same_direction_as_recovery(self):
+        # Otherwise one of them is upside down.
+        turn = re.search(r"#define BR_TURN (\d+)", (ROOT / "bootmenu/br_draw.h").read_text())[1]
+        rotation = re.search(r"TARGET_RECOVERY_DEFAULT_ROTATION := (\w+)",
+                             (ROOT / "device/basalt/nabu/board.mk").read_text())[1]
+        self.assertEqual(rotation, {"90": "ROTATION_RIGHT", "270": "ROTATION_LEFT"}[turn])
 
 
 if __name__ == "__main__":

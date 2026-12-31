@@ -120,7 +120,8 @@ Damit ist die Firmware aktuell, und der Rettungsweg ist einmal erprobt, bevor er
    ```
 
    Ohne `--disable-verity` und ohne `--disable-verification`.
-3. Tablet ausschalten, Lauter + Ein/Aus halten, bis das Xiaomi-Logo erscheint. Es startet die Recovery.
+3. Tablet ausschalten, Lauter + Ein/Aus halten, bis das Xiaomi-Logo erscheint. Es startet die Recovery. Zeigt sie kein Menü,
+   Ein/Aus halten und kurz Lauter drücken.
 4. Noch vor der Installation die gerätespezifischen Partitionen sichern (liest nur):
 
    ```
@@ -136,7 +137,8 @@ Damit ist die Firmware aktuell, und der Rettungsweg ist einmal erprobt, bevor er
    **Nur weitermachen, wenn das Skript ohne Fehler endet und die Datei `COMPLETE` da ist.** Persönliche Daten und die schon
    ersetzten Boot-Images sind nicht enthalten.
    Die Sicherung enthält Schlüssel und Seriennummern. Verschlüsselt und an zwei Orten aufbewahren.
-5. In der Recovery „Factory reset“, danach „Apply update“ und „Apply from ADB“:
+5. In der Recovery „Wartung“, „Werkseinstellungen“ und die englische Rückfrage bestätigen, danach „Systemupdate“ und
+   „Update über ADB“ (im Originalmenü: „Factory reset“, „Apply update“ und „Apply from ADB“):
 
    ```
    adb sideload nabu-ota_update-<Nummer>.zip
