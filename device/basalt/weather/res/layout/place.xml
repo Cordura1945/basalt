@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/outside"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="24dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/panel"
+        android:clickable="true"
+        android:focusable="false"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:id="@+id/title"
+            style="@style/Text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:accessibilityHeading="true"
+            android:text="@string/app_name"
+            android:textFontWeight="700"
+            android:textSize="21sp" />
+
+        <EditText
+            android:id="@+id/text"
+            style="@style/Text"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="@drawable/field"
+            android:drawableStart="@drawable/search"
+            android:drawablePadding="14dp"
+            android:gravity="center_vertical"
+            android:hint="@string/hint"
+            android:imeOptions="actionSearch|flagNoPersonalizedLearning|flagNoExtractUi"
+            android:importantForAutofill="no"
+            android:inputType="text|textCapWords|textNoSuggestions"
+            android:paddingHorizontal="20dp"
+            android:saveEnabled="false"
+            android:textColorHint="@color/text_muted"
+            android:textSize="18sp" />
+
+        <!-- The places that were found -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:id="@+id/places"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="8dp" />
+        </ScrollView>
+
+        <TextView
+            android:id="@+id/status"
+            style="@style/Text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/explanation"
+            android:textColor="@color/text_muted"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <!-- Required by the licence of the data -->
+            <TextView
+                android:id="@+id/source"
+                style="@style/Text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:paddingVertical="14dp"
+                android:text="@string/source"
+                android:textColor="@color/accent"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/off"
+                style="@style/Button"
+                android:layout_marginStart="10dp"
+                android:text="@string/turn_off"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/search"
+                style="@style/Button"
+                android:layout_marginStart="10dp"
+                android:text="@string/search" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

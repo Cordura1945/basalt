@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Follows the light and the dark theme, see BasaltWallpaper -->
+    <string name="default_wallpaper_component" translatable="false">basalt.home/basalt.home.BasaltWallpaper</string>
+
+    <!-- Turquoise of the look instead of a colour taken from the wallpaper. The user can still
+         choose another one in the settings. -->
+    <string-array name="theming_defaults" translatable="false">
+        <item>*|VIBRANT|#3FE0CB</item>
+    </string-array>
+
+    <!-- Defined in fonts_customization.xml -->
+    <string name="config_headlineFontFamily" translatable="false">hanken-grotesk</string>
+    <string name="config_headlineFontFamilyMedium" translatable="false">hanken-grotesk-medium</string>
+    <string name="config_bodyFontFamily" translatable="false">hanken-grotesk</string>
+    <string name="config_bodyFontFamilyMedium" translatable="false">hanken-grotesk-medium</string>
+</resources>

@@ -23,6 +23,8 @@ threads=$(ulimit -n)
 # Most of the space is already used when the sources are there.
 needed=400
 [[ ! -d $dir/.repo ]] || needed=30
+# The output of an earlier build is mostly replaced, a repeated build took less than 5 GiB more.
+[[ ! -s $dir/releases/last-build ]] || needed=20
 needed=${BASALT_NEEDED_GB:-$needed}
 
 check "Linux on x86_64" test "$(uname -sm)" = "Linux x86_64"

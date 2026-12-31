@@ -1,0 +1,7 @@
+# Apps that scripts/fetch-apps.sh downloads. Written by tools/update_apps.py, which checks the
+# signature of the F-Droid index. The signer is the SHA-256 of the certificate of the APK.
+# module package version-code sha256 signer
+BasaltFDroid org.fdroid.fdroid 2000053 dac55a0d17b1edf7e7286b48cfbd70c7c52fbb32a00af062c68830a437c47959 43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab
+BasaltMullvad net.mullvad.mullvadvpn 26149000 6be03aaee5947ff98114953da455ed1fdab5063eebb8063421f90a3b4d18d1d6 e1b66af1ac4869a33b091f81dcbd577bf8dcfe9125ddde3381bfff91813331ec
+BasaltSimpleX chat.simplex.app 410 2841d5ddcfe9537be5c2887ceb5dd8f07dceeb9cab49becfa46fe4b37e59fac5 aec195dcfd4614bd3a91ec26d1d514c87571c5cc8dcf48083f9283143ca2b9a6
+BasaltTuta de.tutao.tutanota 396770 097efac9eacb2a9fb5a838939870b8b5e649e553bf7961520307df3996d7b6d9 fc1932e08464aefcae82597dc0fc9d04c08b24aa09d1f950df20ea81234f30cb

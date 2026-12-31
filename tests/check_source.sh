@@ -20,6 +20,11 @@ while IFS= read -r file; do
     case $file in
         # The logo, and the animation from tools/make_bootanimation.py
         device/basalt/nabu/media/logo.png | device/basalt/nabu/media/bootanimation.zip) ;;
+        # Wallpaper from tools/look/wallpaper.py, and the fonts.
+        # docs/herkunft-und-lizenzen.md says where it comes from.
+        device/basalt/look/home/res/drawable*-nodpi/wallpaper.jpg) ;;
+        device/basalt/look/fonts/HankenGrotesk.ttf | device/basalt/look/fonts/HankenGrotesk-Italic.ttf | \
+            device/basalt/look/fonts/Fredoka.ttf) ;;
         keys/* | */keys/* | *.pk8 | *.pem | *.key | *.jks | *.p12) fail "key file: $file" ;;
         *) [[ ! -s $file ]] || grep -qI '' "$file" || fail "unknown binary: $file" ;;
     esac

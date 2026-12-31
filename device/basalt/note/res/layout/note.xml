@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/outside"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="24dp">
+
+    <LinearLayout
+        android:id="@+id/card"
+        android:layout_width="660dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/card"
+        android:clickable="true"
+        android:focusable="false"
+        android:orientation="vertical"
+        android:padding="26dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/circle"
+                android:contentDescription="@null"
+                android:padding="12dp"
+                android:src="@drawable/flame" />
+
+            <TextView
+                style="@style/Text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_weight="1"
+                android:accessibilityHeading="true"
+                android:text="@string/app_name"
+                android:textFontWeight="700"
+                android:textSize="21sp" />
+        </LinearLayout>
+
+        <!-- The message, then the link. The keyboard is asked not to learn from it.
+             The weight lets the field shrink when the keyboard leaves little space. -->
+        <EditText
+            android:id="@+id/text"
+            style="@style/Text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="14dp"
+            android:layout_weight="1"
+            android:background="@drawable/field"
+            android:gravity="top|start"
+            android:hint="@string/hint"
+            android:imeOptions="flagNoPersonalizedLearning|flagNoExtractUi"
+            android:importantForAutofill="no"
+            android:importantForContentCapture="noExcludeDescendants"
+            android:inputType="textMultiLine|textCapSentences"
+            android:maxLines="8"
+            android:minLines="3"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="18dp"
+            android:saveEnabled="false"
+            android:textColorHint="@color/text_muted"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/status"
+            style="@style/Text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="18dp"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/explanation"
+            android:textColor="@color/text_muted"
+            android:textSize="15sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/copy"
+                style="@style/Button"
+                android:layout_marginEnd="10dp"
+                android:text="@string/copy"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/action"
+                style="@style/Button"
+                android:text="@string/create" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

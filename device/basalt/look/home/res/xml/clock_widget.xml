@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="basalt.home.ClockSettingsActivity"
+    android:initialLayout="@layout/clock_preview"
+    android:minWidth="180dp"
+    android:minHeight="140dp"
+    android:minResizeWidth="150dp"
+    android:minResizeHeight="100dp"
+    android:previewLayout="@layout/clock_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="4"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

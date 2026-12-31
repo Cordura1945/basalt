@@ -1,0 +1,72 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Thu, 31 Dec 2026 14:15:29 +0000
+Subject: [PATCH] Show network and sensor access on the security page
+
+Opens the lists of the permission controller for the two permissions that
+GrapheneOS adds, instead of only through the permission manager.
+---
+ res/values-de/strings_basalt.xml    |  7 +++++++
+ res/values/strings_basalt.xml       |  7 +++++++
+ res/xml/safety_center_main_page.xml | 20 ++++++++++++++++++++
+ 3 files changed, 34 insertions(+)
+ create mode 100644 res/values-de/strings_basalt.xml
+ create mode 100644 res/values/strings_basalt.xml
+
+diff --git a/res/values-de/strings_basalt.xml b/res/values-de/strings_basalt.xml
+new file mode 100644
+index 0000000..4a345e3
+--- /dev/null
++++ b/res/values-de/strings_basalt.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="basalt_network_access_title">Netzwerkzugriff</string>
++    <string name="basalt_network_access_summary">Welche Apps ins Internet dürfen</string>
++    <string name="basalt_sensors_access_title">Sensorzugriff</string>
++    <string name="basalt_sensors_access_summary">Welche Apps die Bewegungssensoren lesen dürfen</string>
++</resources>
+diff --git a/res/values/strings_basalt.xml b/res/values/strings_basalt.xml
+new file mode 100644
+index 0000000..31aebcc
+--- /dev/null
++++ b/res/values/strings_basalt.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="basalt_network_access_title">Network access</string>
++    <string name="basalt_network_access_summary">Which apps may use the internet</string>
++    <string name="basalt_sensors_access_title">Sensor access</string>
++    <string name="basalt_sensors_access_summary">Which apps may read the motion sensors</string>
++</resources>
+diff --git a/res/xml/safety_center_main_page.xml b/res/xml/safety_center_main_page.xml
+index 276dff3..c18e7e0 100644
+--- a/res/xml/safety_center_main_page.xml
++++ b/res/xml/safety_center_main_page.xml
+@@ -69,6 +69,26 @@
+             android:title="@string/permissions_usage_title"
+             settings:controller="com.android.settings.privacy.PrivacyHubPreferenceController"
+             settings:keywords="@string/safety_center_permission_usage_search_terms"/>
++        <Preference
++            android:key="basalt_network_access"
++            android:title="@string/basalt_network_access_title"
++            android:summary="@string/basalt_network_access_summary">
++            <intent android:action="android.intent.action.MANAGE_PERMISSION_APPS">
++                <extra
++                    android:name="android.intent.extra.PERMISSION_GROUP_NAME"
++                    android:value="android.permission-group.NETWORK" />
++            </intent>
++        </Preference>
++        <Preference
++            android:key="basalt_sensors_access"
++            android:title="@string/basalt_sensors_access_title"
++            android:summary="@string/basalt_sensors_access_summary">
++            <intent android:action="android.intent.action.MANAGE_PERMISSION_APPS">
++                <extra
++                    android:name="android.intent.extra.PERMISSION_GROUP_NAME"
++                    android:value="android.permission-group.OTHER_SENSORS" />
++            </intent>
++        </Preference>
+         <Preference
+             android:key="app_lock_page"
+             android:title="@string/app_lock_page_title"

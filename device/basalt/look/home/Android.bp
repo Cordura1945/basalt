@@ -1,0 +1,8 @@
+// Wallpaper, widgets for clock, calendar and search, and the default home screen. Needs no permissions and
+// uses the public API only.
+android_app {
+    name: "BasaltHome",
+    srcs: ["src/**/*.java"],
+    sdk_version: "current",
+    product_specific: true,
+}

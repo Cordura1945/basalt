@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Text">
+        <item name="android:fontFamily">hanken-grotesk</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:maxLines">1</item>
+    </style>
+    <style name="Day" parent="Text">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textFontWeight">500</item>
+        <item name="android:textSize">13dp</item>
+    </style>
+    <!-- Text without a card behind it -->
+    <style name="Text.OnWallpaper">
+        <item name="android:shadowColor">@color/shadow</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">6</item>
+    </style>
+    <style name="Clock">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">basalt-clock</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textFontWeight">700</item>
+    </style>
+    <style name="Clock.Bold">
+        <item name="android:fontFamily">hanken-grotesk</item>
+        <item name="android:textFontWeight">800</item>
+    </style>
+    <style name="Clock.Thin">
+        <item name="android:fontFamily">hanken-grotesk</item>
+        <item name="android:textFontWeight">300</item>
+    </style>
+    <style name="Clock.Serif">
+        <item name="android:fontFamily">serif</item>
+        <item name="android:textFontWeight">400</item>
+    </style>
+    <!-- The wallpaper is behind the preview -->
+    <style name="ClockSettings" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorControlActivated">@color/accent</item>
+    </style>
+    <style name="Heading" parent="Text">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">14dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:textColor">@color/text_muted</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="Choices">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+    <style name="Switch" parent="Text">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:textFontWeight">500</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="Search" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.5</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorControlActivated">@color/accent</item>
+    </style>
+    <style name="Button" parent="Text">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">52dp</item>
+        <item name="android:paddingHorizontal">24dp</item>
+        <item name="android:background">@drawable/button</item>
+        <item name="android:drawablePadding">10dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/on_accent</item>
+        <item name="android:textFontWeight">700</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+</resources>

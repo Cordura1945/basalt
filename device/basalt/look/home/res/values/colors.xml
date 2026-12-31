@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="card">#E6F8FCFC</color>
+    <color name="card_line">#290A5A50</color>
+    <color name="panel">#F7FBFDFD</color>
+    <color name="field">#E3ECEB</color>
+    <color name="text">#10201E</color>
+    <color name="text_muted">#4D605D</color>
+    <color name="clock">#10201E</color>
+    <color name="shadow">#00000000</color>
+    <color name="accent">#087B6E</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="today">#087B6E</color>
+    <color name="dock">#EFF6F6</color>
+    <color name="icon_ring">#DCE5E4</color>
+    <!-- For the clock, in shades that are readable on the wallpaper of the theme -->
+    <color name="blue">#1D5FC4</color>
+    <color name="violet">#6B46C1</color>
+    <color name="pink">#B32D78</color>
+    <color name="orange">#B04A08</color>
+    <color name="yellow">#856100</color>
+    <color name="green">#2C7430</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+</resources>

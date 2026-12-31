@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Einmal-Nachricht</string>
+    <string name="service">Mit Cryptgeon schreiben</string>
+    <string name="hint">Nachricht schreiben</string>
+    <string name="explanation">Wird nach dem ersten Lesen gelöscht</string>
+    <string name="create">Link erstellen</string>
+    <string name="working">Wird verschlüsselt und gesendet …</string>
+    <string name="ready">Wer den Link zuerst öffnet, liest die Nachricht. Öffne ihn nicht selbst.</string>
+    <string name="copy">Kopieren</string>
+    <string name="copied">Kopiert</string>
+    <string name="share">Teilen</string>
+    <string name="failed">Nicht gesendet. Prüfe die Verbindung und versuche es noch einmal.</string>
+</resources>

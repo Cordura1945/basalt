@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/outside"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="24dp">
+
+    <!-- The keyboard is asked not to learn from the text. -->
+    <LinearLayout
+        android:id="@+id/panel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/panel"
+        android:clickable="true"
+        android:focusable="false"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <EditText
+            android:id="@+id/text"
+            style="@style/Text"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="@drawable/field"
+            android:drawableStart="@drawable/search"
+            android:drawablePadding="14dp"
+            android:gravity="center_vertical"
+            android:hint="@string/search_hint"
+            android:imeOptions="actionSearch|flagNoPersonalizedLearning|flagNoExtractUi"
+            android:importantForAutofill="no"
+            android:importantForContentCapture="noExcludeDescendants"
+            android:inputType="text|textCapSentences"
+            android:paddingHorizontal="20dp"
+            android:saveEnabled="false"
+            android:textColorHint="@color/text_muted"
+            android:textFontWeight="500"
+            android:textSize="18sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:gravity="end"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/ask"
+                style="@style/Button"
+                android:layout_marginEnd="10dp"
+                android:drawableStart="@drawable/ai"
+                android:text="@string/ask_ai" />
+
+            <Button
+                android:id="@+id/search"
+                style="@style/Button"
+                android:text="@string/search" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

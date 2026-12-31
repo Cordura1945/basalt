@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tiles shown first: two columns with text, no tiles for a modem or a wallet -->
+    <string name="quick_settings_tiles_default" translatable="false">internet,bt,airplane,flashlight,rotation,dnd,cameratoggle,mictoggle,alarm,screenrecord,battery,location</string>
+    <string name="quick_settings_tiles_default_split" translatable="false">wifi,bt,airplane,flashlight,rotation,dnd,cameratoggle,mictoggle,alarm,screenrecord,battery,location</string>
+    <string-array name="quick_settings_large_tiles_default_split" translatable="false">
+        <item>wifi</item>
+        <item>bt</item>
+        <item>airplane</item>
+        <item>flashlight</item>
+        <item>rotation</item>
+        <item>dnd</item>
+        <item>cameratoggle</item>
+        <item>mictoggle</item>
+    </string-array>
+
+    <!-- Active tiles are as round as the others, half of the height of 72dp -->
+    <dimen name="common_tile_default_active_tile_corner_radius">36dp</dimen>
+    <dimen name="common_tile_default_active_icon_corner_radius">28dp</dimen>
+
+    <!-- The minutes of the lock screen clock overlap the hours a little -->
+    <dimen name="clock_vertical_digit_buffer">-20dp</dimen>
+</resources>

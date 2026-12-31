@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hanken Grotesk for the interface, Fredoka for the large clocks. Read by android.graphics.fonts.SystemFonts. Apps that ask
+     for "sans-serif" still get Roboto. -->
+<fonts-modification version="1">
+    <family customizationType="new-named-family" name="hanken-grotesk">
+        <font supportedAxes="wght" postScriptName="HankenGrotesk-Regular">HankenGrotesk.ttf</font>
+        <font supportedAxes="wght" style="italic" postScriptName="HankenGrotesk-Italic">HankenGrotesk-Italic.ttf</font>
+    </family>
+    <alias name="hanken-grotesk-medium" to="hanken-grotesk" weight="500" />
+
+    <!-- The second name is the one that the clock of the lock screen asks for -->
+    <family customizationType="new-named-family" name="basalt-clock">
+        <font supportedAxes="wght" postScriptName="Fredoka-Light">Fredoka.ttf</font>
+    </family>
+    <family customizationType="new-named-family" name="google-sans-flex-clock">
+        <font supportedAxes="wght" postScriptName="Fredoka-Light">Fredoka.ttf</font>
+    </family>
+
+    <!-- Names that SystemUI and the settings use for the text styles of Material -->
+    <alias name="variable-display-large" to="hanken-grotesk" weight="400" />
+    <alias name="variable-display-large-emphasized" to="hanken-grotesk" weight="500" />
+    <alias name="variable-display-medium" to="hanken-grotesk" weight="400" />
+    <alias name="variable-display-medium-emphasized" to="hanken-grotesk" weight="500" />
+    <alias name="variable-display-small" to="hanken-grotesk" weight="400" />
+    <alias name="variable-display-small-emphasized" to="hanken-grotesk" weight="500" />
+    <alias name="variable-headline-large" to="hanken-grotesk" weight="400" />
+    <alias name="variable-headline-large-emphasized" to="hanken-grotesk" weight="500" />
+    <alias name="variable-headline-medium" to="hanken-grotesk" weight="400" />
+    <alias name="variable-headline-medium-emphasized" to="hanken-grotesk" weight="500" />
+    <alias name="variable-headline-small" to="hanken-grotesk" weight="400" />
+    <alias name="variable-headline-small-emphasized" to="hanken-grotesk" weight="500" />
+    <alias name="variable-title-large" to="hanken-grotesk" weight="400" />
+    <alias name="variable-title-large-emphasized" to="hanken-grotesk" weight="500" />
+    <alias name="variable-title-medium" to="hanken-grotesk" weight="500" />
+    <alias name="variable-title-medium-emphasized" to="hanken-grotesk" weight="700" />
+    <alias name="variable-title-small" to="hanken-grotesk" weight="500" />
+    <alias name="variable-title-small-emphasized" to="hanken-grotesk" weight="700" />
+    <alias name="variable-body-large" to="hanken-grotesk" weight="400" />
+    <alias name="variable-body-large-emphasized" to="hanken-grotesk" weight="500" />
+    <alias name="variable-body-medium" to="hanken-grotesk" weight="400" />
+    <alias name="variable-body-medium-emphasized" to="hanken-grotesk" weight="500" />
+    <alias name="variable-body-small" to="hanken-grotesk" weight="400" />
+    <alias name="variable-body-small-emphasized" to="hanken-grotesk" weight="500" />
+    <alias name="variable-label-large" to="hanken-grotesk" weight="500" />
+    <alias name="variable-label-large-emphasized" to="hanken-grotesk" weight="700" />
+    <alias name="variable-label-medium" to="hanken-grotesk" weight="500" />
+    <alias name="variable-label-medium-emphasized" to="hanken-grotesk" weight="700" />
+    <alias name="variable-label-small" to="hanken-grotesk" weight="500" />
+    <alias name="variable-label-small-emphasized" to="hanken-grotesk" weight="700" />
+</fonts-modification>

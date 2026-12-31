@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clock">Uhr</string>
+    <string name="calendar">Kalender</string>
+    <string name="all_apps">Alle Apps</string>
+    <string name="search">Suchen</string>
+    <string name="search_hint">Mit DuckDuckGo suchen</string>
+    <string name="ask_ai">KI fragen</string>
+
+    <!-- Settings of the clock -->
+    <string name="clock_settings">Uhr gestalten</string>
+    <string name="font">Schrift</string>
+    <string name="font_round">Rund</string>
+    <string name="font_bold">Kräftig</string>
+    <string name="font_thin">Schlank</string>
+    <string name="font_serif">Klassisch</string>
+    <string name="color_hours">Farbe der Stunden</string>
+    <string name="color_minutes">Farbe der Minuten</string>
+    <string name="tint_neutral">Schwarz oder Weiß, passend zum Modus</string>
+    <string name="tint_turquoise">Türkis</string>
+    <string name="tint_blue">Blau</string>
+    <string name="tint_violet">Violett</string>
+    <string name="tint_pink">Rosa</string>
+    <string name="tint_orange">Orange</string>
+    <string name="tint_yellow">Gelb</string>
+    <string name="tint_green">Grün</string>
+    <string name="tint_white">Weiß</string>
+    <string name="tint_black">Schwarz</string>
+    <string name="size">Größe</string>
+    <string name="size_small">Klein</string>
+    <string name="size_medium">Mittel</string>
+    <string name="size_large">Groß</string>
+    <string name="slanted">Schräge Ziffern</string>
+    <string name="one_line">Stunden und Minuten nebeneinander</string>
+    <string name="show_date">Datum anzeigen</string>
+    <string name="show_alarm">Nächsten Wecker anzeigen</string>
+    <string name="reset">Zurücksetzen</string>
+    <string name="done">Fertig</string>
+</resources>

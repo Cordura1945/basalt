@@ -1,0 +1,114 @@
+// One overlay per app, because every overlay has one target. A new version of an app that renames
+// its icon shows its own icon again.
+
+runtime_resource_overlay {
+    name: "BasaltIconAppStore",
+    manifest: "AppStore/AndroidManifest.xml",
+    resource_dirs: ["AppStore/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "BasaltIconAuditor",
+    manifest: "Auditor/AndroidManifest.xml",
+    resource_dirs: ["Auditor/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "BasaltIconCalculator",
+    manifest: "Calculator/AndroidManifest.xml",
+    resource_dirs: ["Calculator/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "BasaltIconCalendar",
+    manifest: "Calendar/AndroidManifest.xml",
+    resource_dirs: ["Calendar/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "BasaltIconCamera",
+    manifest: "Camera/AndroidManifest.xml",
+    resource_dirs: ["Camera/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "BasaltIconClock",
+    manifest: "Clock/AndroidManifest.xml",
+    resource_dirs: ["Clock/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "BasaltIconContacts",
+    manifest: "Contacts/AndroidManifest.xml",
+    resource_dirs: ["Contacts/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "BasaltIconFDroid",
+    manifest: "FDroid/AndroidManifest.xml",
+    resource_dirs: ["FDroid/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "BasaltIconFiles",
+    manifest: "Files/AndroidManifest.xml",
+    resource_dirs: ["Files/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "BasaltIconGallery",
+    manifest: "Gallery/AndroidManifest.xml",
+    resource_dirs: ["Gallery/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "BasaltIconMullvad",
+    manifest: "Mullvad/AndroidManifest.xml",
+    resource_dirs: ["Mullvad/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "BasaltIconPdfViewer",
+    manifest: "PdfViewer/AndroidManifest.xml",
+    resource_dirs: ["PdfViewer/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "BasaltIconSettings",
+    manifest: "Settings/AndroidManifest.xml",
+    resource_dirs: ["Settings/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "BasaltIconSimpleX",
+    manifest: "SimpleX/AndroidManifest.xml",
+    resource_dirs: ["SimpleX/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "BasaltIconTuta",
+    manifest: "Tuta/AndroidManifest.xml",
+    resource_dirs: ["Tuta/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
+    name: "BasaltIconVanadium",
+    manifest: "Vanadium/AndroidManifest.xml",
+    resource_dirs: ["Vanadium/res"],
+    product_specific: true,
+}
