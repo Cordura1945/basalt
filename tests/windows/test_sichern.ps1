@@ -85,3 +85,4 @@ foreach ($fall in 'good', 'empty', 'short', 'changed', 'no-size', 'no-root', 'no
 }
 Remove-Item -Recurse $ordner
 if ($fehler -gt 0) { exit 1 }
+exit 0  # not the exit code of the last case
