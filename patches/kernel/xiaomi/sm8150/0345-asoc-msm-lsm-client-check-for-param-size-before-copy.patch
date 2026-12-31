@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Shimana P <quic_shimp@quicinc.com>
+Date: Fri, 19 Jul 2024 14:40:57 +0530
+Subject: [PATCH 345/347] asoc: msm-lsm-client: check for param size before
+ copying
+
+check for the proper param size before copying,
+to avoid buffer overflow.
+
+Change-Id: I3e41439fb747aeebe7677b32c768aea19fcea37c
+Signed-off-by: Shimana P <quic_shimp@quicinc.com>
+
+[Basalt: 4.14 has one sound model per stage]
+
+Origin: https://git.codelinaro.org/clo/la/platform/vendor/opensource/audio-kernel 2bec615f5c58bc8e7ecffdb6feabcd7cd10b059b
+---
+ techpack/audio/asoc/msm-lsm-client.c | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/techpack/audio/asoc/msm-lsm-client.c b/techpack/audio/asoc/msm-lsm-client.c
+index 6cc8d4357..5761a00ff 100644
+--- a/techpack/audio/asoc/msm-lsm-client.c
++++ b/techpack/audio/asoc/msm-lsm-client.c
+@@ -695,6 +695,13 @@ static int msm_lsm_reg_model(struct snd_pcm_substream *substream,
+ 	 */
+ 
+ 	sm = &prtd->lsm_client->stage_cfg[p_info->stage_idx].sound_model;
++	if ((sm->size - offset) < p_info->param_size) {
++		dev_err(rtd->dev, "%s: user buff size is greater than expected\n",
++			__func__);
++		rc = -EINVAL;
++		goto err_copy;
++	}
++
+ 	if (copy_from_user((u8 *)sm->data + offset,
+ 			   p_info->param_data, p_info->param_size)) {
+ 		dev_err(rtd->dev,

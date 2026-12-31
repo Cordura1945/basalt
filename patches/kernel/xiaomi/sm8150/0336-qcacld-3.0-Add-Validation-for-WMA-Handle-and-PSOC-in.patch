@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: "Kaushik K.N" <nkoppara@qti.qualcomm.com>
+Date: Mon, 14 Jul 2025 21:50:31 +0530
+Subject: [PATCH 336/347] qcacld-3.0: Add Validation for WMA Handle and PSOC in
+ Wake Event
+
+Currently, the WOW wakeup event handler lacks validation for the
+WMA handle and the PSOC pointer within the WMA handle. This omission
+can lead to null pointer dereferences in the host.
+
+To address this issue, null pointer checks for both the WMA handle
+and the PSOC pointer have been added.
+
+CRs-Fixed: 4107000
+Change-Id: Iaf22d5adc14b65b778b0e1d78108eded0cccb8c9
+
+Origin: https://git.codelinaro.org/clo/la/platform/vendor/qcom-opensource/wlan/qcacld-3.0 8be762469ab18b40e4cea9223a1bf86fa203159d
+---
+ drivers/staging/qcacld-3.0/core/wma/src/wma_features.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/drivers/staging/qcacld-3.0/core/wma/src/wma_features.c b/drivers/staging/qcacld-3.0/core/wma/src/wma_features.c
+index b689169a2..fc520c911 100644
+--- a/drivers/staging/qcacld-3.0/core/wma/src/wma_features.c
++++ b/drivers/staging/qcacld-3.0/core/wma/src/wma_features.c
+@@ -2744,6 +2744,9 @@ int wma_wow_wakeup_host_event(void *handle, uint8_t *event, uint32_t len)
+ 	WMI_WOW_WAKEUP_HOST_EVENTID_param_tlvs *event_param;
+ 	WOW_EVENT_INFO_fixed_param *wake_info;
+ 
++	if (!wma || !wma->psoc)
++		return -EINVAL;
++
+ 	event_param = (WMI_WOW_WAKEUP_HOST_EVENTID_param_tlvs *)event;
+ 	if (!event_param) {
+ 		WMA_LOGE("Wake event data is null");

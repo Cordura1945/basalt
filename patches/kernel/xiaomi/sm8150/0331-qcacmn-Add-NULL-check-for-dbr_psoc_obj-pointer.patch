@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Huashan Qu <quic_hqu@quicinc.com>
+Date: Wed, 18 Oct 2023 20:56:21 +0800
+Subject: [PATCH 331/347] qcacmn: Add NULL check for dbr_psoc_obj pointer
+
+Add NULL check for dbr_psoc_obj pointer to avoid NULL pointer
+deference in function target_if_direct_buf_rx_print_ring_stat().
+
+Change-Id: I92fa527eaf907317f815984fcfc192b1e710d749
+CRs-Fixed: 3643499
+
+Origin: https://git.codelinaro.org/clo/la/platform/vendor/qcom-opensource/wlan/qca-wifi-host-cmn 0b8090e2e770ea21ef0d4ffe1d0b8798808b961a
+---
+ .../direct_buf_rx/src/target_if_direct_buf_rx_main.c         | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/drivers/staging/qca-wifi-host-cmn/target_if/direct_buf_rx/src/target_if_direct_buf_rx_main.c b/drivers/staging/qca-wifi-host-cmn/target_if/direct_buf_rx/src/target_if_direct_buf_rx_main.c
+index 516f4b300..8e17402ea 100644
+--- a/drivers/staging/qca-wifi-host-cmn/target_if/direct_buf_rx/src/target_if_direct_buf_rx_main.c
++++ b/drivers/staging/qca-wifi-host-cmn/target_if/direct_buf_rx/src/target_if_direct_buf_rx_main.c
+@@ -2091,6 +2091,11 @@ QDF_STATUS target_if_direct_buf_rx_print_ring_stat(
+ 				WLAN_TARGET_IF_COMP_DIRECT_BUF_RX);
+ 	dbr_psoc_obj = wlan_objmgr_psoc_get_comp_private_obj(psoc,
+ 				WLAN_TARGET_IF_COMP_DIRECT_BUF_RX);
++	if (!dbr_psoc_obj) {
++		direct_buf_rx_err("dbr_psoc_obj is null");
++		return QDF_STATUS_E_INVAL;
++	}
++
+ 	hal_soc = dbr_psoc_obj->hal_soc;
+ 	num_modules = dbr_pdev_obj->num_modules;
+ 	direct_buf_rx_debug("--------------------------------------------------");

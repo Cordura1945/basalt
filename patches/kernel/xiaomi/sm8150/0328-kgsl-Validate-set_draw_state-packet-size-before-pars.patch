@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Harsh Kant <hkant@qti.qualcomm.com>
+Date: Tue, 24 Nov 2026 14:19:20 +0530
+Subject: [PATCH 328/347] kgsl: Validate set_draw_state packet size before
+ parsing
+
+The set_draw_state packet information body is expected to be a
+multiple of three dwords. Malformed packets with an invalid body
+size can cause the driver to read beyond the IB buffer while
+parsing the packet contents.
+Add validation to ensure the IB buffer contains enough data to
+safely parse the complete set_draw_state packet before processing
+it.
+
+Change-Id: I383b31edfdaa22b16933423b7d9de96fd77a8ed0
+Signed-off-by: Subhrajyoti Sinha <subhsinh@qti.qualcomm.com>
+Signed-off-by: Harsh Kant <hkant@qti.qualcomm.com>
+
+Origin: https://git.codelinaro.org/clo/la/kernel/msm-4.19 276922f2034b3b9d191ac4b9593390ad5daec0fd
+---
+ drivers/gpu/msm/adreno_cp_parser.c | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/drivers/gpu/msm/adreno_cp_parser.c b/drivers/gpu/msm/adreno_cp_parser.c
+index c69162f37..6affa481b 100644
+--- a/drivers/gpu/msm/adreno_cp_parser.c
++++ b/drivers/gpu/msm/adreno_cp_parser.c
+@@ -671,6 +671,11 @@ static int ib_parse_type7_set_draw_state(struct kgsl_device *device,
+ 	 * loop counter by 3 always
+ 	 */
+ 	for (i = 1; i <= size; i += 3) {
++		if (i + 2 > size) {
++			ret = -EINVAL;
++			break;
++		}
++
+ 		grp_id = (ptr[i] & 0x1F000000) >> 24;
+ 		/* take action based on flags */
+ 		flags = (ptr[i] & 0x000F0000) >> 16;

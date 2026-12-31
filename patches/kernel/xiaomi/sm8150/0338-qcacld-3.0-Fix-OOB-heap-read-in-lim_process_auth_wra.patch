@@ -1,0 +1,55 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Mrudhula Lokesh <mrudhula@qti.qualcomm.com>
+Date: Wed, 9 Sep 2026 14:20:56 -0700
+Subject: [PATCH 338/347] qcacld-3.0: Fix OOB heap read in
+ lim_process_auth_wrapped_data
+
+lim_get_auth_tag_len() returns -EINVAL for unsupported
+crypto suites.With uint8_t return type, -22 wraps
+to 234 causing a 234-byte OOB heapread in qdf_mem_cmp().
+Fix by changing return type to int and adding a
+bounds check against remaining_len before use.
+
+CRs-Fixed: 4663299
+Change-Id: I15b49c644d40e68ac178f7b3c9f27cb7e01d9e52
+(cherry picked from commit c533545c1807f147f15971496f6cbd59e21d741b)
+
+Origin: https://git.codelinaro.org/clo/la/platform/vendor/qcom-opensource/wlan/qcacld-3.0 bcb69085ab4f8a508094ade53d052dbe72b67d5f
+---
+ .../qcacld-3.0/core/mac/src/pe/lim/lim_process_fils.c    | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/staging/qcacld-3.0/core/mac/src/pe/lim/lim_process_fils.c b/drivers/staging/qcacld-3.0/core/mac/src/pe/lim/lim_process_fils.c
+index c69ef138e..a5a3ff1a7 100644
+--- a/drivers/staging/qcacld-3.0/core/mac/src/pe/lim/lim_process_fils.c
++++ b/drivers/staging/qcacld-3.0/core/mac/src/pe/lim/lim_process_fils.c
+@@ -72,7 +72,7 @@ static int lim_get_crypto_digest_len(uint8_t *type)
+  *
+  * Return: tag length
+  */
+-static uint8_t lim_get_auth_tag_len(enum fils_erp_cryptosuite crypto_suite)
++static int lim_get_auth_tag_len(enum fils_erp_cryptosuite crypto_suite)
+ {
+ 	switch (crypto_suite) {
+ 	case HMAC_SHA256_64:
+@@ -816,7 +816,7 @@ static QDF_STATUS lim_process_auth_wrapped_data(struct pe_session *pe_session,
+ 	uint32_t remaining_len = data_len, new_len;
+ 	uint8_t *input_data[1];
+ 	uint32_t input_len[1];
+-	uint8_t auth_tag_len;
++	int auth_tag_len;
+ 
+ 	fils_info = pe_session->fils_info;
+ 	input_data[0] = wrapped_data;
+@@ -873,6 +873,11 @@ static QDF_STATUS lim_process_auth_wrapped_data(struct pe_session *pe_session,
+ 	remaining_len--;
+ 
+ 	auth_tag_len = lim_get_auth_tag_len(crypto);
++	if (auth_tag_len < 0 || (uint32_t)auth_tag_len > remaining_len) {
++		pe_err("invalid auth tag len %d remaining %u", auth_tag_len,
++		       remaining_len);
++		return QDF_STATUS_E_INVAL;
++	}
+ 	input_len[0] -= auth_tag_len;
+ 	/* if we have auth tag remaining */
+ 	if (remaining_len == auth_tag_len) {

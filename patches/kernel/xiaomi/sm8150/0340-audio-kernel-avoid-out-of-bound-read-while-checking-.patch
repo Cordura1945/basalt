@@ -1,0 +1,74 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Ratna Deepthi Kudaravalli <quic_rkudarav@quicinc.com>
+Date: Fri, 22 Nov 2024 16:13:57 +0530
+Subject: [PATCH 340/347] audio-kernel: avoid out of bound read while checking
+ a bit
+
+Check for calibration type is within a valid range
+to avoid out of bound read in checking a bit in a bitmask.
+
+Change-Id: Id8b3af47cd8077f460ac60a33d959ccbb6a21692
+Signed-off-by: Shimana P <quic_shimp@quicinc.com>
+(cherry picked from commit 544f150134722543d0f8c834164293de5b25e417)
+Signed-off-by: Manish Kumar <quic_kmanis@quicinc.com>
+
+Origin: https://git.codelinaro.org/clo/la/platform/vendor/opensource/audio-kernel 0fd04bae821fa5a27e4896fd02a3a04982b9c83e
+---
+ techpack/audio/asoc/codecs/wcdcal-hwdep.c | 10 +++++-----
+ techpack/audio/dsp/q6afecal-hwdep.c       | 10 +++++-----
+ 2 files changed, 10 insertions(+), 10 deletions(-)
+
+diff --git a/techpack/audio/asoc/codecs/wcdcal-hwdep.c b/techpack/audio/asoc/codecs/wcdcal-hwdep.c
+index 31eae69b1..335f4f52c 100644
+--- a/techpack/audio/asoc/codecs/wcdcal-hwdep.c
++++ b/techpack/audio/asoc/codecs/wcdcal-hwdep.c
+@@ -67,17 +67,17 @@ static int wcdcal_hwdep_ioctl_shared(struct snd_hwdep *hw,
+ 	struct firmware_cal **fw = fw_data->fw;
+ 	void *data;
+ 
+-	if (!test_bit(fw_user.cal_type, fw_data->cal_bit)) {
+-		pr_err("%s: codec didn't set this %d!!\n",
+-				__func__, fw_user.cal_type);
+-		return -EFAULT;
+-	}
+ 	if (fw_user.cal_type >= WCD9XXX_MAX_CAL ||
+ 		fw_user.cal_type < WCD9XXX_MIN_CAL) {
+ 		pr_err("%s: wrong cal type sent %d\n",
+ 				__func__, fw_user.cal_type);
+ 		return -EFAULT;
+ 	}
++	if (!test_bit(fw_user.cal_type, fw_data->cal_bit)) {
++		pr_err("%s: codec didn't set this %d!!\n",
++				__func__, fw_user.cal_type);
++		return -EFAULT;
++	}
+ 	if (fw_user.size > cal_size_info[fw_user.cal_type] ||
+ 		fw_user.size <= 0) {
+ 		pr_err("%s: incorrect firmware size %d for %s\n",
+diff --git a/techpack/audio/dsp/q6afecal-hwdep.c b/techpack/audio/dsp/q6afecal-hwdep.c
+index 5fea2d27a..edca633c5 100644
+--- a/techpack/audio/dsp/q6afecal-hwdep.c
++++ b/techpack/audio/dsp/q6afecal-hwdep.c
+@@ -70,17 +70,17 @@ static int q6afecal_hwdep_ioctl_shared(struct snd_hwdep *hw,
+ 	struct firmware_cal **fw = fw_data->fw;
+ 	void *data;
+ 
+-	if (!test_bit(fw_user.cal_type, fw_data->cal_bit)) {
+-		pr_err("%s: q6afe didn't set this %d!!\n",
+-				__func__, fw_user.cal_type);
+-		return -EFAULT;
+-	}
+ 	if (fw_user.cal_type >= Q6AFE_MAX_CAL ||
+ 		fw_user.cal_type < Q6AFE_MIN_CAL) {
+ 		pr_err("%s: wrong cal type sent %d\n",
+ 				__func__, fw_user.cal_type);
+ 		return -EFAULT;
+ 	}
++	if (!test_bit(fw_user.cal_type, fw_data->cal_bit)) {
++		pr_err("%s: q6afe didn't set this %d!!\n",
++				__func__, fw_user.cal_type);
++		return -EFAULT;
++	}
+ 	if (fw_user.size > cal_size_info[fw_user.cal_type] ||
+ 		fw_user.size <= 0) {
+ 		pr_err("%s: incorrect firmware size %d for %s\n",

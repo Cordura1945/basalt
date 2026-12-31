@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jack Pham <quic_jackp@quicinc.com>
+Date: Wed, 25 May 2022 13:35:33 -0700
+Subject: [PATCH 287/347] platform: msm: usb_bam: Fix potential use-after-free
+ in connect_pipe
+
+In the connect_pipe() failure path, the allocated pipe is freed but
+the pointer variable is not reset creating a dangling pointer and
+potential UaF if it is later accessed.  Fix it by assigning it to NULL.
+
+Change-Id: Iae9fb05ce819fc94839180762393fa18aaecdd60
+Signed-off-by: Jack Pham <quic_jackp@quicinc.com>
+
+Origin: https://github.com/LineageOS/android_kernel_xiaomi_sm8250 lineage-24.0 b296c4b171750957908f24cfaac81222a1680a37
+---
+ drivers/platform/msm/usb_bam.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/drivers/platform/msm/usb_bam.c b/drivers/platform/msm/usb_bam.c
+index a2ad63a6d..9d6ee2dd9 100644
+--- a/drivers/platform/msm/usb_bam.c
++++ b/drivers/platform/msm/usb_bam.c
+@@ -873,6 +873,7 @@ static int connect_pipe(enum usb_ctrl cur_bam, u8 idx, u32 *usb_pipe_idx,
+ 	sps_disconnect(*pipe);
+ free_sps_endpoint:
+ 	sps_free_endpoint(*pipe);
++	*pipe = NULL;
+ 	return ret;
+ }
+ 
