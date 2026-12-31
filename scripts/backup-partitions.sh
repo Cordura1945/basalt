@@ -58,10 +58,23 @@ names=$(adb shell 'ls /dev/block/by-name/' | tr -d '\r') ||
 # Contains the calibration of this tablet and exists nowhere else.
 grep -qx persist <<< "$names" || { echo "error: the list has no partition persist" >&2; exit 1; }
 
+# The kernel has its own list, it doesn't depend on the names. Size in blocks of 1024 bytes.
+kernel=$(awk '$4 ~ /^sd[a-z][0-9]*$/ && $3 ~ /^[0-9]+$/ {print $4, $3}' proc-partitions.txt | sort)
+[[ $(sort <<< "$disks") == "$(sed -nE 's/^(sd[a-z]) .*/\1/p' <<< "$kernel")" ]] ||
+    { echo "error: two lists of the disks differ, start again" >&2; exit 1; }
+linked=$(sed -nE 's/.* -> (.*\/)?(sd[a-z][0-9]+)$/\2/p' partitions.txt | sort -u)
+nodes=$(sed -nE 's/^(sd[a-z][0-9]+) .*/\1/p' <<< "$kernel" | sort -u)
+[[ -z $(comm -23 <(echo "$linked") <(echo "$nodes")) ]] ||
+    { echo "error: the lists of the disks and the partitions don't match, start again" >&2; exit 1; }
+# Several disks can use the same name, then only one of these partitions has a link.
+unnamed=$(comm -13 <(echo "$linked") <(echo "$nodes"))
+kilobytes() { sed -n "s/^$1 //p" <<< "$kernel"; }
+
 # Partition tables: the first 6 and the last 5 blocks of 4096 bytes of every disk
 for disk in $disks; do
     sectors=$(adb shell "cat /sys/block/$disk/size" | tr -d '\r')
-    [[ $sectors =~ ^[1-9][0-9]*$ && $sectors -ge 88 ]] || { echo "error: unknown size of $disk" >&2; exit 1; }
+    [[ $sectors =~ ^[1-9][0-9]*$ && $sectors -ge 88 && $sectors -eq $((2 * $(kilobytes "$disk"))) ]] ||
+        { echo "error: unknown size of $disk" >&2; exit 1; }
     save "gpt-main-$disk.img" $((6 * 4096)) "dd if=/dev/block/$disk bs=4096 count=6 2>/dev/null"
     save "gpt-backup-$disk.img" $((5 * 4096)) \
         "dd if=/dev/block/$disk bs=4096 skip=$((sectors / 8 - 5)) count=5 2>/dev/null"
@@ -75,9 +88,16 @@ for name in $names; do
     save "$name.img" "$size" "dd if=/dev/block/by-name/$name bs=1048576 2>/dev/null"
 done
 
+for node in $unnamed; do
+    save "$node.img" $((1024 * $(kilobytes "$node"))) "dd if=/dev/block/$node bs=1048576 2>/dev/null"
+done
+
 if [[ ${#failed[@]} -gt 0 ]]; then
     echo "THE BACKUP IS INCOMPLETE, don't continue with the installation. Missing: ${failed[*]}" >&2
     exit 1
 fi
+# A full disk or another program can still damage a file after it was checked.
+sha256sum --check --quiet --strict SHA256SUMS ||
+    { echo "THE BACKUP IS DAMAGED, don't continue with the installation" >&2; exit 1; }
 touch COMPLETE
 echo "Finished. Copy this directory to a second, encrypted medium."

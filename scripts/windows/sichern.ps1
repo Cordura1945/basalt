@@ -91,10 +91,26 @@ if ((($namen | Sort-Object) -join ' ') -cne (($andere | Sort-Object) -join ' '))
 # Contains the calibration of this tablet and exists nowhere else.
 if ($namen -cnotcontains 'persist') { Stopp 'Die Partition persist fehlt in der Liste' }
 
+# The kernel has its own list, it doesn't depend on the names. Size in blocks of 1024 bytes.
+$kern = @{}
+foreach ($zeile in Zeilen (Get-Content -Raw (Join-Path $Ziel 'proc-partitions.txt'))) {
+    if ($zeile -cmatch '^[0-9]+ +[0-9]+ +([0-9]+) +(sd[a-z][0-9]*)$') { $kern[$Matches[2]] = [long]$Matches[1] }
+}
+$kernPlatten = @($kern.Keys | Where-Object { $_ -cmatch '^sd[a-z]$' })
+if ((($platten | Sort-Object) -join ' ') -cne (($kernPlatten | Sort-Object) -join ' ')) {
+    Stopp 'Zwei Listen der Speicher sind verschieden, bitte neu starten'
+}
+$benannt = @(Zeilen $liste.Text | ForEach-Object { if ($_ -cmatch ' -> (.*/)?(sd[a-z][0-9]+)$') { $Matches[2] } })
+foreach ($knoten in $benannt) {
+    if (-not $kern.ContainsKey($knoten)) { Stopp 'Die Listen der Speicher und der Partitionen passen nicht zusammen, bitte neu starten' }
+}
+# Several disks can use the same name, then only one of these partitions has a link.
+$unbenannt = @($kern.Keys | Where-Object { $_ -cmatch '[0-9]$' -and $benannt -cnotcontains $_ } | Sort-Object)
+
 # Partition tables: the first 6 and the last 5 blocks of 4096 bytes of every disk
 foreach ($platte in $platten) {
     $sektoren = (Adb-Text "shell `"cat /sys/block/$platte/size`"").Text
-    if ($sektoren -notmatch '^[1-9][0-9]*$' -or [long]$sektoren -lt 88) { Stopp "Unbekannte Groesse von $platte" }
+    if ($sektoren -notmatch '^[1-9][0-9]*$' -or [long]$sektoren -lt 88 -or [long]$sektoren -ne 2 * $kern[$platte]) { Stopp "Unbekannte Groesse von $platte" }
     $ende = [long][Math]::Floor([long]$sektoren / 8) - 5
     Sichern "gpt-main-$platte.img" '24576' "dd if=/dev/block/$platte bs=4096 count=6 2>/dev/null"
     Sichern "gpt-backup-$platte.img" '20480' "dd if=/dev/block/$platte bs=4096 skip=$ende count=5 2>/dev/null"
@@ -104,9 +120,20 @@ foreach ($name in $namen) {
     $groesse = (Adb-Text "shell `"blockdev --getsize64 /dev/block/by-name/$name`"").Text
     Sichern "$name.img" $groesse "dd if=/dev/block/by-name/$name bs=1048576 2>/dev/null"
 }
+foreach ($knoten in $unbenannt) {
+    Sichern "$knoten.img" "$(1024 * $kern[$knoten])" "dd if=/dev/block/$knoten bs=1048576 2>/dev/null"
+}
 [System.IO.File]::WriteAllText((Join-Path $Ziel 'SHA256SUMS'), ($summen -join "`n") + "`n")
 if ($fehlt.Count -gt 0) {
     Stopp "DIE SICHERUNG IST UNVOLLSTAENDIG, nicht mit der Installation weitermachen. Es fehlen: $($fehlt -join ', ')"
+}
+# A virus scanner or a full disk can still damage a file after it was checked.
+Write-Host 'Alle Kopien werden noch einmal gelesen ...'
+foreach ($zeile in $summen) {
+    $name = $zeile.Substring(66); $datei = Join-Path $Ziel $name
+    if (-not (Test-Path -LiteralPath $datei) -or (Hash $datei) -ne $zeile.Substring(0, 64)) {
+        Stopp "$name hat sich nach dem Kopieren veraendert oder fehlt, nicht mit der Installation weitermachen"
+    }
 }
 [System.IO.File]::WriteAllText((Join-Path $Ziel 'COMPLETE'), '')
 Write-Host "Fertig: $Ziel"

@@ -21,6 +21,8 @@ POWERSHELL = os.environ.get("POWERSHELL") or shutil.which("powershell" if WINDOW
 
 ADB = r'''
 import hashlib, os, re, sys
+from pathlib import Path
+NODES = {"persist": b"sda1", "modemst1": b"sda2", "super": b"sda3", "userdata": b"sda4"}
 case = os.environ["CASE"]
 # Bytes that a text pipeline would change
 data = {name: (bytes(range(256)) + b"\r\n\n\r\x00\xff\x1a" + name.encode()).ljust(4096, b"\xe4")
@@ -29,9 +31,16 @@ data = {name: (bytes(range(256)) + b"\r\n\n\r\x00\xff\x1a" + name.encode()).ljus
 def dd(command):
     if "count=6" in command:
         return b"\x01" * 24576
-    if "skip=251 count=5" in command:
+    if "count=5" in command:
         return b"\x02" * 20480
+    if re.search("/dev/block/sda[26]", command):
+        return b"\x06" * 4096
     name = re.search(r"by-name/(\S+)", command).group(1)
+    if case == "file-disappears" and name == "modemst1" and mode == "exec-out":
+        # As a virus scanner does
+        target = Path(os.environ["LOG"]).with_name("file-disappears") / "persist.img"
+        if target.exists():
+            target.unlink()
     size = {"empty": 0, "short": 1024}.get(case, 4096) if name == "persist" else 4096
     return data[name][:size]
 
@@ -48,19 +57,28 @@ if mode == "exec-out":
 elif command == "id -u":
     out.write(b"0\r\n")
 elif command == "ls -l /dev/block/by-name/":
-    out.write(b"total 0\r\n" + b"".join(b"lrwxrwxrwx 1 root root 15 2026-12-29 01:00 %s -> /dev/block/sda1\r\n" % n.encode() for n in names))
+    # Every name has its own partition. sda6 has no name, as when two disks use the same one.
+    if case == "both-lists-shorter":
+        names.remove("modemst1")
+    if case == "file-disappears":
+        Path(os.environ["LOG"]).write_text("list")
+    out.write(b"total 0\r\n" + b"".join(b"lrwxrwxrwx 1 root root 15 2026-12-29 01:00 %s -> /dev/block/%s\r\n" % (n.encode(), NODES[n]) for n in names))
 elif command == "ls /dev/block/by-name/":
-    if case == "shorter-list":
+    if case in ("shorter-list", "both-lists-shorter"):
         names.remove("modemst1")
     out.write("".join(n + "\r\n" for n in names).encode())
     sys.exit(case == "disconnected")
 elif command == "cat /proc/partitions":
-    out.write(b"8 1 4 sda1\r\n")
+    rows = [b"%4d %8d %10d %s" % (8, i, size, name) for i, (name, size) in enumerate(
+        [(b"sda", 1024), (b"sda1", 4), (b"sda2", 4), (b"sda3", 4), (b"sda4", 4), (b"sda6", 4), (b"sdb", 1024)])]
+    if case == "cut-kernel-list":
+        rows = rows[:2]
+    out.write(b"major minor  #blocks  name\r\n\r\n" + b"\r\n".join(rows) + b"\r\n")
 elif command == "ls /sys/block":
-    out.write(b"loop0\r\n" + (b"" if case == "no-disks" else b"sda\r\n"))
+    out.write(b"loop0\r\n" + (b"" if case == "no-disks" else b"sda\r\n" if case in ("one-disk", "lost-disks") else b"sda\r\nsdb\r\n"))
     sys.exit(case == "lost-disks")
-elif command == "cat /sys/block/sda/size":
-    out.write(b"2048\r\n")
+elif command in ("cat /sys/block/sda/size", "cat /sys/block/sdb/size"):
+    out.write(b"204\r\n" if case == "cut-size" else b"2048\r\n")
 elif command.startswith("blockdev --getsize64 "):
     out.write(b"" if case == "no-size" else b"4096\r\n")
 elif command.endswith(" | sha256sum"):
@@ -141,8 +159,9 @@ class Backup(PowerShell):
 
     def test_complete(self):
         self.assertWorked(self.backup())
-        self.assertEqual(self.saved, ["COMPLETE", "SHA256SUMS", "gpt-backup-sda.img", "gpt-main-sda.img", "modemst1.img",
-                                      "partitions.txt", "persist.img", "proc-partitions.txt"])
+        self.assertEqual(self.saved, ["COMPLETE", "SHA256SUMS", "gpt-backup-sda.img", "gpt-backup-sdb.img",
+                                      "gpt-main-sda.img", "gpt-main-sdb.img", "modemst1.img", "partitions.txt",
+                                      "persist.img", "proc-partitions.txt", "sda6.img"])
         data = (self.dir / "backup/persist.img").read_bytes()
         self.assertEqual(data, (bytes(range(256)) + b"\r\n\n\r\x00\xff\x1apersist").ljust(4096, b"\xe4"))
         for line in (self.dir / "backup/SHA256SUMS").read_text().splitlines():
@@ -159,9 +178,17 @@ class Backup(PowerShell):
     def test_bad_lists(self):
         for case, message in {"disconnected": "Liste der Partitionen", "no-disks": "Liste der Speicher",
                               "lost-disks": "Liste der Speicher", "no-persist": "persist fehlt",
-                              "shorter-list": "sind verschieden"}.items():
+                              "shorter-list": "sind verschieden", "both-lists-shorter": "",
+                              "one-disk": "Listen der Speicher", "cut-kernel-list": "Listen der Speicher",
+                              "cut-size": "Groesse von sda", "file-disappears": "persist.img"}.items():
             with self.subTest(case):
-                self.assertFailed(self.backup(case, case), message)
+                result = self.backup(case, case)
+                if case == "both-lists-shorter":
+                    # The kernel still knows the partition, it is saved without its name.
+                    self.assertWorked(result)
+                    self.assertIn("sda2.img", self.saved)
+                    continue
+                self.assertFailed(result, message)
                 self.assertNotIn("COMPLETE", self.saved)
 
     def test_earlier_backup_stays(self):

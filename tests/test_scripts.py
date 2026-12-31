@@ -24,7 +24,7 @@ ADB = r"""
 stream() {
     case $1 in
     *count=6*) head -c 24576 /dev/zero ;;
-    *skip=251*) head -c 20480 /dev/zero ;;
+    *count=5*) head -c 20480 /dev/zero ;;
     *by-name/persist*)
         case $CASE in
         empty) ;;
@@ -39,21 +39,33 @@ root | wait-for-recovery) ;;
 "shell id -u") echo 0 ;;
 "shell ls -l /dev/block/by-name/")
     echo "total 0"
+    i=0
     for name in persist modemst1 super userdata; do
+        i=$((i + 1))
         [[ $CASE != no-persist || $name != persist ]] || continue
-        printf 'lrwxrwxrwx 1 root root 15 2026-12-29 01:00 %s -> /dev/block/sda1\r\n' "$name"
+        [[ $CASE != both-lists-shorter || $name != modemst1 ]] || continue
+        printf 'lrwxrwxrwx 1 root root 15 2026-12-29 01:00 %s -> /dev/block/sda%s\r\n' "$name" $i
     done ;;
-"shell cat /proc/partitions") echo "8 1 4 sda1" ;;
-"shell ls /sys/block") [[ $CASE == no-disks ]] || printf 'loop0\r\nsda\r\n' ;;
-"shell cat /sys/block/sda/size") echo 2048 ;;
+"shell cat /proc/partitions")
+    # sda6 has no name, as when two disks use the same one.
+    printf 'major minor  #blocks  name\r\n\r\n   8  0  1024 sda\r\n   8  1  4 sda1\r\n'
+    [[ $CASE == cut-kernel-list ]] ||
+        printf '   8  %s\r\n' '2  4 sda2' '3  4 sda3' '4  4 sda4' '6  4 sda6' '16  1024 sdb' ;;
+"shell ls /sys/block")
+    [[ $CASE == no-disks ]] || printf 'loop0\r\nsda\r\n'
+    [[ $CASE == no-disks || $CASE == one-disk ]] || printf 'sdb\r\n' ;;
+"shell cat /sys/block/sd"[ab]"/size") [[ $CASE == cut-size ]] && echo 204 || echo 2048 ;;
 "shell ls /dev/block/by-name/")
     [[ $CASE != disconnected ]] || exit 1
     [[ $CASE == no-persist ]] || echo persist
-    [[ $CASE == shorter-list ]] || printf 'modemst1\r\n'
+    [[ $CASE == shorter-list || $CASE == both-lists-shorter ]] || printf 'modemst1\r\n'
     printf 'super\r\nuserdata\r\n' ;;
 "shell blockdev --getsize64 "*) [[ $CASE == no-size ]] || printf '4096\r\n' ;;
 "shell dd "*" | sha256sum") [[ $CASE != changed ]] && stream "$2" | sha256sum || echo 0 - ;;
-"exec-out dd "*) stream "$2" ;;
+"exec-out dd "*)
+    # As a program does that changes files on the computer
+    [[ $CASE != file-disappears || $2 != *modemst1* ]] || rm persist.img
+    stream "$2" ;;
 *) echo "unexpected: adb $*" >&2; exit 97 ;;
 esac
 """
@@ -164,7 +176,8 @@ class Backup(Scripts):
         self.assertWorked(self.backup("good"))
         self.assertIn("COMPLETE", self.saved)
         self.assertEqual([n for n in self.saved if n.endswith(".img")],
-                         ["gpt-backup-sda.img", "gpt-main-sda.img", "modemst1.img", "persist.img"])
+                         ["gpt-backup-sda.img", "gpt-backup-sdb.img", "gpt-main-sda.img", "gpt-main-sdb.img",
+                          "modemst1.img", "persist.img", "sda6.img"])
         subprocess.run(["sha256sum", "--check", "--quiet", "SHA256SUMS"], cwd=self.dir / "backup", check=True)
 
     def test_bad_copies(self):
@@ -179,6 +192,11 @@ class Backup(Scripts):
         self.assertFailed(self.backup("empty"), "Missing: persist.img")
         self.assertIn("modemst1.img", self.saved)
 
+    def test_partition_missing_in_both_lists(self):
+        # The kernel still knows it, so it is saved without its name.
+        self.assertWorked(self.backup("both-lists-shorter"))
+        self.assertIn("sda2.img", self.saved)
+
     def test_relative_adb_path(self):
         self.write("platform tools/adb.exe", "#!/bin/bash\n" + ADB, True)
         result = self.run_script("backup-partitions.sh", "backup", CASE="good",
@@ -188,7 +206,9 @@ class Backup(Scripts):
 
     def test_bad_lists(self):
         for case, message in {"disconnected": "list the partitions", "no-disks": "list the disks",
-                              "no-persist": "no partition persist", "shorter-list": "lists of the partitions differ"}.items():
+                              "no-persist": "no partition persist", "shorter-list": "lists of the partitions differ",
+                              "one-disk": "lists of the disks differ", "cut-kernel-list": "lists of the disks differ",
+                              "cut-size": "unknown size of sda", "file-disappears": "BACKUP IS DAMAGED"}.items():
             with self.subTest(case):
                 self.setUp()
                 self.assertFailed(self.backup(case), message)
