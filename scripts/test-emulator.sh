@@ -111,27 +111,21 @@ sleep 20
 as_root
 
 # The settings of AOSP for an emulated tablet turn on the desktop windows, but not the freeform
-# windows that they need, and SystemUI crashes. They are off on the tablet, so do the same here.
-for name in isDesktopModeSupported canInternalDisplayHostDesktops; do
-    shell cmd overlay fabricate --target android --name "$name" "android:bool/config_$name" 0x12 0 \
-        >> "$results/details.txt" 2>&1 || true
-    shell cmd overlay enable --user 0 "com.android.shell:$name" >> "$results/details.txt" 2>&1 || true
-done
+# windows that they need, and SystemUI crashes. The tablet has neither. The desktop windows can't be
+# turned off without a new build, so allow freeform windows.
+shell settings put global enable_freeform_support 1 || true
 # SdkSetup of the emulator marks the device as set up, the setup assistant ends at once then.
 shell pm disable-user --user 0 com.android.sdksetup >> "$results/details.txt" 2>&1 || true
 shell pm enable --user 0 app.grapheneos.setupwizard >> "$results/details.txt" 2>&1 || true
 shell settings put secure user_setup_complete 0 || true
 shell settings put global device_provisioned 0 || true
-shell cmd overlay list android >> "$results/details.txt" 2>&1 || true
 shell sync
 "$adb" reboot
 sleep 20
-check "system starts like on the tablet" wait_for_start start
+check "restart before the setup" wait_for_start start
 sleep 60
 picture setup
 as_root
-check "no desktop windows" bash -c \
-    '[[ $("$0" shell cmd overlay lookup android android:bool/config_isDesktopModeSupported | tr -d "\r") == false ]]' "$adb"
 collect start
 
 check "SELinux is enforcing" bash -c '[[ $("$0" shell getenforce | tr -d "\r") == Enforcing ]]' "$adb"
