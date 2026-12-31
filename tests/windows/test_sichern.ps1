@@ -20,7 +20,7 @@ class Adb {
             if (fall == "short") size = 1024;
         }
         byte[] data = new byte[size];
-        new Random(command.IndexOf("persist") + 7).NextBytes(data);
+        new Random(command.Contains("persist") ? 1 : 2).NextBytes(data);
         return data;
     }
     static int Main(string[] args) {
