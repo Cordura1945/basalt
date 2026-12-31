@@ -87,6 +87,12 @@ Entsperren also nicht wochenlang aufschieben.
    ```
 
    Ist `anti` größer als `CURRENT_ANTI_VER` im Paket: **abbrechen**.
+   Nennt das Tablet kein `anti`, ebenfalls **abbrechen**: `flash_all` behandelt einen fehlenden Wert wie 0.
+   Der Pfad zum Paket darf **kein Leerzeichen** enthalten. `flash_all.bat` verwendet ihn ohne Anführungszeichen und
+   scheitert sonst erst, nachdem es `boot` gelöscht hat.
+   Unter Windows prüft `scripts/windows/pruefen.ps1` das alles und liest dabei nur.
+   Wartet `fastboot` unter Windows endlos auf ein Gerät, fehlt der USB-Treiber. Er kommt mit Mi Unlock oder als
+   [USB-Treiber von Google](https://developer.android.com/studio/run/win-usb). Dasselbe gilt für `adb` in der Recovery.
 3. Akku über 60 %, gutes Kabel, kein USB-Hub. Dann `flash_all` aus dem Fastboot-Paket ausführen, nicht
    `flash_all_lock`. Nicht unterbrechen.
 4. HyperOS einmal starten und WLAN, Ton, Kamera, Stift und Laden prüfen.

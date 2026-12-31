@@ -41,7 +41,7 @@ jobs:
           BASE: ${{ runner.temp }}/base
 
   windows:
-    name: Backup script under Windows PowerShell
+    name: Scripts under Windows PowerShell
     runs-on: windows-2025
     timeout-minutes: 10
     steps:
@@ -49,6 +49,8 @@ jobs:
         with:
           persist-credentials: false
       - run: tests/windows/test_sichern.ps1
+        shell: powershell
+      - run: tests/windows/test_pruefen.ps1
         shell: powershell
 
   signing:
