@@ -155,7 +155,7 @@ In dieser Reihenfolge, zuerst mit dem `userdebug`-Build. Protokolle mit `adb log
 **Aussehen**
 
 - [ ] Hintergrund hell und dunkel, auch nach dem Umschalten und nach einem Neustart; Sperrbildschirm lesbar
-- [ ] Uhr gestalten: lange auf die Uhr tippen, Stift antippen; Auswahl bleibt nach Neustart erhalten
+- [ ] Uhr gestalten: lange auf die Uhr tippen, dann „Einstellungen“ oder den Stift antippen; Auswahl bleibt nach Neustart erhalten
 - [ ] Uhr des Sperrbildschirms unter „Hintergrund und Stil“: Schräge und Farbe lassen sich ändern
 - [ ] Startbildschirm nach der Einrichtung vollständig, auch im Hochformat; Uhr, Kalender und Datumswechsel um Mitternacht stimmen
 - [ ] Leiste unten: Form, Abstand, „Alle Apps“; ob das Symbol in der Leiste innerhalb von Apps doppelt erscheint

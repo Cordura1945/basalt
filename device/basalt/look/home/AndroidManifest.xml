@@ -79,7 +79,7 @@
             android:theme="@style/Search"
             android:windowSoftInputMode="stateVisible|adjustResize" />
 
-        <!-- Long press on the clock, then the pencil. The system starts it, so it isn't exported. -->
+        <!-- Long press on the clock, then "Settings" or the pencil. The system starts it, so it isn't exported. -->
         <activity
             android:name=".ClockSettingsActivity"
             android:excludeFromRecents="true"
