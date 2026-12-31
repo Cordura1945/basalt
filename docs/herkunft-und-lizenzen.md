@@ -6,7 +6,7 @@ Binärdateien sind nur Bilder, zwei Schriftarten und die Startanimation:
 
 - Logo und Startanimation in `device/basalt/nabu/media` stammen vom Projektinhaber.
 - Hintergrundbild und App-Symbole in `device/basalt/look` sind für BasaltOS neu gezeichnet. `tools/look/wallpaper.py`
-  berechnet das Hintergrundbild, die Symbole sind Vektorgrafiken als Text, auch die für F-Droid, Mullvad VPN und Tuta. Es sind keine Bilder, Symbole oder Schriften von Apple oder GrapheneOS darin.
+  berechnet das Hintergrundbild, die Symbole sind Vektorgrafiken als Text, auch die für F-Droid, Mullvad VPN, SimpleX und Tuta. Es sind keine Bilder, Symbole oder Schriften von Apple oder GrapheneOS darin.
 - Die Schriftart Hanken Grotesk in `device/basalt/look/fonts` ist unverändert aus github.com/google/fonts, Commit
   `d50d12f162efc7bde4ce60f64b03949c56c9f317`, Ordner `ofl/hankengrotesk`. SHA-256:
   `813b3f8fa0965405669a89b38e51bbefd95eef6b8e20d1cb2d8c10cce062662f` (`HankenGrotesk.ttf`),

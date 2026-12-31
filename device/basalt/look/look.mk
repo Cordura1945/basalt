@@ -25,5 +25,6 @@ PRODUCT_PACKAGES += \
     BasaltIconMullvad \
     BasaltIconPdfViewer \
     BasaltIconSettings \
+    BasaltIconSimpleX \
     BasaltIconTuta \
     BasaltIconVanadium

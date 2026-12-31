@@ -93,6 +93,13 @@ runtime_resource_overlay {
 }
 
 runtime_resource_overlay {
+    name: "BasaltIconSimpleX",
+    manifest: "SimpleX/AndroidManifest.xml",
+    resource_dirs: ["SimpleX/res"],
+    product_specific: true,
+}
+
+runtime_resource_overlay {
     name: "BasaltIconTuta",
     manifest: "Tuta/AndroidManifest.xml",
     resource_dirs: ["Tuta/res"],
