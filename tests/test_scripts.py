@@ -14,6 +14,7 @@ import tempfile
 import time
 import unittest
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -177,6 +178,13 @@ class Backup(Scripts):
     def test_other_partitions_are_saved_after_an_error(self):
         self.assertFailed(self.backup("empty"), "Missing: persist.img")
         self.assertIn("modemst1.img", self.saved)
+
+    def test_relative_adb_path(self):
+        self.write("platform tools/adb.exe", "#!/bin/bash\n" + ADB, True)
+        result = self.run_script("backup-partitions.sh", "backup", CASE="good",
+                                 ADB="./platform tools/adb.exe")
+        self.assertWorked(result)
+        self.assertTrue((self.dir / "backup/COMPLETE").is_file())
 
     def test_bad_lists(self):
         for case, message in {"disconnected": "list the partitions", "no-disks": "list the disks",
@@ -538,7 +546,7 @@ read -r _ _ url; url=${url//\\"/}; name=${url%%\\?*}; name=${name##*/basalt/}
 echo "$name" >> "$HOME/requests"
 [[ $url == *"?sig=secret" ]] || { echo 403 >&2; exit 22; }
 [[ $name != "$DROP" ]] || { echo reset >&2; exit 56; }
-[[ -e $HOME/storage/$name ]] || { echo "The requested URL returned error: 404" >&2; exit 22; }
+[[ -e $HOME/storage/$name ]] || { echo "The requested URL returned error: 404" >&2; echo 404; exit 22; }
 cat "$HOME/storage/$name" > "$out"
 """.replace("\\\\", "\\"))
         storage = self.dir / "storage/2026122900"
@@ -585,6 +593,130 @@ cat "$HOME/storage/$name" > "$out"
         (self.dir / "storage/2026122900/SHA256SUMS").unlink()
         self.assertFailed(self.sign(), "nicht (vollständig) im Speicher")
         self.assertFailed(self.sign("../x"), "Aufruf")
+
+    def test_parallel_signing_declined(self):
+        # Hold the first invocation at the start of the first download.
+        curl = self.dir / "bin/curl"
+        curl.write_text(curl.read_text().replace("#!/bin/bash", """#!/bin/bash
+if mkdir "$HOME/first-call" 2>/dev/null; then
+    for i in {1..300}; do
+        if [[ -e $HOME/resume ]]; then break; fi
+        sleep 0.05
+    done
+    [[ -e $HOME/resume ]] || exit 1
+fi
+"""))
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            first = pool.submit(self.sign)
+            try:
+                for _ in range(100):
+                    if (self.dir / "first-call").exists():
+                        break
+                    time.sleep(0.05)
+                self.assertTrue((self.dir / "first-call").exists())
+                other = self.sign()
+                self.assertNotEqual(other.returncode, 0, "two invocations ran together")
+                self.assertFalse((self.dir / "requests").exists())
+            finally:
+                (self.dir / "resume").touch()
+            self.assertWorked(first.result(timeout=30))
+
+    def test_partial_checksum_transfer(self):
+        # curl can leave an output file even when the transfer failed.
+        curl = self.dir / "bin/curl"
+        original = curl.read_text()
+        marker = 'cat "$HOME/storage/$name" > "$out"'
+        self.assertIn(marker, original)
+        curl.write_text(original.replace(marker, """
+if [[ $name == */SHA256SUMS ]]; then
+    head -n 1 "$HOME/storage/$name" > "$out"
+    exit 18
+fi
+""" + marker))
+        interrupted = self.sign()
+        cached = self.dir / "tree/releases/2026122900"
+        self.assertNotEqual(interrupted.returncode, 0)
+        self.assertFalse((cached / ".complete").exists(), "partial manifest accepted as complete")
+        self.assertFalse((cached / "SHA256SUMS").exists(), "failed download promoted")
+        curl.write_text(original)
+        self.assertWorked(self.sign())
+
+    def test_incomplete_checksum_list(self):
+        sums = self.dir / "storage/2026122900/SHA256SUMS"
+        sums.write_bytes(sums.read_bytes().splitlines(keepends=True)[0])
+        self.assertNotEqual(self.sign().returncode, 0)
+        self.assertFalse((self.dir / "tree/releases/2026122900/.complete").exists())
+
+    def test_partial_part_can_be_retried(self):
+        curl = self.dir / "bin/curl"
+        original = curl.read_text()
+        marker = 'cat "$HOME/storage/$name" > "$out"'
+        self.assertIn(marker, original)
+        curl.write_text(original.replace(marker, """
+if [[ $name == */nabu-target_files.zip.part-01 ]]; then
+    head -c 1 "$HOME/storage/$name" > "$out"
+    exit 18
+fi
+""" + marker))
+        self.assertNotEqual(self.sign().returncode, 0)
+        self.assertFalse((self.dir / "tree/releases/2026122900/nabu-target_files.zip").exists())
+        curl.write_text(original)
+        self.assertWorked(self.sign())
+        self.assertEqual((self.dir / "windows/2026122900-user/signed").read_bytes(), b"0123456789")
+
+    def test_changed_cache_is_not_passed_to_release(self):
+        self.assertWorked(self.sign())
+        archive = self.dir / "tree/releases/2026122900/nabu-target_files.zip"
+        archive.write_bytes(b"012345678X")
+        result = self.sign()
+        self.assertWorked(result)
+        self.assertIn("werden neu geladen", result.stdout)
+        self.assertEqual(archive.read_bytes(), b"0123456789")
+        self.assertEqual((self.dir / "windows/2026122900-user/signed").read_bytes(), b"0123456789")
+
+    def test_keep_previous_result_on_copy_failure(self):
+        self.assertWorked(self.sign())
+        result = self.dir / "windows/2026122900-user"
+        old = {f.name: f.read_bytes() for f in result.iterdir()}
+        self.program("cp", """
+if [[ $1 == -R && $2 == */publish ]]; then
+    mkdir -p "$3"
+    echo short > "$3/signed"
+    exit 1
+fi
+exec /bin/cp "$@"
+""")
+        self.assertNotEqual(self.sign().returncode, 0)
+        self.assertTrue(result.is_dir(), "the previous result was removed before the copy succeeded")
+        self.assertEqual(old, {f.name: f.read_bytes() for f in result.iterdir()})
+        (self.dir / "bin/cp").unlink()
+        self.assertWorked(self.sign())
+
+    def test_keep_previous_result_on_rename_failure(self):
+        self.assertWorked(self.sign())
+        result = self.dir / "windows/2026122900-user"
+        before = (result / "signed").read_bytes()
+        self.program("mv", """
+if [[ $* == *2026122900-user.partial* ]]; then exit 1; fi
+exec /bin/mv "$@"
+""")
+        self.assertNotEqual(self.sign().returncode, 0)
+        self.assertTrue(result.is_dir(), "must roll back the old result")
+        self.assertEqual((result / "signed").read_bytes(), before)
+
+    def test_interrupted_rename_is_repaired(self):
+        self.assertWorked(self.sign())
+        result = self.dir / "windows/2026122900-user"
+        result.rename(result.with_name(result.name + ".old"))
+        self.assertWorked(self.sign())
+        self.assertEqual([p.name for p in result.parent.glob("2026*")], [result.name])
+
+    def test_storage_suffix_in_result(self):
+        storage = self.dir / "storage/2026122900"
+        storage.rename(storage.with_name("2026122900-2"))
+        self.assertWorked(self.sign("2026122900-2"))
+        self.assertEqual((self.dir / "windows/2026122900-2-user/signed").read_bytes(), b"0123456789")
+        self.assertFalse((self.dir / "windows/2026122900-user").exists())
 
 
 class Azure(Scripts):
