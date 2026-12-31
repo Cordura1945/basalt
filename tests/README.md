@@ -10,6 +10,7 @@
 | `test_verify_release.py` | `avbtool` | Checks that `verify_release.py` rejects bad images |
 | `test_generate_keys.py` | `avbtool`, GrapheneOS' `script` | Checks that `generate-keys.sh` encrypts the keys with the passphrase |
 | `test_scripts.py` | nothing | Backup, build, upload, release and Azure scripts with replaced `adb`, `az`, `curl` and Android build |
+| `test_windows.py` | PowerShell | Preparation and backup scripts for Windows with replaced `adb`, `curl` and `tar`. Runs on GitHub with Windows PowerShell 5.1 |
 | `test_trim_vendor.py` | `readelf` | Checks that `trim_vendor.py` keeps every program that a start file runs |
 | `test_boot_sound.py` | `g++`, patched `frameworks/base` | Runs the class that plays the boot sound with a simulated audio service |
 | `check_source.sh` | ShellCheck, xmllint | Scripts, manifest, patch format, no keys or unknown binaries |
