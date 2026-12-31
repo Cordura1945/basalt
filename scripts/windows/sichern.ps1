@@ -44,27 +44,40 @@ function Adb-Text([string]$Argumente) {
     } finally { Remove-Item -LiteralPath $datei }
     return [pscustomobject]@{ Code = $code; Text = $text.Trim() }
 }
+# For lists that the backup depends on: a lost connection must not look like a short list.
+function Adb-Liste([string]$Argumente, [string]$Was) {
+    $antwort = Adb-Text $Argumente
+    if ($antwort.Code -ne 0 -or -not $antwort.Text) { Stopp "$Was ist leer oder unvollstaendig" }
+    return $antwort.Text
+}
 function Zeilen([string]$Text) { return @($Text -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
 
 if (-not (Test-Path -LiteralPath $Adb)) { Stopp "$Adb fehlt, zuerst vorbereiten.ps1 starten" }
 if (Test-Path -LiteralPath $Ziel) { Stopp "$Ziel gibt es schon, bitte zuerst umbenennen" }
 $Ziel = (New-Item -ItemType Directory -Path $Ziel).FullName
 
-[void](Adb-Text 'root')
+# adb root needs a connected tablet and disconnects it for a moment. The result shows in the user id below.
 Write-Host 'Warte auf das Tablet in der Recovery ...'
-[void](Adb-Text 'wait-for-recovery')
+if ((Adb-Text 'wait-for-recovery').Code -ne 0) { Stopp 'adb findet das Tablet nicht. Ist nur ein Geraet angeschlossen?' }
+[void](Adb-Text 'root')
+if ((Adb-Text 'wait-for-recovery').Code -ne 0) { Stopp 'Das Tablet ist nach adb root nicht wieder erschienen' }
 if ((Adb-Text 'shell "id -u"').Text -ne '0') { Stopp 'Kein Root-Zugriff. Zeigt das Tablet die Recovery der Testversion?' }
+
+$antwort = Adb-Text 'shell "getprop ro.product.device"'
+if ($antwort.Code -ne 0 -or $antwort.Text -cne 'nabu') { Stopp "Das ist kein Xiaomi Pad 5 (nabu), sondern: $($antwort.Text)" }
 
 $fehlt = New-Object System.Collections.Generic.List[string]
 $summen = New-Object System.Collections.Generic.List[string]
 function Sichern([string]$Name, [string]$Groesse, [string]$Befehl) {
     $datei = Join-Path $Ziel "$Name.partial"
-    [void](Adb-Datei "exec-out `"$Befehl`"" $datei)
+    # exec-out hides errors of the command on the tablet, but not those of the connection.
+    $code = Adb-Datei "exec-out `"$Befehl`"" $datei
     $ist = (Get-Item -LiteralPath $datei).Length
     $summe = Hash $datei
-    $soll = ((Adb-Text "shell `"$Befehl | sha256sum`"").Text -split ' ')[0]
+    $antwort = Adb-Text "shell `"$Befehl | sha256sum`""
+    $soll = ($antwort.Text -split ' ')[0]
     # The same read error happens twice, so equal checksums alone prove nothing.
-    if ($Groesse -notmatch '^[1-9][0-9]*$' -or "$ist" -ne $Groesse -or $summe -ne $soll) {
+    if ($code -ne 0 -or $antwort.Code -ne 0 -or $Groesse -notmatch '^[1-9][0-9]*$' -or "$ist" -ne $Groesse -or $summe -ne $soll) {
         [Console]::Error.WriteLine("FEHLER: $Name wurde nicht richtig kopiert ($ist von $Groesse Bytes)")
         $fehlt.Add($Name)
         return
@@ -74,17 +87,14 @@ function Sichern([string]$Name, [string]$Groesse, [string]$Befehl) {
     Write-Host "gesichert: $Name ($ist Bytes)"
 }
 
-$liste = Adb-Text 'shell "ls -l /dev/block/by-name/"'
-[System.IO.File]::WriteAllText((Join-Path $Ziel 'partitions.txt'), $liste.Text + "`n")
-[System.IO.File]::WriteAllText((Join-Path $Ziel 'proc-partitions.txt'), (Adb-Text 'shell "cat /proc/partitions"').Text + "`n")
-$antwort = Adb-Text 'shell "ls /sys/block"'
-$platten = @(Zeilen $antwort.Text | Where-Object { $_ -cmatch '^sd[a-z]$' })
-if ($antwort.Code -ne 0 -or $platten.Count -eq 0) { Stopp 'Die Liste der Speicher ist leer oder unvollstaendig' }
-$antwort = Adb-Text 'shell "ls /dev/block/by-name/"'
-$namen = @(Zeilen $antwort.Text)
-if ($antwort.Code -ne 0 -or $namen.Count -eq 0) { Stopp 'Die Liste der Partitionen ist leer oder unvollstaendig' }
+$liste = Adb-Liste 'shell "ls -l /dev/block/by-name/"' 'Die Liste der Partitionen'
+[System.IO.File]::WriteAllText((Join-Path $Ziel 'partitions.txt'), $liste + "`n")
+[System.IO.File]::WriteAllText((Join-Path $Ziel 'proc-partitions.txt'), (Adb-Liste 'shell "cat /proc/partitions"' 'Die Liste des Kernels') + "`n")
+$platten = @(Zeilen (Adb-Liste 'shell "ls /sys/block"' 'Die Liste der Speicher') | Where-Object { $_ -cmatch '^sd[a-z]$' })
+if ($platten.Count -eq 0) { Stopp 'Die Liste der Speicher ist leer oder unvollstaendig' }
+$namen = @(Zeilen (Adb-Liste 'shell "ls /dev/block/by-name/"' 'Die Liste der Partitionen'))
 # Both lists come from the same directory, a difference means that one of them was cut off.
-$andere = @(Zeilen $liste.Text | ForEach-Object { if ($_ -match '(^|.* )([^ ]+) -> ') { $Matches[2] } })
+$andere = @(Zeilen $liste | ForEach-Object { if ($_ -match '(^|.* )([^ ]+) -> ') { $Matches[2] } })
 if ((($namen | Sort-Object) -join ' ') -cne (($andere | Sort-Object) -join ' ')) {
     Stopp 'Zwei Listen der Partitionen sind verschieden, bitte neu starten'
 }
@@ -100,7 +110,7 @@ $kernPlatten = @($kern.Keys | Where-Object { $_ -cmatch '^sd[a-z]$' })
 if ((($platten | Sort-Object) -join ' ') -cne (($kernPlatten | Sort-Object) -join ' ')) {
     Stopp 'Zwei Listen der Speicher sind verschieden, bitte neu starten'
 }
-$benannt = @(Zeilen $liste.Text | ForEach-Object { if ($_ -cmatch ' -> (.*/)?(sd[a-z][0-9]+)$') { $Matches[2] } })
+$benannt = @(Zeilen $liste | ForEach-Object { if ($_ -cmatch ' -> (.*/)?(sd[a-z][0-9]+)$') { $Matches[2] } })
 foreach ($knoten in $benannt) {
     if (-not $kern.ContainsKey($knoten)) { Stopp 'Die Listen der Speicher und der Partitionen passen nicht zusammen, bitte neu starten' }
 }
@@ -109,15 +119,17 @@ $unbenannt = @($kern.Keys | Where-Object { $_ -cmatch '[0-9]$' -and $benannt -cn
 
 # Partition tables: the first 6 and the last 5 blocks of 4096 bytes of every disk
 foreach ($platte in $platten) {
-    $sektoren = (Adb-Text "shell `"cat /sys/block/$platte/size`"").Text
-    if ($sektoren -notmatch '^[1-9][0-9]*$' -or [long]$sektoren -lt 88 -or [long]$sektoren -ne 2 * $kern[$platte]) { Stopp "Unbekannte Groesse von $platte" }
+    $antwort = Adb-Text "shell `"cat /sys/block/$platte/size`""
+    $sektoren = $antwort.Text
+    if ($antwort.Code -ne 0 -or $sektoren -notmatch '^[1-9][0-9]*$' -or [long]$sektoren -lt 88 -or [long]$sektoren -ne 2 * $kern[$platte]) { Stopp "Unbekannte Groesse von $platte" }
     $ende = [long][Math]::Floor([long]$sektoren / 8) - 5
     Sichern "gpt-main-$platte.img" '24576' "dd if=/dev/block/$platte bs=4096 count=6 2>/dev/null"
     Sichern "gpt-backup-$platte.img" '20480' "dd if=/dev/block/$platte bs=4096 skip=$ende count=5 2>/dev/null"
 }
 foreach ($name in $namen) {
     if ($name -cmatch '^(userdata|super|sd[a-z]|mmcblk.*|loop.*|dm-.*|zram.*)$') { continue }
-    $groesse = (Adb-Text "shell `"blockdev --getsize64 /dev/block/by-name/$name`"").Text
+    $antwort = Adb-Text "shell `"blockdev --getsize64 /dev/block/by-name/$name`""
+    $groesse = if ($antwort.Code -eq 0) { $antwort.Text } else { '' }
     Sichern "$name.img" $groesse "dd if=/dev/block/by-name/$name bs=1048576 2>/dev/null"
 }
 foreach ($knoten in $unbenannt) {

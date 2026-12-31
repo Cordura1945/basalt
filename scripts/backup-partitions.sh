@@ -20,20 +20,25 @@ umask 077
 mkdir -p "$1"
 cd "$1"
 
-adb root > /dev/null
+# adb root needs a connected tablet and disconnects it for a moment. The result shows in the user id below.
+adb wait-for-recovery
+adb root > /dev/null || true
 adb wait-for-recovery
 [[ $(adb shell id -u | tr -d '\r') == 0 ]] || { echo "error: no root in recovery" >&2; exit 1; }
+device=$(adb shell getprop ro.product.device | tr -d '\r')
+[[ $device == nabu ]] || { echo "error: this is no Xiaomi Pad 5 (nabu) but: $device" >&2; exit 1; }
 
 failed=()
 save() { # <name> <size in bytes> <shell command that writes the data to stdout>
-    local size expected actual
-    # exec-out doesn't change the data like adb shell can do, but hides errors of the command
-    adb exec-out "$3" > "$1.partial" || true
+    local size expected actual code=0
+    # exec-out doesn't change the data like adb shell can do. It hides errors of the command on the tablet, but
+    # not those of the connection.
+    adb exec-out "$3" > "$1.partial" || code=$?
     size=$(stat -c %s "$1.partial")
     expected=$(adb shell "$3 | sha256sum" | cut -d' ' -f1) || expected=
     actual=$(sha256sum "$1.partial" | cut -d' ' -f1)
     # The same read error happens twice, so equal checksums alone prove nothing.
-    if [[ ! $2 =~ ^[1-9][0-9]*$ || $size != "$2" || $expected != "$actual" ]]; then
+    if [[ $code -ne 0 || ! $2 =~ ^[1-9][0-9]*$ || $size != "$2" || $expected != "$actual" ]]; then
         echo "error: $1 was not copied correctly ($size of ${2:-unknown} bytes)" >&2
         # Go on, the other partitions are still worth saving.
         failed+=("$1")

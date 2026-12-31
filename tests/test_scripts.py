@@ -35,8 +35,10 @@ stream() {
     esac
 }
 case $* in
-root | wait-for-recovery) ;;
-"shell id -u") echo 0 ;;
+root) ;;
+wait-for-recovery) [[ $CASE != no-tablet ]] || exit 1 ;;
+"shell id -u") [[ $CASE == no-root ]] && echo 2000 || echo 0 ;;
+"shell getprop ro.product.device") [[ $CASE == other-device ]] && echo polaris || printf 'nabu\r\n' ;;
 "shell ls -l /dev/block/by-name/")
     echo "total 0"
     i=0
@@ -50,7 +52,8 @@ root | wait-for-recovery) ;;
     # sda6 has no name, as when two disks use the same one.
     printf 'major minor  #blocks  name\r\n\r\n   8  0  1024 sda\r\n   8  1  4 sda1\r\n'
     [[ $CASE == cut-kernel-list ]] ||
-        printf '   8  %s\r\n' '2  4 sda2' '3  4 sda3' '4  4 sda4' '6  4 sda6' '16  1024 sdb' ;;
+        printf '   8  %s\r\n' '2  4 sda2' '3  4 sda3' '4  4 sda4' '6  4 sda6' '16  1024 sdb'
+    [[ $CASE != kernel-code ]] || exit 1 ;;
 "shell ls /sys/block")
     [[ $CASE == no-disks ]] || printf 'loop0\r\nsda\r\n'
     [[ $CASE == no-disks || $CASE == one-disk ]] || printf 'sdb\r\n' ;;
@@ -65,7 +68,9 @@ root | wait-for-recovery) ;;
 "exec-out dd "*)
     # As a program does that changes files on the computer
     [[ $CASE != file-disappears || $2 != *modemst1* ]] || rm persist.img
-    stream "$2" ;;
+    stream "$2"
+    # The data is right, only the exit code reports the problem.
+    [[ $CASE != copy-code || $2 != *by-name/persist* ]] || exit 1 ;;
 *) echo "unexpected: adb $*" >&2; exit 97 ;;
 esac
 """
@@ -181,11 +186,19 @@ class Backup(Scripts):
         subprocess.run(["sha256sum", "--check", "--quiet", "SHA256SUMS"], cwd=self.dir / "backup", check=True)
 
     def test_bad_copies(self):
-        for case in ("empty", "short", "changed", "no-size"):
+        for case in ("empty", "short", "changed", "no-size", "copy-code"):
             with self.subTest(case):
                 self.setUp()
                 self.assertFailed(self.backup(case), "persist.img")
                 self.assertNotIn("persist.img", self.saved)
+                self.assertNotIn("COMPLETE", self.saved)
+
+    def test_wrong_tablet(self):
+        for case, message in {"other-device": "but: polaris", "no-root": "no root", "no-tablet": "",
+                              "kernel-code": ""}.items():
+            with self.subTest(case):
+                self.setUp()
+                self.assertFailed(self.backup(case), message)
                 self.assertNotIn("COMPLETE", self.saved)
 
     def test_other_partitions_are_saved_after_an_error(self):

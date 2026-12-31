@@ -20,7 +20,7 @@ WINDOWS = os.name == "nt"
 POWERSHELL = os.environ.get("POWERSHELL") or shutil.which("powershell" if WINDOWS else "pwsh")
 
 ADB = r'''
-import hashlib, os, re, sys
+import atexit, hashlib, os, re, sys
 from pathlib import Path
 NODES = {"persist": b"sda1", "modemst1": b"sda2", "super": b"sda3", "userdata": b"sda4"}
 case = os.environ["CASE"]
@@ -47,15 +47,26 @@ def dd(command):
 args = sys.argv[1:]
 out = sys.stdout.buffer
 if args in (["root"], ["wait-for-recovery"]):
-    sys.exit()
+    sys.exit(case == "no-tablet" and args != ["root"])
 mode, command = args
+# The data is right, only the exit code reports the problem.
+for name, start in {"copy-code": "exec-out dd if=/dev/block/by-name/persist", "links-code": "shell ls -l /dev/block",
+                    "kernel-code": "shell cat /proc", "disks-code": "shell ls /sys", "names-code": "shell ls /dev/block",
+                    "sectors-code": "shell cat /sys", "size-code": "shell blockdev --getsize64 /dev/block/by-name/persist",
+                    "device-code": "shell getprop"}.items():
+    if case == name and " ".join(args).startswith(start):
+        atexit.register(lambda: (out.flush(), os._exit(1)))
+if case == "hash-code" and "by-name/persist" in command and command.endswith("sha256sum"):
+    atexit.register(lambda: (out.flush(), os._exit(1)))
 names = ["persist", "modemst1", "super", "userdata"]
 if case == "no-persist":
     names.remove("persist")
 if mode == "exec-out":
     out.write(dd(command))
 elif command == "id -u":
-    out.write(b"0\r\n")
+    out.write(b"2000\r\n" if case == "no-root" else b"0\r\n")
+elif command == "getprop ro.product.device":
+    out.write(b"polaris\r\n" if case == "other-device" else b"nabu\r\n")
 elif command == "ls -l /dev/block/by-name/":
     # Every name has its own partition. sda6 has no name, as when two disks use the same one.
     if case == "both-lists-shorter":
@@ -73,7 +84,12 @@ elif command == "cat /proc/partitions":
         [(b"sda", 1024), (b"sda1", 4), (b"sda2", 4), (b"sda3", 4), (b"sda4", 4), (b"sda6", 4), (b"sdb", 1024)])]
     if case == "cut-kernel-list":
         rows = rows[:2]
+    if case == "cut-after-last-disk":
+        # Only the partition without a name is missing, no other list shows that.
+        rows = [row for row in rows if not row.endswith(b"sda6")]
     out.write(b"major minor  #blocks  name\r\n\r\n" + b"\r\n".join(rows) + b"\r\n")
+    out.flush()
+    sys.exit(case == "cut-after-last-disk")
 elif command == "ls /sys/block":
     out.write(b"loop0\r\n" + (b"" if case == "no-disks" else b"sda\r\n" if case in ("one-disk", "lost-disks") else b"sda\r\nsdb\r\n"))
     sys.exit(case == "lost-disks")
@@ -169,7 +185,7 @@ class Backup(PowerShell):
             self.assertEqual(hashlib.sha256((self.dir / "backup" / name).read_bytes()).hexdigest(), digest)
 
     def test_bad_copies(self):
-        for case in ("empty", "short", "changed", "no-size"):
+        for case in ("empty", "short", "changed", "no-size", "copy-code", "hash-code", "size-code"):
             with self.subTest(case):
                 self.assertFailed(self.backup(case, case), "persist.img")
                 self.assertNotIn("persist.img", self.saved)
@@ -190,6 +206,22 @@ class Backup(PowerShell):
                     continue
                 self.assertFailed(result, message)
                 self.assertNotIn("COMPLETE", self.saved)
+
+    def test_errors_with_right_data(self):
+        for case, message in {"links-code": "Liste der Partitionen", "names-code": "Liste der Partitionen",
+                              "kernel-code": "Liste des Kernels", "cut-after-last-disk": "Liste des Kernels",
+                              "disks-code": "Liste der Speicher", "sectors-code": "Groesse von sda",
+                              "device-code": "kein Xiaomi Pad 5"}.items():
+            with self.subTest(case):
+                self.assertFailed(self.backup(case, case), message)
+                self.assertNotIn("COMPLETE", self.saved)
+
+    def test_wrong_tablet(self):
+        for case, message in {"other-device": "sondern: polaris", "no-root": "Kein Root-Zugriff",
+                              "no-tablet": "findet das Tablet nicht"}.items():
+            with self.subTest(case):
+                self.assertFailed(self.backup(case, case), message)
+                self.assertEqual(self.saved, [])
 
     def test_earlier_backup_stays(self):
         self.assertWorked(self.backup())

@@ -3,8 +3,15 @@
 # Noetig, weil flash_all.bat einen fehlenden Anti-Rollback-Stand wie 0 behandelt und die Pfade ohne
 # Anfuehrungszeichen verwendet: Mit einem Leerzeichen im Pfad bricht es erst ab, wenn boot schon geloescht ist.
 #
-# Aufruf: powershell -ExecutionPolicy Bypass -File pruefen.ps1
-param([string]$Ordner = $PSScriptRoot, [string]$Fastboot = (Join-Path $PSScriptRoot 'platform-tools\fastboot.exe'))
+# Vor dem Schreiben der Testversion noch einmal mit "-ErwarteterSlot a" starten: fastboot schreibt dort nur in
+# den aktiven Slot, und flash_all.bat hat zuletzt a aktiv gesetzt.
+#
+# Aufruf: powershell -ExecutionPolicy Bypass -File pruefen.ps1 [-ErwarteterSlot a]
+param(
+    [string]$Ordner = $PSScriptRoot,
+    [string]$Fastboot = (Join-Path $PSScriptRoot 'platform-tools\fastboot.exe'),
+    [string]$ErwarteterSlot = ''
+)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2
 $paketAnti = 1  # CURRENT_ANTI_VER in flash_all.bat, das Paket hat keine Datei anti_version.txt
@@ -24,7 +31,9 @@ function Fragen([string]$Argumente) {
     $fehler = $prozess.StandardError.ReadToEndAsync()
     # fastboot waits forever if there is no tablet.
     if (-not $prozess.WaitForExit(15000)) { $prozess.Kill(); Stopp "Keine Antwort auf: fastboot $Argumente" }
-    return ($aus.Result + "`n" + $fehler.Result) -replace "`r", ''
+    $text = ($aus.Result + "`n" + $fehler.Result) -replace "`r", ''
+    if ($prozess.ExitCode -ne 0) { Stopp "Fehler bei: fastboot $Argumente`n$($text.Trim())" }
+    return $text
 }
 function Wert([string]$Name) {
     foreach ($zeile in (Fragen "getvar $Name") -split "`n") {
@@ -58,5 +67,9 @@ if ($product -cne 'nabu') { Stopp 'Das ist kein Xiaomi Pad 5 (nabu)' }
 if ($unlocked -cne 'yes') { Stopp 'Der Bootloader ist nicht entsperrt' }
 if ($anti -notmatch '^[0-9]{1,4}$') { Stopp 'Das Tablet nennt keinen Anti-Rollback-Stand' }
 if ([int]$anti -gt $paketAnti) { Stopp "Der Anti-Rollback-Stand $anti ist hoeher als der des Pakets ($paketAnti)" }
+# Some bootloaders write _a instead of a.
+$slot = $slot -creplace '^_', ''
+if ($slot -cnotmatch '^[ab]$') { Stopp 'Das Tablet nennt keinen aktiven Slot (a oder b)' }
+if ($ErwarteterSlot -and $slot -cne $ErwarteterSlot) { Stopp "Aktiv ist Slot $slot statt $ErwarteterSlot" }
 Write-Host ''
 Write-Host 'In Ordnung. Es wurde nichts geaendert. Weiter erst nach der Freigabe.'

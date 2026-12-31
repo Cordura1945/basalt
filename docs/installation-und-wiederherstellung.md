@@ -105,7 +105,10 @@ Damit ist die Firmware aktuell, und der Rettungsweg ist einmal erprobt, bevor er
 
 1. Dateien auf Übertragungsfehler prüfen: `sha256sum -c SHA256SUMS`. Die Signaturen des Images hat `release.sh` schon mit
    `verify_release.py` geprüft, die OTA-Datei prüft erst die Recovery.
-2. `nabu-img-<Nummer>.zip` des **userdebug**-Builds entpacken und im Bootloader:
+2. `nabu-img-<Nummer>.zip` des **userdebug**-Builds entpacken und das Tablet in den Bootloader starten.
+   Vorher unter Windows `pruefen.ps1 -ErwarteterSlot a` starten: `fastboot` schreibt hier nur in den aktiven Slot, und
+   `flash_all` hat zuletzt a aktiv gesetzt. Ist b aktiv, hat sich seitdem etwas geändert: **anhalten**.
+   Erst danach:
 
    ```
    fastboot flash dtbo dtbo.img
