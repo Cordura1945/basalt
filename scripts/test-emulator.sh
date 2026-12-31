@@ -48,7 +48,7 @@ fi
 "$emulator" -port "$PORT" -no-window -no-audio -no-snapshot -wipe-data -gpu swiftshader_indirect \
     -accel "$acceleration" -cores 4 -memory 6144 -show-kernel > "$results/emulator.txt" 2>&1 &
 process=$!
-trap '"$adb" emu kill > /dev/null 2>&1; sleep 5; kill "$process" 2> /dev/null; "$adb" kill-server' EXIT
+trap '"$adb" emu kill > /dev/null 2>&1 || true; sleep 5; kill "$process" 2> /dev/null || true; "$adb" kill-server || true' EXIT
 
 wait_for_start() { # <name for the pictures>
     local end=$((SECONDS + limit * 60)) i=0
