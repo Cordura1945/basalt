@@ -1,0 +1,108 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Thu, 31 Dec 2026 00:10:00 +0000
+Subject: [PATCH] Show the dock of tablets as a compact bar
+
+The icons spread over the whole width. Now they sit next to each other on a rounded background, in the colours of the light and the dark theme. Phones and foldables stay as they are.
+---
+ res/drawable/basalt_dock.xml                     | 16 ++++++++++++++++
+ res/values-night/basalt.xml                      |  5 +++++
+ res/values/basalt.xml                            |  6 ++++++
+ src/com/android/launcher3/Hotseat.java           |  5 +++++
+ .../launcher3/ShortcutAndWidgetContainer.java    |  5 ++++-
+ .../deviceprofile/HotseatProfileInitialValues.kt |  2 ++
+ 6 files changed, 38 insertions(+), 1 deletion(-)
+ create mode 100644 res/drawable/basalt_dock.xml
+ create mode 100644 res/values-night/basalt.xml
+ create mode 100644 res/values/basalt.xml
+
+diff --git a/res/drawable/basalt_dock.xml b/res/drawable/basalt_dock.xml
+new file mode 100644
+index 0000000..792648a
+--- /dev/null
++++ b/res/drawable/basalt_dock.xml
+@@ -0,0 +1,16 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Larger than the view of the icons. A layer list doesn't turn that into padding, an inset
++     drawable would. -->
++<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
++    <item
++        android:bottom="-8dp"
++        android:left="-20dp"
++        android:right="-20dp"
++        android:top="-8dp">
++        <shape>
++            <solid android:color="@color/basalt_dock" />
++            <stroke android:width="1dp" android:color="@color/basalt_dock_line" />
++            <corners android:radius="34dp" />
++        </shape>
++    </item>
++</layer-list>
+diff --git a/res/values-night/basalt.xml b/res/values-night/basalt.xml
+new file mode 100644
+index 0000000..7edde78
+--- /dev/null
++++ b/res/values-night/basalt.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <color name="basalt_dock">#D1151E26</color>
++    <color name="basalt_dock_line">#218CDCF0</color>
++</resources>
+diff --git a/res/values/basalt.xml b/res/values/basalt.xml
+new file mode 100644
+index 0000000..a95e795
+--- /dev/null
++++ b/res/values/basalt.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <color name="basalt_dock">#DBFFFFFF</color>
++    <color name="basalt_dock_line">#0F143246</color>
++    <dimen name="basalt_dock_icon_space">20dp</dimen>
++</resources>
+diff --git a/src/com/android/launcher3/Hotseat.java b/src/com/android/launcher3/Hotseat.java
+index 156e2d7..a23fa96 100644
+--- a/src/com/android/launcher3/Hotseat.java
++++ b/src/com/android/launcher3/Hotseat.java
+@@ -177,6 +177,11 @@ public class Hotseat extends CellLayout implements Insettable {
+         mHasVerticalHotseat = hasVerticalHotseat;
+         DeviceProfile dp = mActivity.getDeviceProfile();
+ 
++        // The background belongs to the view of the icons, so it fades and moves with them.
++        getShortcutsAndWidgets().setBackgroundResource(
++                dp.getDeviceProperties().isLargeScreen() && !hasVerticalHotseat
++                        ? R.drawable.basalt_dock : 0);
++
+         if (bubbleBarEnabled) {
+             if (dp.shouldAdjustHotseatForBubbleBar(getContext(), hasBubbles)) {
+                 getShortcutsAndWidgets().setTranslationProvider(
+diff --git a/src/com/android/launcher3/ShortcutAndWidgetContainer.java b/src/com/android/launcher3/ShortcutAndWidgetContainer.java
+index e895533..85fdbd4 100644
+--- a/src/com/android/launcher3/ShortcutAndWidgetContainer.java
++++ b/src/com/android/launcher3/ShortcutAndWidgetContainer.java
+@@ -283,7 +283,10 @@ public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.
+ 
+     @Override
+     public boolean hasOverlappingRendering() {
+-        return !Flags.enableIndividualHwLayersOnSwipe() && super.hasOverlappingRendering();
++        // The background of the dock is larger than this view. A layer for the transparency would
++        // cut it off.
++        return getBackground() == null
++                && !Flags.enableIndividualHwLayersOnSwipe() && super.hasOverlappingRendering();
+     }
+ 
+     @Override
+diff --git a/src/com/android/launcher3/deviceprofile/HotseatProfileInitialValues.kt b/src/com/android/launcher3/deviceprofile/HotseatProfileInitialValues.kt
+index 7402724..2609877 100644
+--- a/src/com/android/launcher3/deviceprofile/HotseatProfileInitialValues.kt
++++ b/src/com/android/launcher3/deviceprofile/HotseatProfileInitialValues.kt
+@@ -189,6 +189,8 @@ data class HotseatProfileInitialValues(
+                 maxIconSpacePx =
+                     if (areNavButtonsInline)
+                         res.getDimensionPixelSize(R.dimen.max_hotseat_icon_space)
++                    else if (deviceProperties.isLargeScreen && !deviceProperties.isTwoPanels)
++                        res.getDimensionPixelSize(R.dimen.basalt_dock_icon_space)
+                     else Int.MAX_VALUE,
+                 barBottomSpacePx = barBottomSpacePx,
+                 qsbSpace = qsbSpace,

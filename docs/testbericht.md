@@ -106,6 +106,11 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
   Audiodienst mit nachgebildeten Diensten durchgespielt (`tests/test_boot_sound.py`), auch ohne Ton, mit zu spätem Audiodienst und mit
   gescheiterter Einrichtung. Die Patches sind mit ihren Korrekturen im Build 2026122902 übersetzt, Bilder und Ton darin entsprechen den
   Dateien im Repository. Auf dem Tablet lief die Animation noch nie.
+- **Aussehen (`device/basalt/look`):** Alle Overlays und die App `BasaltHome` sind mit `aapt2` gegen Android 17 übersetzt, der Java-Code mit `javac`.
+  Hintergrund, Widgets, Symbole und Leiste sind mit dem Zeichencode von Android 17 auf dem PC gezeichnet (Robolectric), hell und dunkel, und
+  angesehen. Dabei war die Markierung des heutigen Tages in Monaten mit sechs Wochen abgeschnitten, das ist behoben. Die Positionen darin sind aus dem
+  Launcher-Code berechnet, der Launcher selbst lief nicht. `tests/test_look.py` prüft, ob die Teile zusammenpassen. Die Patches für Launcher und
+  Kalender passen auf den Tag, sind aber **nicht übersetzt**. In einem Build oder auf dem Tablet war das Aussehen noch nie.
 - **SELinux:** GrapheneOS-, Qualcomm-, Xiaomi- und BasaltOS-Regeln zusammen kompiliert, mit allen `neverallow`-Regeln. Gegenprobe: Eine absichtlich
   falsche Regel wurde abgelehnt. Nicht abgedeckt: die Aufteilung in System- und Vendor-Policy und die Dateizuordnung.
 - **Produktkonfiguration:** Mit dem echten Auswerter (`ckati`) für beide Varianten. Android 17, Sicherheitspatch 2026-12-05, Verified Boot an.
@@ -144,6 +149,13 @@ In dieser Reihenfolge, zuerst mit dem `userdebug`-Build. Protokolle mit `adb log
 - [ ] USB-Stick, Tastatur, MTP, Stift
 - [ ] Akkuverbrauch über Nacht unter etwa 3 %
 - [ ] Video mit Widevine; GNSS, falls vorhanden
+
+**Aussehen**
+
+- [ ] Hintergrund hell und dunkel, auch nach dem Umschalten und nach einem Neustart; Sperrbildschirm lesbar
+- [ ] Startbildschirm nach der Einrichtung vollständig, auch im Hochformat; Uhr, Kalender und Datumswechsel um Mitternacht stimmen
+- [ ] Leiste unten: Form, Abstand, „Alle Apps“; ob das Symbol in der Leiste innerhalb von Apps doppelt erscheint
+- [ ] Schriftart in Einstellungen und Benachrichtigungen, auch fett und kursiv
 
 **Sicherheit**
 

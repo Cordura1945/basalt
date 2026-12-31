@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home screen after the first start, for the grid of tablets with 6 columns and 5 rows. The two
+     columns on the right stay free for the logo in the wallpaper. Launcher3 leaves out what
+     isn't installed. -->
+<favorites xmlns:launcher="http://schemas.android.com/apk/res-auto/com.android.launcher3">
+
+    <!-- Dock -->
+    <favorite
+        launcher:container="-101"
+        launcher:packageName="app.vanadium.browser"
+        launcher:className="com.google.android.apps.chrome.Main"
+        launcher:screen="0"
+        launcher:x="0"
+        launcher:y="0" />
+    <favorite
+        launcher:container="-101"
+        launcher:packageName="app.grapheneos.camera"
+        launcher:className="app.grapheneos.camera.ui.activities.MainActivity"
+        launcher:screen="1"
+        launcher:x="1"
+        launcher:y="0" />
+    <favorite
+        launcher:container="-101"
+        launcher:packageName="com.android.gallery3d"
+        launcher:className="com.android.gallery3d.app.GalleryActivity"
+        launcher:screen="2"
+        launcher:x="2"
+        launcher:y="0" />
+    <favorite
+        launcher:container="-101"
+        launcher:packageName="com.android.documentsui"
+        launcher:className="com.android.documentsui.LauncherActivity"
+        launcher:screen="3"
+        launcher:x="3"
+        launcher:y="0" />
+    <favorite
+        launcher:container="-101"
+        launcher:packageName="com.android.settings"
+        launcher:className="com.android.settings.Settings"
+        launcher:screen="4"
+        launcher:x="4"
+        launcher:y="0" />
+    <favorite
+        launcher:container="-101"
+        launcher:packageName="basalt.home"
+        launcher:className="basalt.home.AllAppsActivity"
+        launcher:screen="5"
+        launcher:x="5"
+        launcher:y="0" />
+
+    <!-- Home screen -->
+    <appwidget
+        launcher:packageName="basalt.home"
+        launcher:className="basalt.home.ClockWidget"
+        launcher:screen="0"
+        launcher:x="0"
+        launcher:y="0"
+        launcher:spanX="2"
+        launcher:spanY="2" />
+    <appwidget
+        launcher:packageName="basalt.home"
+        launcher:className="basalt.home.CalendarWidget"
+        launcher:screen="0"
+        launcher:x="2"
+        launcher:y="0"
+        launcher:spanX="2"
+        launcher:spanY="2" />
+    <favorite
+        launcher:packageName="com.android.deskclock"
+        launcher:className="com.android.deskclock.DeskClock"
+        launcher:screen="0"
+        launcher:x="0"
+        launcher:y="2" />
+    <favorite
+        launcher:packageName="com.android.calendar"
+        launcher:className="com.android.calendar.AllInOneActivity"
+        launcher:screen="0"
+        launcher:x="1"
+        launcher:y="2" />
+    <favorite
+        launcher:packageName="com.android.contacts"
+        launcher:className="com.android.contacts.activities.PeopleActivity"
+        launcher:screen="0"
+        launcher:x="2"
+        launcher:y="2" />
+    <favorite
+        launcher:packageName="com.android.calculator2"
+        launcher:className="com.android.calculator2.Calculator"
+        launcher:screen="0"
+        launcher:x="3"
+        launcher:y="2" />
+    <favorite
+        launcher:packageName="app.grapheneos.apps"
+        launcher:className="app.grapheneos.apps.ui.MainActivity"
+        launcher:screen="0"
+        launcher:x="0"
+        launcher:y="3" />
+    <favorite
+        launcher:packageName="app.grapheneos.pdfviewer"
+        launcher:className="app.grapheneos.pdfviewer.PdfViewer"
+        launcher:screen="0"
+        launcher:x="1"
+        launcher:y="3" />
+    <favorite
+        launcher:packageName="app.attestation.auditor"
+        launcher:className="app.attestation.auditor.AttestationActivity"
+        launcher:screen="0"
+        launcher:x="2"
+        launcher:y="3" />
+</favorites>

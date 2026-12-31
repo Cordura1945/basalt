@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="card">#F0FFFFFF</color>
+    <color name="card_line">#0F143246</color>
+    <color name="text">#141D25</color>
+    <color name="text_muted">#54626D</color>
+    <color name="accent">#08798B</color>
+    <color name="today">#0B7F92</color>
+    <color name="button">#EDF1F4</color>
+</resources>

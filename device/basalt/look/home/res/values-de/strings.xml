@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clock">Uhr</string>
+    <string name="calendar">Kalender</string>
+    <string name="all_apps">Alle Apps</string>
+</resources>

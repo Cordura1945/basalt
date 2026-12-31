@@ -1,0 +1,31 @@
+package {
+    default_applicable_licenses: ["basalt_look_fonts_license"],
+}
+
+license {
+    name: "basalt_look_fonts_license",
+    visibility: [":__subpackages__"],
+    license_kinds: ["SPDX-license-identifier-OFL"],
+    license_text: ["OFL.txt"],
+}
+
+prebuilt_font {
+    name: "BasaltHankenGrotesk",
+    src: "HankenGrotesk.ttf",
+    filename: "HankenGrotesk.ttf",
+    product_specific: true,
+}
+
+prebuilt_font {
+    name: "BasaltHankenGrotesk-Italic",
+    src: "HankenGrotesk-Italic.ttf",
+    filename: "HankenGrotesk-Italic.ttf",
+    product_specific: true,
+}
+
+prebuilt_etc {
+    name: "BasaltFontsCustomization",
+    src: "fonts_customization.xml",
+    filename: "fonts_customization.xml",
+    product_specific: true,
+}
