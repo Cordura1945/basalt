@@ -5,7 +5,8 @@
 # vergleicht sie mit testversion\SHA256SUMS. Kann nach einem Abbruch noch einmal gestartet werden.
 #
 # Aufruf: powershell -ExecutionPolicy Bypass -File vorbereiten.ps1
-param([string]$Ordner = $PSScriptRoot, [string]$Curl = 'curl.exe', [string]$Tar = 'tar.exe', [int]$FreiGB = 20)
+param([string]$Ordner = $PSScriptRoot, [string]$Curl = "$env:SystemRoot\System32\curl.exe",
+    [string]$Tar = "$env:SystemRoot\System32\tar.exe", [int]$FreiGB = 20)  # nicht das tar von Git Bash, es kann kein ZIP
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2
 $paket = 'nabu_eea_global_images_OS1.0.6.0.TKXEUXM_20240914.0000.00_13.0_eea_dd27c36677.tgz'

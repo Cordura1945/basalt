@@ -35,7 +35,10 @@ Das Entsperren löscht alle Daten auf dem Tablet, also vorher sichern.
 
 1. Platform-Tools (`adb`, `fastboot`) von Google installieren.
 2. Die ROM bauen, siehe [README](../README.md). Gebraucht werden ein `userdebug`-Build für die
-   erste Sicherung und der `user`-Build für den Alltag, beide mit denselben Schlüsseln signiert.
+   erste Sicherung und der `user`-Build für den Alltag. Tragen beide dieselben Schlüssel, passt der eine als
+   Update auf den anderen. Der `userdebug`-Build darf auch mit Einmal-Schlüsseln signiert sein, die danach
+   gelöscht werden. Dann braucht der Wechsel zum `user`-Build zwingend „Factory reset“ (Phase 3, Schritt 7).
+   Der `user`-Build bekommt immer die eigenen Schlüssel, die nie auf einem gemieteten Rechner liegen.
    Builds von einem Mietserver signiert `scripts/sign-on-pc.sh <Ordner im Speicher>` auf dem eigenen PC,
    unter Windows in Ubuntu (WSL 2). Es lädt den Build, prüft ihn und legt das Ergebnis nach `BasaltOS` im
    Benutzerordner von Windows.
@@ -53,6 +56,10 @@ Das Entsperren löscht alle Daten auf dem Tablet, also vorher sichern.
    von `flash_all` nur in der letzten Zeile, die den Bootloader sperrt. Im geprüften Paket (MD5 oben) enthält `flash_all`
    keinen Sperrbefehl und rührt `persist` nicht an. Der Anti-Rollback-Stand ist dort 1: Meldet das Tablet mehr, bricht
    das Skript vor dem ersten Schreiben ab.
+
+Unter Windows erledigt `scripts/windows/vorbereiten.ps1` die Platform-Tools sowie Laden, Prüfen und Entpacken des
+Fastboot-Pakets und löscht die Sperr-Skripte. Es ändert nichts am Tablet:
+`powershell -ExecutionPolicy Bypass -File vorbereiten.ps1`
 
 ## Entsperren
 
@@ -108,6 +115,9 @@ Damit ist die Firmware aktuell, und der Rettungsweg ist einmal erprobt, bevor er
    ```
    scripts/backup-partitions.sh nabu-sicherung
    ```
+
+   Unter Windows geht es ohne Ubuntu mit `scripts/windows/sichern.ps1` (dasselbe Ergebnis, bisher nur mit einem
+   nachgebildeten Tablet getestet): `powershell -ExecutionPolicy Bypass -File sichern.ps1`
 
    WSL sieht das Tablet nicht direkt. Dort das `adb` von Windows verwenden:
    `ADB=/mnt/c/<Pfad>/platform-tools/adb.exe scripts/backup-partitions.sh nabu-sicherung`
