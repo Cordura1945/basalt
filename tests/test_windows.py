@@ -1,0 +1,286 @@
+#!/usr/bin/env python3
+"""Tests the scripts for Windows with replaced programs: no tablet and no download.
+
+Runs with PowerShell 7 on Linux and with Windows PowerShell 5.1, the version of Windows 10 and 11, on
+Windows. Set POWERSHELL to choose the program.
+
+Usage: python3 -m unittest tests/test_windows.py
+"""
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+WINDOWS = os.name == "nt"
+POWERSHELL = os.environ.get("POWERSHELL") or shutil.which("powershell" if WINDOWS else "pwsh")
+
+ADB = r'''
+import hashlib, os, re, sys
+case = os.environ["CASE"]
+# Bytes that a text pipeline would change
+data = {name: (bytes(range(256)) + b"\r\n\n\r\x00\xff\x1a" + name.encode()).ljust(4096, b"\xe4")
+        for name in ("persist", "modemst1")}
+
+def dd(command):
+    if "count=6" in command:
+        return b"\x01" * 24576
+    if "skip=251 count=5" in command:
+        return b"\x02" * 20480
+    name = re.search(r"by-name/(\S+)", command).group(1)
+    size = {"empty": 0, "short": 1024}.get(case, 4096) if name == "persist" else 4096
+    return data[name][:size]
+
+args = sys.argv[1:]
+out = sys.stdout.buffer
+if args in (["root"], ["wait-for-recovery"]):
+    sys.exit()
+mode, command = args
+names = ["persist", "modemst1", "super", "userdata"]
+if case == "no-persist":
+    names.remove("persist")
+if mode == "exec-out":
+    out.write(dd(command))
+elif command == "id -u":
+    out.write(b"0\r\n")
+elif command == "ls -l /dev/block/by-name/":
+    out.write(b"total 0\r\n" + b"".join(b"lrwxrwxrwx 1 root root 15 2026-12-29 01:00 %s -> /dev/block/sda1\r\n" % n.encode() for n in names))
+elif command == "ls /dev/block/by-name/":
+    if case == "shorter-list":
+        names.remove("modemst1")
+    out.write("".join(n + "\r\n" for n in names).encode())
+    sys.exit(case == "disconnected")
+elif command == "cat /proc/partitions":
+    out.write(b"8 1 4 sda1\r\n")
+elif command == "ls /sys/block":
+    out.write(b"loop0\r\n" + (b"" if case == "no-disks" else b"sda\r\n"))
+    sys.exit(case == "lost-disks")
+elif command == "cat /sys/block/sda/size":
+    out.write(b"2048\r\n")
+elif command.startswith("blockdev --getsize64 "):
+    out.write(b"" if case == "no-size" else b"4096\r\n")
+elif command.endswith(" | sha256sum"):
+    out.write((b"0" * 64 if case == "changed" else hashlib.sha256(dd(command)).hexdigest().encode()) + b"  -\r\n")
+else:
+    sys.exit("unexpected: adb " + command)
+'''
+
+# Unpacks a directory instead of an archive. "broken-..." stops in the middle.
+TAR = r'''
+import os, shutil, sys
+from pathlib import Path
+archive = Path(sys.argv[2])
+target = Path(sys.argv[4]) if len(sys.argv) > 4 else Path(".")
+open(os.environ["LOG"], "a").write("tar " + archive.name + "\n")
+source = Path(os.environ["ARCHIVES"]) / ("tools" if archive.suffix == ".zip" else "xiaomi")
+files = sorted(p for p in source.rglob("*") if p.is_file())
+broken = os.environ["CASE"] == "broken-tar"
+for file in files[:-1] if broken else files:
+    to = target / file.relative_to(source)
+    to.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(file, to)
+sys.exit(broken)
+'''
+
+CURL = r'''
+import os, sys
+open(os.environ["LOG"], "a").write("curl " + sys.argv[-1].rsplit("/", 1)[1] + "\n")
+out = sys.argv[sys.argv.index("--output") + 1]
+open(out, "wb").write(b"archive")
+sys.exit(18 if os.environ["CASE"] == "broken-curl" else 0)
+'''
+
+
+@unittest.skipUnless(POWERSHELL, "needs PowerShell")
+class PowerShell(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name).resolve()
+        self.log = self.dir / "log"
+
+    def program(self, path, source):
+        path = self.dir / path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if WINDOWS:
+            path.with_suffix(".py").write_text(source, encoding="utf-8")
+            path = path.with_suffix(".cmd")
+            path.write_text(f'@"{sys.executable}" "%~dpn0.py" %*\n')
+        else:
+            path.write_text(f"#!{sys.executable}\n{source}")
+            path.chmod(0o755)
+        return path
+
+    def script(self, name, *args, case="good"):
+        return subprocess.run(
+            [POWERSHELL, "-NoProfile", "-NonInteractive", *(["-ExecutionPolicy", "Bypass"] if WINDOWS else []),
+             "-File", ROOT / "scripts/windows" / name, *args],
+            cwd=self.dir, capture_output=True, text=True, errors="replace", timeout=300,
+            env={**os.environ, "CASE": case, "LOG": str(self.log), "ARCHIVES": str(self.dir / "archives"),
+                 "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1", "POWERSHELL_TELEMETRY_OPTOUT": "1"})
+
+    def assertWorked(self, result):
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def assertFailed(self, result, message):
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(message, result.stdout + result.stderr)
+
+
+class Backup(PowerShell):
+    def backup(self, case="good", target="backup", adb=None):
+        program = self.program("platform tools/adb", ADB)
+        result = self.script("sichern.ps1", "-Ziel", self.dir / target, "-Adb", adb or program, case=case)
+        self.assertNotIn("unexpected", result.stderr)
+        self.saved = sorted(p.name for p in (self.dir / target).iterdir())
+        return result
+
+    def test_complete(self):
+        self.assertWorked(self.backup())
+        self.assertEqual(self.saved, ["COMPLETE", "SHA256SUMS", "gpt-backup-sda.img", "gpt-main-sda.img", "modemst1.img",
+                                      "partitions.txt", "persist.img", "proc-partitions.txt"])
+        data = (self.dir / "backup/persist.img").read_bytes()
+        self.assertEqual(data, (bytes(range(256)) + b"\r\n\n\r\x00\xff\x1apersist").ljust(4096, b"\xe4"))
+        for line in (self.dir / "backup/SHA256SUMS").read_text().splitlines():
+            digest, name = line.split("  ")
+            self.assertEqual(hashlib.sha256((self.dir / "backup" / name).read_bytes()).hexdigest(), digest)
+
+    def test_bad_copies(self):
+        for case in ("empty", "short", "changed", "no-size"):
+            with self.subTest(case):
+                self.assertFailed(self.backup(case, case), "persist.img")
+                self.assertNotIn("persist.img", self.saved)
+                self.assertNotIn("COMPLETE", self.saved)
+
+    def test_bad_lists(self):
+        for case, message in {"disconnected": "Liste der Partitionen", "no-disks": "Liste der Speicher",
+                              "lost-disks": "Liste der Speicher", "no-persist": "persist fehlt",
+                              "shorter-list": "sind verschieden"}.items():
+            with self.subTest(case):
+                self.assertFailed(self.backup(case, case), message)
+                self.assertNotIn("COMPLETE", self.saved)
+
+    def test_earlier_backup_stays(self):
+        self.assertWorked(self.backup())
+        before = (self.dir / "backup/persist.img").read_bytes()
+        self.assertFailed(self.backup("empty"), "gibt es schon")
+        self.assertEqual((self.dir / "backup/persist.img").read_bytes(), before)
+
+    def test_relative_path_of_adb(self):
+        self.assertWorked(self.backup(adb="platform tools/adb" + (".cmd" if WINDOWS else "")))
+
+
+class Prepare(PowerShell):
+    PACKAGE = "nabu_eea_global_images_OS1.0.6.0.TKXEUXM_13.0"
+
+    def setUp(self):
+        super().setUp()
+        self.folder = self.dir / "BasaltOS"
+        self.folder.mkdir()
+        works = "import sys\n"
+        for name in ("adb", "fastboot"):
+            path = self.program(f"archives/tools/platform-tools/{name}.exe", works)
+            # Windows starts no scripts named .exe, any small program is enough.
+            if WINDOWS:
+                path.unlink()
+                path.with_suffix(".py").unlink()
+                shutil.copy(Path(os.environ["SystemRoot"]) / "System32/whoami.exe", path.with_suffix(".exe"))
+        self.write("archives/tools/platform-tools/z.dll", b"dll")
+        self.write(f"archives/xiaomi/{self.PACKAGE}/flash_all.bat", b"fastboot flash x\r\n")
+        self.write(f"archives/xiaomi/{self.PACKAGE}/flash_all_lock.bat", b"fastboot flashing lock\r\n")
+        self.write(f"archives/xiaomi/{self.PACKAGE}/images/xbl.img", b"firmware")
+
+    def write(self, path, data):
+        path = self.dir / path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return path
+
+    def prepare(self, case="good"):
+        return self.script("vorbereiten.ps1", "-Ordner", self.folder, "-Curl", self.program("curl", CURL),
+                           "-Tar", self.program("tar", TAR), "-FreiGB", "0",
+                           "-PaketMd5", hashlib.md5(b"archive").hexdigest(), case=case)
+
+    def add_version(self, parts=(b"0123", b"4567", b"89")):
+        """Files like those of a signed build, the large one in parts"""
+        content = {"boot.img": b"0123456789", "nabu-ota_update-2026122901.zip": b"ota", "dtbo.img": b"dtbo",
+                   "vendor_boot.img": b"vendor_boot", "vbmeta.img": b"vbmeta"}
+        for name, data in content.items():
+            if name == "boot.img":
+                for i, part in enumerate(parts):
+                    self.write(f"BasaltOS/testversion/{name}.part-{i:02d}", part)
+            else:
+                self.write(f"BasaltOS/testversion/{name}", data)
+        return self.write("BasaltOS/testversion/SHA256SUMS", "".join(
+            f"{hashlib.sha256(d).hexdigest()}  {n}\n" for n, d in content.items()).encode())
+
+    def test_everything(self):
+        self.add_version()
+        self.assertWorked(self.prepare())
+        image = self.folder / "testversion/boot.img"
+        self.assertEqual(image.read_bytes(), b"0123456789")
+        self.assertEqual(list(self.folder.glob("testversion/*.part*")), [])
+        self.assertEqual(list(self.folder.rglob("flash_all_lock*")), [])
+        self.assertTrue((self.folder / "xiaomi/images/xbl.img").exists())
+        log = self.log.read_text()
+        self.assertWorked(self.prepare())
+        self.assertEqual(self.log.read_text(), log, "loaded or unpacked again")
+
+    def test_without_test_version(self):
+        result = self.prepare()
+        self.assertWorked(result)
+        self.assertIn("Testversion fehlt noch", result.stdout)
+
+    def test_bad_part_can_be_replaced(self):
+        self.add_version(parts=(b"0123", b"45", b"89"))
+        self.assertFailed(self.prepare(), "boot.img")
+        self.assertFalse((self.folder / "testversion/boot.img").exists())
+        self.write("BasaltOS/testversion/boot.img.part-01", b"4567")
+        self.assertWorked(self.prepare())
+
+    def test_incomplete_checksum_list(self):
+        sums = self.add_version()
+        complete = sums.read_bytes()
+        for data in (b"", complete.splitlines(True)[2], *(complete.replace(line, b"") for line in complete.splitlines(True))):
+            with self.subTest(data):
+                sums.write_bytes(data)
+                self.assertFailed(self.prepare(), "SHA256SUMS")
+        sums.unlink()
+        self.assertFailed(self.prepare(), "SHA256SUMS")
+
+    def test_changed_test_version(self):
+        self.add_version()
+        self.assertWorked(self.prepare())
+        self.write("BasaltOS/testversion/nabu-ota_update-2026122901.zip", b"otb")
+        self.assertFailed(self.prepare(), "nabu-ota_update-2026122901.zip ist beschaedigt")
+
+    def test_interrupted_unpacking(self):
+        self.assertFailed(self.prepare("broken-tar"), "entpackt")
+        self.assertFalse((self.folder / "platform-tools").exists())
+        self.assertWorked(self.prepare())
+        self.assertTrue((self.folder / "platform-tools/z.dll").exists())
+
+    def test_interrupted_download(self):
+        self.assertFailed(self.prepare("broken-curl"), "nicht geladen")
+        self.assertFalse((self.folder / "platform-tools.zip").exists())
+        self.assertWorked(self.prepare())
+
+    def test_changed_firmware_is_unpacked_again(self):
+        self.assertWorked(self.prepare())
+        image = self.folder / "xiaomi/images/xbl.img"
+        for change in (lambda: image.write_bytes(b"firmwarX"), image.unlink):
+            change()
+            self.assertWorked(self.prepare())
+            self.assertEqual(image.read_bytes(), b"firmware")
+
+    def test_lock_command(self):
+        self.write(f"archives/xiaomi/{self.PACKAGE}/flash_all.sh", b"fastboot oem lock\n")
+        self.assertFailed(self.prepare(), "sperren")
+
+
+if __name__ == "__main__":
+    unittest.main()

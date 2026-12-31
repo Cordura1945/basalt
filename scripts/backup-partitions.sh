@@ -12,7 +12,10 @@
 set -o errexit -o nounset -o pipefail
 
 [[ $# -eq 1 && ! -e $1 ]] || { echo "usage: backup-partitions.sh <new directory>" >&2; exit 1; }
-adb() { command "${ADB:-adb}" "$@"; }
+ADB=${ADB:-adb}
+# The script changes the directory below.
+[[ $ADB != */* ]] || ADB=$(realpath "$ADB")
+adb() { command "$ADB" "$@"; }
 umask 077
 mkdir -p "$1"
 cd "$1"

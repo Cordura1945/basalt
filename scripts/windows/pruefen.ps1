@@ -39,7 +39,9 @@ if (-not (Test-Path -LiteralPath $Fastboot)) { Stopp "$Fastboot fehlt, zuerst vo
 $skript = Join-Path $xiaomi 'flash_all.bat'
 if (-not (Test-Path -LiteralPath $skript)) { Stopp "$skript fehlt, zuerst vorbereiten.ps1 starten" }
 if (Test-Path -LiteralPath (Join-Path $xiaomi 'images\anti_version.txt')) { Stopp 'Unerwartete Datei anti_version.txt im Paket' }
-if ((Get-FileHash -LiteralPath $skript -Algorithm SHA256).Hash -ne '637dcacd1f4baad34abd42796b5aae888b54314f5d118521436041e86da9c2b2') {
+# Get-FileHash is missing when PowerShell 7 starts Windows PowerShell 5.1.
+$rechner = [System.Security.Cryptography.SHA256]::Create()
+if ([BitConverter]::ToString($rechner.ComputeHash([System.IO.File]::ReadAllBytes($skript))).Replace('-', '') -ne '637dcacd1f4baad34abd42796b5aae888b54314f5d118521436041e86da9c2b2') {
     Stopp 'flash_all.bat ist nicht die gepruefte Datei von Xiaomi'
 }
 

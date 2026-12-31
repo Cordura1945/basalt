@@ -41,15 +41,19 @@ jobs:
           BASE: ${{ runner.temp }}/base
 
   windows:
-    name: Scripts under Windows PowerShell
+    name: Scripts for Windows
     runs-on: windows-2025
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: tests/windows/test_sichern.ps1
-        shell: powershell
+      - run: python -m unittest --verbose tests/test_windows.py
+        env:
+          POWERSHELL: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      - run: python -m unittest --verbose tests/test_windows.py
+        env:
+          POWERSHELL: pwsh
       - run: tests/windows/test_pruefen.ps1
         shell: powershell
 

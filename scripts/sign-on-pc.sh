@@ -30,6 +30,9 @@ fi
 umask 077
 mkdir -p "$target" "$TREE/.repo" "$TREE/releases"
 target=$(realpath "$target")
+# release.sh has its own lock, but the download and the copy need one too.
+exec 8> "$TREE/.repo/basalt-sign.lock"
+flock --nonblock 8 || die "Das Signieren läuft schon in $TREE"
 
 # The virtual disk of WSL always looks empty enough, the space comes from drive C:.
 disk=$TREE
@@ -58,11 +61,24 @@ if [[ ! -s $address ]]; then
     echo "$url" > "$address"
 fi
 url=$(< "$address")
-download() { # <name>, continues an interrupted download. The address stays out of the list of processes
-    local name=$1
-    curl --fail --silent --show-error --retry 5 --continue-at - --output "$name.partial" \
-        --config - <<< "url = \"${url%%\?*}/$PLACE/$name?${url#*\?}\""
+# Continues an interrupted download. Returns 44 when the storage doesn't have the file. The address stays
+# out of the list of processes. Errexit doesn't work in a function that is called in a condition.
+download() { # <name>
+    local name=$1 status
+    status=$(curl --fail --silent --show-error --retry 5 --continue-at - --output "$name.partial" \
+        --write-out '%{http_code}' --config - <<< "url = \"${url%%\?*}/$PLACE/$name?${url#*\?}\"") || {
+        [[ $status != 404 ]] || return 44
+        return 1
+    }
     mv "$name.partial" "$name"
+}
+# A list that was cut off would hide missing files.
+check_list() {
+    local name
+    ! grep -qvE '^[0-9a-f]{64} [ *][a-zA-Z0-9_][a-zA-Z0-9_.-]*$' SHA256SUMS || return 1
+    for name in build-info.txt manifest.xml "$DEVICE-otatools.zip" "$DEVICE-target_files.zip"; do
+        [[ $(cut -c67- SHA256SUMS | grep -cxF "$name") -eq 1 ]] || return 1
+    done
 }
 release=$TREE/releases/$BUILD
 mkdir -p "$release"
@@ -71,21 +87,31 @@ if [[ -e .place && $(< .place) != "$PLACE" ]]; then
     die "$release gehört zu $(< .place). Diesen Ordner bitte zuerst löschen"
 fi
 echo "$PLACE" > .place
+if [[ -e .complete ]] && ! { check_list && sha256sum --check --quiet SHA256SUMS; }; then
+    echo "Dateien auf diesem PC haben sich verändert und werden neu geladen."
+    rm .complete
+fi
 if [[ ! -e .complete ]]; then
+    rm -f SHA256SUMS.partial
     # SHA256SUMS is uploaded last, so without it the build isn't complete.
     download SHA256SUMS || die "$PLACE ist nicht (vollständig) im Speicher"
+    check_list || die "SHA256SUMS ist unvollständig, bitte noch einmal starten"
     while read -r sum name; do
         name=${name#\*}
-        [[ $name =~ ^[a-zA-Z0-9_.-]+$ ]] || die "unerwarteter Dateiname in SHA256SUMS"
         [[ ! -e $name ]] || ! sha256sum --check --status <<< "$sum  $name" || continue
         echo "$name"
         rm -f "$name"
-        if download "$name" 2> /dev/null; then continue; fi
+        code=0
+        download "$name" 2> error || code=$?
+        [[ $code -ne 0 ]] || continue
+        [[ $code -eq 44 ]] || { cat error >&2; die "$name konnte nicht geladen werden, bitte noch einmal starten"; }
         # Files over 4000 MiB are stored in parts.
         for ((i = 0; i < 100; i++)); do
             part=$(printf '%s.part-%02d' "$name" "$i")
-            if [[ ! -e $part ]] && ! download "$part" 2> error; then
-                [[ $i -gt 0 ]] && grep -q 404 error && break
+            code=0
+            [[ -e $part ]] || download "$part" 2> error || code=$?
+            if [[ $code -ne 0 ]]; then
+                [[ $i -eq 0 || $code -ne 44 ]] || break
                 cat error >&2
                 die "$name konnte nicht geladen werden, bitte noch einmal starten"
             fi
@@ -142,10 +168,17 @@ say "Prüfen und signieren, das dauert etwa eine halbe Stunde"
 say "Nach Windows kopieren"
 variant=$(sed -n 's/^VARIANT=//p' "$release/build-info.txt")
 result=$target/$PLACE-$variant
-rm -rf "$result" "$result.partial"
+# The earlier result stays until the new one is complete. It is in .old while the new one takes its place.
+restore() { [[ -e $result || ! -e $result.old ]] || mv "$result.old" "$result"; }
+restore
+trap restore EXIT
+rm -rf "$result.partial"
 cp -R "$release/publish" "$result.partial"
 (cd "$result.partial" && sha256sum --check --quiet SHA256SUMS)
+rm -rf "$result.old"
+[[ ! -e $result ]] || mv "$result" "$result.old"
 mv "$result.partial" "$result"
+rm -rf "$result.old"
 # Only the downloaded build stays. It is needed to sign again.
 rm -rf "${release:?}/publish" "${release:?}/release-$DEVICE-$BUILD"
 
