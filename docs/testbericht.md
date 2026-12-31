@@ -98,6 +98,9 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 | Der Startton-Thread lief weiter, wenn der Ton während des Wartens abgeschaltet wurde, und ein halb eingerichteter Player blieb stehen | Zugriff auf freigegebenen Speicher, Absturz der Startanimation möglich | Thread wird vor dem Aufräumen immer beendet, nach einem Fehler wird aufgeräumt |
 | Ein `userdebug`-Build konnte als `user` durchgehen, leere Programme und eine fehlende Partitionsliste fielen nicht auf | Build mit offenen Debug-Einstellungen im Alltag, WLAN ohne Funktion | `check_target_files.py` vergleicht die Variante jeder Partition, die Debug-Einstellungen, die Partitionsliste und den Aufbau der vier Programme |
 | Vor dem Hochladen wurde nicht geprüft, ob das Archiv zum Build gehört. Eine schon benutzte Nummer im Speicher wurde überschrieben, eine leere Adresse galt als Erfolg | Vertauschte oder vermischte Dateien im Speicher | Prüfung direkt vor dem Hochladen, eigener Ordner für jeden Build, eine leere Adresse ist ein Fehler |
+| Startmenü wertete die vom Einschalten noch gedrückte Taste als Eingabe | **Basalt startet sofort, Windows lässt sich nicht auswählen** | Eine Taste zählt erst, nachdem sie losgelassen war; im Emulator nachgestellt, auf dem Tablet ungetestet |
+| Mit `ROTATION_RIGHT` rechnet `minui` jeden Bildpunkt um einen zu weit | Erste Zeile des Bildes in der falschen Panelzeile, der letzte Punkt hinter dem Bildspeicher | Patch 0011 für `bootable/recovery` |
+| BasaltRecovery verdeckte die Meldungen der Recovery und verlor Berührungen, bei denen eine Achse gleich blieb | Ein fehlgeschlagenes Update wäre nicht sichtbar gewesen | Eigene Seite „Meldungen“, letzte Position wird gemerkt |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
 
 ## Weitere Prüfungen
@@ -126,6 +129,8 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 - **Sicherung, Buildnummer, Veröffentlichung, Hochladen und Azure-Steuerung:** `tests/test_scripts.py` mit nachgebildeten Programmen, auch mit
   leeren, abgeschnittenen und beschädigten Dateien. Mit echter Recovery und echtem Azure ungetestet. Die Fehler dieser Skripte in der Tabelle oben fand
   eine Prüfung durch ChatGPT.
+- **BasaltRecovery:** `tests/recovery/run.sh` übersetzt die echte Oberfläche und `minui` für den Computer und bedient sie mit Tasten und
+  Berührungen in drei Drehungen. Anzeige und Eingabe sind nachgebildet. Noch nie im Android-Baum übersetzt und noch nie auf dem Tablet gelaufen.
 - **Einrichtungsassistent:** In beiden Builds übersetzt. Das neue Symbol ist einzeln mit `aapt2` übersetzt.
 - **Schlüsselerzeugung:** Alle zehn Schlüssel lassen sich nur mit der eingegebenen Passphrase öffnen. Getestet mit den Skripten von
   GrapheneOS, aber mit nachgebildetem `make_key` und dem OpenSSL des Computers.
@@ -137,6 +142,8 @@ In dieser Reihenfolge, zuerst mit dem `userdebug`-Build. Protokolle mit `adb log
 
 **Zuerst, sonst nicht weitermachen**
 
+- [ ] BasaltRecovery steht im Querformat richtig herum (nicht kopf), Touchtest trifft alle fünf Punkte, Tasten gehen auch ohne Touch
+- [ ] Nach einem Sideload erscheint die Seite „Meldungen“
 - [ ] Recovery startet, Bild und Tasten gehen, Sicherung der Partitionen gelingt
 - [ ] System startet, `adb shell getenforce` meldet `Enforcing`
 - [ ] `adb shell getprop ro.boot.verifiedbootstate` meldet `orange`, `ro.boot.veritymode` meldet `enforcing`

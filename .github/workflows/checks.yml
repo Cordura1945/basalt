@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libxml2-utils shellcheck
       - run: tests/check_source.sh
-      - run: python3 -m unittest --verbose tests/test_scripts.py tests/test_trim_vendor.py tests/test_look.py tests/test_apps.py tests/test_note.py
+      - run: python3 -m unittest --verbose tests/test_scripts.py tests/test_trim_vendor.py tests/test_look.py tests/test_apps.py tests/test_note.py tests/test_bootmenu.py
       # Same commit as in GRAPHENEOS_TAG in scripts/lib.sh. Update them together.
       - name: Fetch bootanimation (tag 2026121600) and apply the patch
         run: |
@@ -39,6 +39,25 @@ jobs:
       - run: python3 -m unittest --verbose tests/test_boot_sound.py
         env:
           BASE: ${{ runner.temp }}/base
+
+  recovery:
+    name: BasaltRecovery on the computer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends clang android-libbase-dev android-liblog-dev libpng-dev libdrm-dev
+      # Same commit as in GRAPHENEOS_TAG in scripts/lib.sh. Update them together.
+      - name: Fetch bootable/recovery (tag 2026121600) and apply the patches
+        run: |
+          git init --quiet "$RUNNER_TEMP/recovery"
+          cd "$RUNNER_TEMP/recovery"
+          git fetch --quiet --depth 1 https://github.com/GrapheneOS/platform_bootable_recovery 4cb5994037fac9c20ba8de1aa1c35883f363f62e
+          git checkout --quiet FETCH_HEAD
+          git -c user.name=Basalt -c user.email=basalt@invalid am --quiet --keep-cr "$GITHUB_WORKSPACE"/patches/bootable/recovery/*.patch
+      - run: tests/recovery/run.sh "$RUNNER_TEMP/recovery" "$RUNNER_TEMP/result"
 
   windows:
     name: Scripts for Windows

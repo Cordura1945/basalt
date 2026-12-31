@@ -35,6 +35,8 @@ nicht im Repository), mit dessen Bildern und Ton. Nur was oben und unten über d
 | Schriftarten Hanken Grotesk und Fredoka | github.com/google/fonts | SIL Open Font License 1.1 | Lizenztexte in `device/basalt/look/fonts/OFL.txt` und `OFL-Fredoka.txt` |
 | Wetter | Eigener Code in `device/basalt/weather` | wie dieses Projekt | Daten von [Open-Meteo](https://open-meteo.com/) (CC BY 4.0, Quelle steht im Fenster der App). Der kostenlose Zugang gilt nur für nicht kommerzielle Nutzung. Vor einer Veröffentlichung von BasaltOS neu prüfen |
 | Aussehen (`device/basalt/look`), Skripte, Tests, Produktdefinition | BasaltOS | Apache 2.0 | |
+| BasaltRecovery | ChatGPT, Paket „Basalt-Labor 03“, Touch angelehnt an LineageOS, Korrekturen und Meldungsseite von Claude; Beschriftung mit Inter gezeichnet | Apache 2.0, Inter: SIL OFL 1.1 (`recovery_ui/basalt/Inter-OFL.txt`) | `tools/recovery/labels.cjs` erzeugt `assets.inc`, die Schrift selbst liegt nicht im Repository |
+| Bild und Zeichenroutine des Startmenüs | ChatGPT, Paket „Basalt-Labor 02“; Schriftzug „Windows 11“ gezeichnet mit Inter | Apache 2.0, Inter: SIL OFL 1.1 | `bootmenu/artwork/pack.cjs` erzeugt `br_frames.h`. Name und Logo von Windows gehören Microsoft, vor einer Veröffentlichung der ROM klären |
 
 ## Proprietäre Dateien
 
