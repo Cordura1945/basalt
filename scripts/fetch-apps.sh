@@ -45,7 +45,10 @@ done < "$LOCK"
 # each time. Files that stay the same keep their time.
 libraries=$(mktemp -d)
 trap 'rm -rf "$libraries"' EXIT
-unzip -q -j BasaltMullvad.apk 'lib/arm64-v8a/*.so' -d "$libraries"
-mkdir -p BasaltMullvad
-rsync --recursive --checksum --delete "$libraries/" BasaltMullvad/
+for module in BasaltMullvad BasaltSimpleX; do
+    mkdir "$libraries/$module"
+    unzip -q -j "$module.apk" 'lib/arm64-v8a/*.so' -d "$libraries/$module"
+    mkdir -p "$module"
+    rsync --recursive --checksum --delete "$libraries/$module/" "$module/"
+done
 echo "apps are complete"

@@ -5,4 +5,5 @@ PRODUCT_PACKAGES += \
     BasaltFDroid \
     BasaltFDroidRepos \
     BasaltMullvad \
+    BasaltSimpleX \
     BasaltTuta

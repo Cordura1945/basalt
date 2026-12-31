@@ -130,6 +130,189 @@ install_symlink {
     symlink_target: "/product/lib64/basalt-mullvad/libmullvad_jni.so",
 }
 
+android_app_import {
+    name: "BasaltSimpleX",
+    apk: "prebuilt/BasaltSimpleX.apk",
+    package_name: "chat.simplex.app",
+    preprocessed: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    // Compressed native libraries, as in BasaltMullvad.
+    skip_preprocessed_apk_checks: true,
+    required: [
+        "BasaltSimpleX-libandroidx.graphics.path",
+        "BasaltSimpleX-libapp-lib",
+        "BasaltSimpleX-libimage_processing_util_jni",
+        "BasaltSimpleX-libsimplex",
+        "BasaltSimpleX-libsupport",
+        "BasaltSimpleX-libsurface_util_jni",
+    ],
+}
+
+cc_defaults {
+    name: "BasaltSimpleXLibrary",
+    product_specific: true,
+    compile_multilib: "64",
+    relative_install_path: "basalt-simplex",
+    check_elf_files: false,
+    strip: {
+        none: true,
+    },
+    stl: "none",
+}
+
+cc_prebuilt_library_shared {
+    name: "BasaltSimpleX-libandroidx.graphics.path",
+    defaults: ["BasaltSimpleXLibrary"],
+    stem: "libandroidx.graphics.path",
+    arch: {
+        arm64: {
+            srcs: ["prebuilt/BasaltSimpleX/libandroidx.graphics.path.so"],
+        },
+    },
+    enabled: false,
+    target: {
+        android_arm64: {
+            enabled: true,
+        },
+    },
+    required: ["BasaltSimpleX-libandroidx.graphics.path-link"],
+}
+
+install_symlink {
+    name: "BasaltSimpleX-libandroidx.graphics.path-link",
+    product_specific: true,
+    installed_location: "app/BasaltSimpleX/lib/arm64/libandroidx.graphics.path.so",
+    symlink_target: "/product/lib64/basalt-simplex/libandroidx.graphics.path.so",
+}
+
+cc_prebuilt_library_shared {
+    name: "BasaltSimpleX-libapp-lib",
+    defaults: ["BasaltSimpleXLibrary"],
+    stem: "libapp-lib",
+    arch: {
+        arm64: {
+            srcs: ["prebuilt/BasaltSimpleX/libapp-lib.so"],
+        },
+    },
+    enabled: false,
+    target: {
+        android_arm64: {
+            enabled: true,
+        },
+    },
+    required: ["BasaltSimpleX-libapp-lib-link"],
+}
+
+install_symlink {
+    name: "BasaltSimpleX-libapp-lib-link",
+    product_specific: true,
+    installed_location: "app/BasaltSimpleX/lib/arm64/libapp-lib.so",
+    symlink_target: "/product/lib64/basalt-simplex/libapp-lib.so",
+}
+
+cc_prebuilt_library_shared {
+    name: "BasaltSimpleX-libimage_processing_util_jni",
+    defaults: ["BasaltSimpleXLibrary"],
+    stem: "libimage_processing_util_jni",
+    arch: {
+        arm64: {
+            srcs: ["prebuilt/BasaltSimpleX/libimage_processing_util_jni.so"],
+        },
+    },
+    enabled: false,
+    target: {
+        android_arm64: {
+            enabled: true,
+        },
+    },
+    required: ["BasaltSimpleX-libimage_processing_util_jni-link"],
+}
+
+install_symlink {
+    name: "BasaltSimpleX-libimage_processing_util_jni-link",
+    product_specific: true,
+    installed_location: "app/BasaltSimpleX/lib/arm64/libimage_processing_util_jni.so",
+    symlink_target: "/product/lib64/basalt-simplex/libimage_processing_util_jni.so",
+}
+
+cc_prebuilt_library_shared {
+    name: "BasaltSimpleX-libsimplex",
+    defaults: ["BasaltSimpleXLibrary"],
+    stem: "libsimplex",
+    arch: {
+        arm64: {
+            srcs: ["prebuilt/BasaltSimpleX/libsimplex.so"],
+        },
+    },
+    enabled: false,
+    target: {
+        android_arm64: {
+            enabled: true,
+        },
+    },
+    required: ["BasaltSimpleX-libsimplex-link"],
+}
+
+install_symlink {
+    name: "BasaltSimpleX-libsimplex-link",
+    product_specific: true,
+    installed_location: "app/BasaltSimpleX/lib/arm64/libsimplex.so",
+    symlink_target: "/product/lib64/basalt-simplex/libsimplex.so",
+}
+
+cc_prebuilt_library_shared {
+    name: "BasaltSimpleX-libsupport",
+    defaults: ["BasaltSimpleXLibrary"],
+    stem: "libsupport",
+    arch: {
+        arm64: {
+            srcs: ["prebuilt/BasaltSimpleX/libsupport.so"],
+        },
+    },
+    enabled: false,
+    target: {
+        android_arm64: {
+            enabled: true,
+        },
+    },
+    required: ["BasaltSimpleX-libsupport-link"],
+}
+
+install_symlink {
+    name: "BasaltSimpleX-libsupport-link",
+    product_specific: true,
+    installed_location: "app/BasaltSimpleX/lib/arm64/libsupport.so",
+    symlink_target: "/product/lib64/basalt-simplex/libsupport.so",
+}
+
+cc_prebuilt_library_shared {
+    name: "BasaltSimpleX-libsurface_util_jni",
+    defaults: ["BasaltSimpleXLibrary"],
+    stem: "libsurface_util_jni",
+    arch: {
+        arm64: {
+            srcs: ["prebuilt/BasaltSimpleX/libsurface_util_jni.so"],
+        },
+    },
+    enabled: false,
+    target: {
+        android_arm64: {
+            enabled: true,
+        },
+    },
+    required: ["BasaltSimpleX-libsurface_util_jni-link"],
+}
+
+install_symlink {
+    name: "BasaltSimpleX-libsurface_util_jni-link",
+    product_specific: true,
+    installed_location: "app/BasaltSimpleX/lib/arm64/libsurface_util_jni.so",
+    symlink_target: "/product/lib64/basalt-simplex/libsurface_util_jni.so",
+}
+
 // Offers the repository of the Guardian Project in F-Droid, it has Tor Browser and Orbot.
 prebuilt_etc {
     name: "BasaltFDroidRepos",
