@@ -35,9 +35,13 @@ stream() {
     esac
 }
 case $* in
-root) ;;
-wait-for-recovery) [[ $CASE != no-tablet ]] || exit 1 ;;
-"shell id -u") [[ $CASE == no-root ]] && echo 2000 || echo 0 ;;
+root) touch "$HOME/root"; [[ $CASE != root-code ]] || exit 1 ;;
+wait-for-recovery)
+    [[ $CASE != no-tablet ]] || exit 1
+    [[ $CASE != lost-after-root || ! -e $HOME/root ]] || exit 1 ;;
+"shell id -u")
+    [[ $CASE == no-root ]] && echo 2000 || echo 0
+    [[ $CASE != id-code ]] || exit 1 ;;
 "shell getprop ro.product.device") [[ $CASE == other-device ]] && echo polaris || printf 'nabu\r\n' ;;
 "shell ls -l /dev/block/by-name/")
     echo "total 0"
@@ -64,7 +68,8 @@ wait-for-recovery) [[ $CASE != no-tablet ]] || exit 1 ;;
     [[ $CASE == shorter-list || $CASE == both-lists-shorter ]] || printf 'modemst1\r\n'
     printf 'super\r\nuserdata\r\n' ;;
 "shell blockdev --getsize64 "*) [[ $CASE == no-size ]] || printf '4096\r\n' ;;
-"shell dd "*" | sha256sum") [[ $CASE != changed ]] && stream "$2" | sha256sum || echo 0 - ;;
+"shell dd "*" | sha256sum") [[ $CASE != changed ]] && stream "$2" | sha256sum || echo 0 -
+    [[ $CASE != hash-code || $2 != *by-name/persist* ]] || exit 1 ;;
 "exec-out dd "*)
     # As a program does that changes files on the computer
     [[ $CASE != file-disappears || $2 != *modemst1* ]] || rm persist.img
@@ -186,7 +191,7 @@ class Backup(Scripts):
         subprocess.run(["sha256sum", "--check", "--quiet", "SHA256SUMS"], cwd=self.dir / "backup", check=True)
 
     def test_bad_copies(self):
-        for case in ("empty", "short", "changed", "no-size", "copy-code"):
+        for case in ("empty", "short", "changed", "no-size", "copy-code", "hash-code"):
             with self.subTest(case):
                 self.setUp()
                 self.assertFailed(self.backup(case), "persist.img")
@@ -194,12 +199,18 @@ class Backup(Scripts):
                 self.assertNotIn("COMPLETE", self.saved)
 
     def test_wrong_tablet(self):
-        for case, message in {"other-device": "but: polaris", "no-root": "no root", "no-tablet": "",
+        for case, message in {"other-device": "but: polaris", "no-root": "no root", "id-code": "no root",
+                              "no-tablet": "", "lost-after-root": "",
                               "kernel-code": ""}.items():
             with self.subTest(case):
                 self.setUp()
                 self.assertFailed(self.backup(case), message)
                 self.assertNotIn("COMPLETE", self.saved)
+
+    def test_exit_code_of_adb_root(self):
+        # Only the user id counts. adb root can also fail when the tablet has root already.
+        self.assertWorked(self.backup("root-code"))
+        self.assertIn("COMPLETE", self.saved)
 
     def test_other_partitions_are_saved_after_an_error(self):
         self.assertFailed(self.backup("empty"), "Missing: persist.img")

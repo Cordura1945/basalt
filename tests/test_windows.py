@@ -47,13 +47,17 @@ def dd(command):
 args = sys.argv[1:]
 out = sys.stdout.buffer
 if args in (["root"], ["wait-for-recovery"]):
-    sys.exit(case == "no-tablet" and args != ["root"])
+    after_root = Path(os.environ["LOG"]).with_name(case + "-root")
+    if args == ["root"]:
+        after_root.touch()
+        sys.exit(case == "root-code")
+    sys.exit(case == "no-tablet" or case == "lost-after-root" and after_root.exists())
 mode, command = args
 # The data is right, only the exit code reports the problem.
 for name, start in {"copy-code": "exec-out dd if=/dev/block/by-name/persist", "links-code": "shell ls -l /dev/block",
                     "kernel-code": "shell cat /proc", "disks-code": "shell ls /sys", "names-code": "shell ls /dev/block",
                     "sectors-code": "shell cat /sys", "size-code": "shell blockdev --getsize64 /dev/block/by-name/persist",
-                    "device-code": "shell getprop"}.items():
+                    "device-code": "shell getprop", "id-code": "shell id"}.items():
     if case == name and " ".join(args).startswith(start):
         atexit.register(lambda: (out.flush(), os._exit(1)))
 if case == "hash-code" and "by-name/persist" in command and command.endswith("sha256sum"):
@@ -211,17 +215,23 @@ class Backup(PowerShell):
         for case, message in {"links-code": "Liste der Partitionen", "names-code": "Liste der Partitionen",
                               "kernel-code": "Liste des Kernels", "cut-after-last-disk": "Liste des Kernels",
                               "disks-code": "Liste der Speicher", "sectors-code": "Groesse von sda",
-                              "device-code": "kein Xiaomi Pad 5"}.items():
+                              "device-code": "kein Xiaomi Pad 5", "id-code": "Kein Root-Zugriff"}.items():
             with self.subTest(case):
                 self.assertFailed(self.backup(case, case), message)
                 self.assertNotIn("COMPLETE", self.saved)
 
     def test_wrong_tablet(self):
         for case, message in {"other-device": "sondern: polaris", "no-root": "Kein Root-Zugriff",
-                              "no-tablet": "findet das Tablet nicht"}.items():
+                              "no-tablet": "findet das Tablet nicht",
+                              "lost-after-root": "nicht wieder erschienen"}.items():
             with self.subTest(case):
                 self.assertFailed(self.backup(case, case), message)
                 self.assertEqual(self.saved, [])
+
+    def test_exit_code_of_adb_root(self):
+        # Only the user id counts, see no-root. adb root can also fail when the tablet has root already.
+        self.assertWorked(self.backup("root-code"))
+        self.assertIn("COMPLETE", self.saved)
 
     def test_earlier_backup_stays(self):
         self.assertWorked(self.backup())

@@ -61,7 +61,8 @@ Write-Host 'Warte auf das Tablet in der Recovery ...'
 if ((Adb-Text 'wait-for-recovery').Code -ne 0) { Stopp 'adb findet das Tablet nicht. Ist nur ein Geraet angeschlossen?' }
 [void](Adb-Text 'root')
 if ((Adb-Text 'wait-for-recovery').Code -ne 0) { Stopp 'Das Tablet ist nach adb root nicht wieder erschienen' }
-if ((Adb-Text 'shell "id -u"').Text -ne '0') { Stopp 'Kein Root-Zugriff. Zeigt das Tablet die Recovery der Testversion?' }
+$antwort = Adb-Text 'shell "id -u"'
+if ($antwort.Code -ne 0 -or $antwort.Text -cne '0') { Stopp 'Kein Root-Zugriff. Zeigt das Tablet die Recovery der Testversion?' }
 
 $antwort = Adb-Text 'shell "getprop ro.product.device"'
 if ($antwort.Code -ne 0 -or $antwort.Text -cne 'nabu') { Stopp "Das ist kein Xiaomi Pad 5 (nabu), sondern: $($antwort.Text)" }
@@ -76,7 +77,8 @@ function Sichern([string]$Name, [string]$Groesse, [string]$Befehl) {
     $summe = Hash $datei
     $antwort = Adb-Text "shell `"$Befehl | sha256sum`""
     $soll = ($antwort.Text -split ' ')[0]
-    # The same read error happens twice, so equal checksums alone prove nothing.
+    # The same read error happens twice, so equal checksums alone prove nothing. The exit code of the pipe is that
+    # of sha256sum: when dd fails, only the size shows it.
     if ($code -ne 0 -or $antwort.Code -ne 0 -or $Groesse -notmatch '^[1-9][0-9]*$' -or "$ist" -ne $Groesse -or $summe -ne $soll) {
         [Console]::Error.WriteLine("FEHLER: $Name wurde nicht richtig kopiert ($ist von $Groesse Bytes)")
         $fehlt.Add($Name)

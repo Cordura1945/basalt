@@ -24,7 +24,8 @@ cd "$1"
 adb wait-for-recovery
 adb root > /dev/null || true
 adb wait-for-recovery
-[[ $(adb shell id -u | tr -d '\r') == 0 ]] || { echo "error: no root in recovery" >&2; exit 1; }
+user=$(adb shell id -u | tr -d '\r') || user=
+[[ $user == 0 ]] || { echo "error: no root in recovery" >&2; exit 1; }
 device=$(adb shell getprop ro.product.device | tr -d '\r')
 [[ $device == nabu ]] || { echo "error: this is no Xiaomi Pad 5 (nabu) but: $device" >&2; exit 1; }
 
@@ -37,7 +38,8 @@ save() { # <name> <size in bytes> <shell command that writes the data to stdout>
     size=$(stat -c %s "$1.partial")
     expected=$(adb shell "$3 | sha256sum" | cut -d' ' -f1) || expected=
     actual=$(sha256sum "$1.partial" | cut -d' ' -f1)
-    # The same read error happens twice, so equal checksums alone prove nothing.
+    # The same read error happens twice, so equal checksums alone prove nothing. The exit code of the pipe is that
+    # of sha256sum: when dd fails, only the size shows it.
     if [[ $code -ne 0 || ! $2 =~ ^[1-9][0-9]*$ || $size != "$2" || $expected != "$actual" ]]; then
         echo "error: $1 was not copied correctly ($size of ${2:-unknown} bytes)" >&2
         # Go on, the other partitions are still worth saving.
