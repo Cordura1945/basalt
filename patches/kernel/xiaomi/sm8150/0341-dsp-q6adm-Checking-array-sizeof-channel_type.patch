@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Manish Kumar <quic_kmanis@quicinc.com>
+Date: Mon, 10 Feb 2025 17:11:38 +0530
+Subject: [PATCH 341/347] dsp: q6adm: Checking array sizeof channel_type
+
+there is no check for size of num_channels is less
+than are equal to channel_type
+
+Change-Id: I066857d693665412c52dc579f69acdaac66d5903
+Signed-off-by: Manish Kumar <quic_kmanis@quicinc.com>
+
+[Basalt: compares with the size of the array, 4.14 lacks the constant AUDPROC_MFC_OUT_CHANNELS_MAX]
+
+Origin: https://git.codelinaro.org/clo/la/platform/vendor/opensource/audio-kernel c3f431c2c71092950f625e5869fa418bbe09463f
+---
+ techpack/audio/dsp/q6adm.c | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/techpack/audio/dsp/q6adm.c b/techpack/audio/dsp/q6adm.c
+index 9c02cf3e7..527ad81dd 100644
+--- a/techpack/audio/dsp/q6adm.c
++++ b/techpack/audio/dsp/q6adm.c
+@@ -3403,10 +3403,14 @@ void adm_copp_mfc_cfg(int port_id, int copp_idx, int dst_sample_rate)
+ 		pr_err("%s: unable to get channal map\n", __func__);
+ 		goto fail_cmd;
+ 	}
+-
+-	for (i = 0; i < mfc_cfg.num_channels; i++)
+-		mfc_cfg.channel_type[i] =
++	if (mfc_cfg.num_channels <= ARRAY_SIZE(mfc_cfg.channel_type)) {
++		for (i = 0; i < mfc_cfg.num_channels; i++)
++			mfc_cfg.channel_type[i] =
+ 			(uint16_t) open.dev_channel_mapping[i];
++	} else {
++		pr_err("%s: size of  num_channels is greater than channel type \n", __func__);
++		goto fail_cmd;
++	}
+ 
+ 	atomic_set(&this_adm.copp.stat[port_idx][copp_idx], -1);
+ 

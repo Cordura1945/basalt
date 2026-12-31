@@ -1,0 +1,68 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Shalini Manjunatha <quic_c_shalma@quicinc.com>
+Date: Fri, 4 Jul 2025 17:54:32 +0530
+Subject: [PATCH 342/347] asoc: handle heap overflow in effect driver
+
+adds a variable prev_config_param_length to track the previous configuration parameter length. This is initialized to 0 and updated after processing the EQ_CONFIG command. This allows the function to compare the current and previous configuration parameter lengths to determine if memory reallocation is necessary.
+
+Change-Id: Ib03406b862b6299c421840cc193760096e2db5d9
+(cherry picked from commit f770020be262cc1470eea0ce5261e08c74685764)
+
+Origin: https://git.codelinaro.org/clo/la/platform/vendor/opensource/audio-kernel 62a56196062d4c8cd71b3b9cc05fa6a72b07cc15
+---
+ techpack/audio/asoc/msm-audio-effects-q6-v2.c | 14 +++++++++++---
+ 1 file changed, 11 insertions(+), 3 deletions(-)
+
+diff --git a/techpack/audio/asoc/msm-audio-effects-q6-v2.c b/techpack/audio/asoc/msm-audio-effects-q6-v2.c
+index 7e4fbdf39..67327e658 100644
+--- a/techpack/audio/asoc/msm-audio-effects-q6-v2.c
++++ b/techpack/audio/asoc/msm-audio-effects-q6-v2.c
+@@ -1,6 +1,7 @@
+ // SPDX-License-Identifier: GPL-2.0-only
+ /* Copyright (c) 2013-2020, The Linux Foundation. All rights reserved.
+  * Copyright (c) 2023, Qualcomm Innovation Center, Inc. All rights reserved.
++ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+  */
+ 
+ #include <linux/slab.h>
+@@ -1027,7 +1028,7 @@ int msm_audio_effects_popless_eq_handler(struct audio_client *ac,
+ 	u32 packed_data_size = 0;
+ 	u8 *eq_config_data = NULL;
+ 	u32 *updt_config_data = NULL;
+-	int config_param_length;
++	int config_param_length, prev_config_param_length = 0;
+ 
+ 	pr_debug("%s\n", __func__);
+ 	if (!ac || (devices == -EINVAL) || (num_commands == -EINVAL)) {
+@@ -1147,7 +1148,12 @@ int msm_audio_effects_popless_eq_handler(struct audio_client *ac,
+ 			if (!eq_config_data)
+ 				eq_config_data = kzalloc(config_param_length,
+ 							 GFP_KERNEL);
+-			else
++			else if (config_param_length != prev_config_param_length) {
++				if (eq_config_data)
++					kfree(eq_config_data);
++				eq_config_data = kzalloc(config_param_length,
++							GFP_KERNEL);
++			} else
+ 				memset(eq_config_data, 0, config_param_length);
+ 			if (!eq_config_data) {
+ 				pr_err("%s, EQ_CONFIG:memory alloc failed\n",
+@@ -1174,6 +1180,7 @@ int msm_audio_effects_popless_eq_handler(struct audio_client *ac,
+ 				*updt_config_data++ =
+ 					eq->per_band_cfg[idx].band_idx;
+ 			}
++			prev_config_param_length = config_param_length;
+ 			break;
+ 		case EQ_BAND_INDEX:
+ 			if (length != 1 || index_offset != 0) {
+@@ -1256,7 +1263,8 @@ int msm_audio_effects_popless_eq_handler(struct audio_client *ac,
+ 		pr_debug("%s: did not send pp params\n", __func__);
+ invalid_config:
+ 	kfree(params);
+-	kfree(eq_config_data);
++	if (eq_config_data)
++		kfree(eq_config_data);
+ 	return rc;
+ }
+ EXPORT_SYMBOL(msm_audio_effects_popless_eq_handler);

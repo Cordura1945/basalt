@@ -13,6 +13,7 @@ und 32 GB RAM gebaut.
 | Produktkonfiguration | wird fehlerfrei ausgewertet |
 | Android selbst (Userspace, Apps, HALs) | baut vollständig als `userdebug` und als `user` |
 | Signieren, Update-Paket, Verified Boot | mit Wegwerf-Schlüsseln durchgespielt, 8 Partitionen geprüft |
+| Notfall-PIN | geänderter Code auf dem Computer geprüft, **auf dem Tablet ungetestet** |
 | Alles auf dem Tablet | **nicht getestet** |
 
 ## Vollständige Builds
@@ -39,17 +40,19 @@ werden**: Ihm fehlen Programme für WLAN und Sensoren, siehe [unten](#gefundene-
 
 ## Kernel
 
-- Gebaut mit clang r416183b, LTO, CFI und Shadow Call Stack. Quelle ist LineageOS `2f6fa004a57d` mit 49 Patches.
+- Gebaut mit clang r416183b, LTO, CFI und Shadow Call Stack. Quelle ist LineageOS `2f6fa004a57d` mit 347 Patches: 49 für die
+  Basalt-Funktionen und 298 [Sicherheitskorrekturen](kernel-sicherheitskorrekturen.md).
 - 318 geforderte Optionen geprüft, keine Abweichung (Android-Vorgaben für 4.14 und eigene Härtung).
 - Das nabu-Overlay lässt sich auf alle vier Gerätebeschreibungen des SM8150 anwenden.
-- `Image`, SHA-256 `753cd558294debf375bb042943a0a5f5e4cfc92f26291cfe5650d4b26a3585b7` (mit dem Modulschlüssel dieses Test-Builds).
+- `Image`, SHA-256 `8fceeea6bce35726a31c368507dc530f06768fe0a8f7de3cd281ddd508ed2c47` (mit dem Modulschlüssel dieses Test-Builds).
 - `dtbo.img`, SHA-256 `1ce42b442eb9d5e53262c7bf2fdbeb69a73bbdaf5880c70ef334ac13e2615e08`. Sie und die vier `dtb`-Dateien waren in zwei Builds aus
   verschiedenen Verzeichnissen identisch.
 
 ### In QEMU ausgeführt
 
 Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber andere Treiber sowie weder LTO noch CFI. Er sagt nichts
-über Display, WLAN oder andere Teile des Tablets.
+über Display, WLAN oder andere Teile des Tablets. Die 28 Prüfungen wurden mit den Sicherheitskorrekturen wiederholt. Sie prüfen nicht jede einzelne
+Korrektur.
 
 | Prüfung | Ergebnis |
 |---|---|
@@ -62,6 +65,25 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 | `deny_new_usb2`: neue USB-Tastatur wird abgelehnt und danach wieder angenommen | bestanden |
 | Vollständige BasaltOS-Policy lädt, Enforcing-Modus | bestanden |
 | Verbot von dynamischem Code und von `ptrace` pro App, App kann ihr Verbot nicht aufheben, unbekannte Flags abgelehnt | bestanden |
+
+## Notfall-PIN
+
+**Nichts davon lief auf dem Tablet oder in einem vollständigen Android.** Keymaster und Android-Dienste sind nachgebildet.
+
+| Prüfung | Ergebnis |
+|---|---|
+| `KeyStorage.cpp` und `secdiscard.cpp` aus `vold` auf einem ext4-Abbild: Nach dem Überschreiben sind beide Schlüsseldateien auf dem Blockgerät nicht mehr zu finden (Gegenprobe davor: vorhanden) | bestanden |
+| Schlüssel danach unlesbar, obwohl das nachgebildete Keymaster jeden Löschauftrag ignoriert. Eine der beiden Dateien wiederherzustellen reicht nicht | bestanden |
+| Überschreiben kommt ohne Keymaster aus, auch wenn `secdiscard` ausfällt. Eine fehlende Datei wird als Fehler gemeldet | bestanden |
+| Das ursprüngliche Löschen (`destroyKey`) funktioniert danach unverändert | bestanden |
+| `DuressWipe` und `ExtendedWipeWithoutReboot`, 6 Abläufe: normal, Überschreiben scheitert oder hängt, Keymaster meldet Fehler oder hängt | bestanden |
+| Bekannte Grenze, im Test festgehalten: Eine vorher gezogene Kopie beider Dateien funktioniert mit so einem Keymaster weiter | wie erwartet |
+
+Beim ersten Lauf der Java-Abläufe scheiterten 3 von 6. Ursache war der Test: Alle Abläufe teilten sich einen Prozess, und Abschalt-Timer
+früherer Abläufe störten spätere. Seitdem läuft jeder in einem eigenen Prozess.
+
+Nur gelesen, nicht kompiliert: die Änderungen in `MetadataCrypt.cpp`, `VoldNativeService.cpp`, `IVold.aidl` und
+`RecoverySystemService.java`. Die SELinux-Regeln wurden dafür nicht geändert: `vold` darf diese Dateien und das Blockgerät schon beschreiben.
 
 ## Gefundene und behobene Fehler
 
@@ -101,7 +123,17 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
 | Startmenü wertete die vom Einschalten noch gedrückte Taste als Eingabe | **Basalt startet sofort, Windows lässt sich nicht auswählen** | Eine Taste zählt erst, nachdem sie losgelassen war; im Emulator nachgestellt, auf dem Tablet ungetestet |
 | Mit `ROTATION_RIGHT` rechnet `minui` jeden Bildpunkt um einen zu weit | Erste Zeile des Bildes in der falschen Panelzeile, der letzte Punkt hinter dem Bildspeicher | Patch 0011 für `bootable/recovery` |
 | BasaltRecovery verdeckte die Meldungen der Recovery und verlor Berührungen, bei denen eine Achse gleich blieb | Ein fehlgeschlagenes Update wäre nicht sichtbar gewesen | Eigene Seite „Meldungen“, letzte Position wird gemerkt |
+| Notfall-PIN rief das Keymaster vor dem Löschen der Schlüsseldateien auf | Bei einem hängenden Keymaster wäre nichts gelöscht worden und das Tablet angeblieben | Patches in `system/vold` und `frameworks/base` |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
+
+## Sicherheitskorrekturen im Kernel
+
+- OpenELA 4.14.357 ist im LineageOS-Kernel vollständig enthalten. 298 Korrekturen kommen aus neueren Kerneln und von Qualcomm, 240 davon mit CVE.
+- Beim Übernehmen gefunden: Mehrere Korrekturen hatten selbst Fehler, die spätere Commits beheben, etwa bei HID, Ton und TCP Fast Open. Diese sind enthalten.
+  Eine Qualcomm-Korrektur im DSP-Treiber las einen Zeiger, bevor er gesetzt war. Die Reihenfolge ist im Patch berichtigt.
+- **Offen:** 1.286 CVEs in Dateien, die nabu baut, davon 589 ohne Rückportierung auf 5.10 oder älter. Einzelheiten und die bekannten Lücken in Kamera, USB und Netz
+  stehen in [Sicherheitskorrekturen](kernel-sicherheitskorrekturen.md).
+- **Nicht auf Hardware getestet.** Betroffen sind auch GPU, DSP, Kamera, USB, Ton und die Schnittstelle zur TrustZone. Diese Teile zuerst prüfen.
 
 ## Weitere Prüfungen
 
@@ -171,7 +203,13 @@ In dieser Reihenfolge, zuerst mit dem `userdebug`-Build. Protokolle mit `adb log
 **Sicherheit**
 
 - [ ] USB: „Nur Laden, wenn gesperrt“ einstellen, sperren, Stick anstecken. Er darf nicht erscheinen, und ein Computer darf das Tablet nicht sehen
-- [ ] Notfall-PIN auf einem Tablet **ohne eigene Daten**: Danach darf sich der Speicher mit der alten Passphrase nicht mehr öffnen
+- [ ] Notfall-PIN auf einem Tablet **ohne eigene Daten**, mit `userdebug`-Build:
+  - Vorher `adb logcat -d | grep -i rollback-resistant` nach dem ersten Start. Steht dort „Failed to generate rollback-resistant key“, muss
+    das Keymaster den Schlüssel laut Spezifikation nicht verwerfen
+  - Schlüsselordner `/metadata/vold/metadata_encryption` und `userdata` sichern, dann mit laufendem `adb logcat` auslösen.
+    `overwriteMetadataKey returned` muss vor `deleteAllKeys` erscheinen
+  - Danach darf sich der Speicher mit der alten Passphrase nicht mehr öffnen
+  - Ordner zurückspielen und neu starten: Öffnet sich der Speicher wieder, ignoriert das Keymaster den Löschauftrag
 - [ ] Automatischer Neustart mit kurzer Einstellung
 - [ ] Netzwerk- und Sensorberechtigung, Storage Scopes und Contact Scopes mit einer Test-App
 - [ ] Zufällige MAC-Adresse im Router prüfen

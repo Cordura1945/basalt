@@ -20,9 +20,21 @@ kleine Schicht darüber. Je seltener sie wächst, desto länger bleibt sie pfleg
    basalt/tests/check_product_config.sh .
    basalt/tests/check_sepolicy.py --checkpolicy out/host/linux-x86/bin/checkpolicy .
    AVB=external/avb python3 basalt/tests/test_verify_release.py
+   sudo basalt/tests/duress/run_vold_test.sh system/vold
+   basalt/tests/duress/run_java_test.sh frameworks/base
    ```
 6. **Bauen.** `build-kernel.sh`, `build.sh`, `release.sh`.
 7. **Testen**, zuerst die kurze Liste im [Testbericht](testbericht.md), dann per Sideload einspielen.
+
+### Kernel-Korrekturen abgleichen
+
+Neue Korrekturen erscheinen in kernel.org 5.10, OpenELA 4.14 und 5.4 und für Qualcomm-Treiber im LineageOS-Kernel für den SM8250 und in den Zweigen für verwandte Chips auf `git.codelinaro.org`. Deren Patches passen oft nur ungefähr und landen dann leicht in der falschen Funktion, deshalb jeden Treffer von Hand prüfen. Beim Übernehmen:
+
+- Jede Korrektur bleibt ein eigener Patch mit ursprünglichem Autor und den Zeilen `CVE:` und `Origin:`. Anpassungen erklärt eine Zeile `[Basalt: …]`.
+- In den Quellen nach späteren Commits suchen, die die Korrektur mit `Fixes:` nennen. Beim ersten Abgleich brachten mehrere Korrekturen selbst Fehler mit.
+- `kfree_rcu()` verträgt in 4.14 kein `NULL`, `guard()` und XArray gibt es dort nicht. Solche Stellen kompilieren teilweise trotzdem.
+- Offene CVEs stehen in der [Liste](kernel-sicherheitskorrekturen.md). Die Kamera-Treiber sind als Nächstes sinnvoll.
+- Danach den Kernel bauen und `tests/kernel/run_qemu.sh` ausführen. Kommen Korrekturen im LineageOS-Kernel an, entfällt der eigene Patch.
 
 Bei einem Sprung auf eine neue Android-Version zuerst warten, bis LineageOS nabu darauf unterstützt, und die Patches unter
 `patches/system`, `patches/hardware` und `patches/packages` mit deren Stand vergleichen. Einige gehören dort zum Standard.
@@ -55,6 +67,7 @@ muss ein A/B-Update auf dem Tablet erfolgreich getestet sein, weil BasaltOS daf�
 ## Nächste sinnvolle Arbeiten
 
 1. Vollständiger Build und erste Tests auf dem Tablet.
-2. Notfall-PIN: Falls das Keymaster `deleteAllKeys` nicht ausführt, zusätzlich den Schlüssel in `/metadata` unwiederbringlich löschen.
+2. Notfall-PIN auf dem Tablet prüfen (siehe [Testbericht](testbericht.md)). Danach entscheiden, ob der UFS-Befehl „Purge“ im Kernel
+   ergänzt wird. Er würde auch alte Kopien im Speicher löschen, lässt sich ohne das Tablet aber nicht sinnvoll testen.
 3. Kernel-Fixes von OpenELA und Qualcomm regelmäßig abgleichen.
 4. Übernommene Einstellungen für den Stift prüfen.

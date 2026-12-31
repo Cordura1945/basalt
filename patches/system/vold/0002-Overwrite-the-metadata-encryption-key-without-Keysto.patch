@@ -1,0 +1,184 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Fri, 25 Dec 2026 22:51:18 +0000
+Subject: [PATCH 2/2] Overwrite the metadata encryption key without Keystore
+
+destroyMetadataKey() first asks Keystore to delete the key and only then
+overwrites the files in /metadata. It never gets there if the Keymaster hangs,
+and failures of secdiscard are not reported.
+
+Add overwriteMetadataKey(). It overwrites the two files that are needed to
+decrypt the key, waits until the storage device has written them and reports
+failures. The Keystore blob is kept, so destroyMetadataKey() still works
+afterwards.
+---
+ KeyStorage.cpp               | 45 ++++++++++++++++++++++++++++++++++++
+ KeyStorage.h                 |  5 ++++
+ MetadataCrypt.cpp            | 18 +++++++++++++++
+ MetadataCrypt.h              |  1 +
+ VoldNativeService.cpp        |  7 ++++++
+ VoldNativeService.h          |  1 +
+ binder/android/os/IVold.aidl |  1 +
+ 7 files changed, 78 insertions(+)
+
+diff --git a/KeyStorage.cpp b/KeyStorage.cpp
+index 96836f0..b5e143f 100644
+--- a/KeyStorage.cpp
++++ b/KeyStorage.cpp
+@@ -27,6 +27,7 @@
+ #include <vector>
+ 
+ #include <errno.h>
++#include <fcntl.h>
+ #include <stdio.h>
+ #include <sys/stat.h>
+ #include <sys/types.h>
+@@ -626,6 +627,50 @@ static bool recursiveDeleteKey(const std::string& dir) {
+     return true;
+ }
+ 
++// Overwrites the contents of an existing file without changing its size.
++static bool overwriteFileWithZeros(const std::string& filename) {
++    android::base::unique_fd fd(
++            TEMP_FAILURE_RETRY(open(filename.c_str(), O_WRONLY | O_NOFOLLOW | O_CLOEXEC)));
++    if (fd == -1) {
++        PLOG(ERROR) << "Failed to open " << filename;
++        return false;
++    }
++    struct stat st;
++    if (fstat(fd, &st) != 0) {
++        PLOG(ERROR) << "Failed to stat " << filename;
++        return false;
++    }
++    if (!android::base::WriteStringToFd(std::string(st.st_size, '\0'), fd)) {
++        PLOG(ERROR) << "Failed to overwrite " << filename;
++        return false;
++    }
++    if (fsync(fd) != 0) {
++        PLOG(ERROR) << "Failed to fsync " << filename;
++        return false;
++    }
++    return true;
++}
++
++bool overwriteKey(const std::string& dir) {
++    // Each of these files is enough to make the key unrecoverable: encrypted_key is the key itself,
++    // encrypted by Keystore, and Keystore only decrypts it when given the hash of secdiscardable.
++    const std::string files[] = {
++            dir + "/" + kFn_secdiscardable,
++            dir + "/" + kFn_encrypted_key,
++    };
++    // secdiscard goes first because a normal write moves the data on a log-structured filesystem.
++    // It doesn't report failures, hence the second pass. On ext4 that writes to the same blocks.
++    if (ForkExecvp(std::vector<std::string>{kSecdiscardPath, "--no-unlink", "--", files[0],
++                                            files[1]}) != 0) {
++        LOG(ERROR) << "secdiscard failed";
++    }
++    bool success = true;
++    for (const auto& file : files) {
++        success &= overwriteFileWithZeros(file);
++    }
++    return success;
++}
++
+ bool destroyKey(const std::string& dir) {
+     bool success = true;
+ 
+diff --git a/KeyStorage.h b/KeyStorage.h
+index 816c022..2614190 100644
+--- a/KeyStorage.h
++++ b/KeyStorage.h
+@@ -61,6 +61,11 @@ bool retrieveKey(const std::string& dir, const KeyAuthentication& auth, KeyBuffe
+ // Securely destroy the key stored in the named directory and delete the directory.
+ bool destroyKey(const std::string& dir);
+ 
++// Overwrite the files that are needed to decrypt the key stored in the named directory, without
++// calling Keystore. The Keystore blobs are kept, destroyKey() needs them. Only returns true if all
++// of the data was overwritten and reached the storage device.
++bool overwriteKey(const std::string& dir);
++
+ bool runSecdiscardSingle(const std::string& file);
+ 
+ // Set a seed to be mixed into all key storage encryption keys.
+diff --git a/MetadataCrypt.cpp b/MetadataCrypt.cpp
+index 690e9c4..4618d3d 100644
+--- a/MetadataCrypt.cpp
++++ b/MetadataCrypt.cpp
+@@ -578,5 +578,23 @@ bool destroy_mountpoint_metadata_key(const std::string& path) {
+     return res;
+ }
+ 
++// Makes the metadata encryption key of a mount point unrecoverable from the files in
++// metadata_key_dir without calling Keystore. Doesn't replace destroy_mountpoint_metadata_key(),
++// which also asks Keystore to delete its part of the key.
++bool overwrite_mountpoint_metadata_key(const std::string& path) {
++    auto rec = GetEntryForMountPoint(&fstab_default, path);
++    if (rec == nullptr || rec->metadata_key_dir.empty()) {
++        LOG(ERROR) << "No metadata_key_dir for " << path;
++        return false;
++    }
++    bool res = android::vold::overwriteKey(rec->metadata_key_dir + "/key");
++    auto tmp_path = rec->metadata_key_dir + "/tmp";
++    if (pathExists(tmp_path)) {
++        // May be partially created, so it says nothing about the key in use.
++        android::vold::overwriteKey(tmp_path);
++    }
++    return res;
++}
++
+ }  // namespace vold
+ }  // namespace android
+diff --git a/MetadataCrypt.h b/MetadataCrypt.h
+index e2f7dd3..6822ca7 100644
+--- a/MetadataCrypt.h
++++ b/MetadataCrypt.h
+@@ -40,6 +40,7 @@ bool defaultkey_setup_ext_volume(const std::string& label, const std::string& bl
+ 
+ bool destroy_dsu_metadata_key(const std::string& dsu_slot);
+ bool destroy_mountpoint_metadata_key(const std::string& path);
++bool overwrite_mountpoint_metadata_key(const std::string& path);
+ 
+ void setup_zram_writeback_dm_device();
+ 
+diff --git a/VoldNativeService.cpp b/VoldNativeService.cpp
+index 1d73f9a..428df96 100644
+--- a/VoldNativeService.cpp
++++ b/VoldNativeService.cpp
+@@ -1049,6 +1049,13 @@ binder::Status VoldNativeService::destroySystemStorageKey() {
+     return translateBool(fscrypt_destroy_system_key());
+ }
+ 
++binder::Status VoldNativeService::overwriteMetadataKey(const std::string& mountPointPath) {
++    ENFORCE_SYSTEM_OR_ROOT;
++    // The crypt lock is not taken on purpose. Its holder may be waiting for Keystore, and this has
++    // to work even when Keystore doesn't respond.
++    return translateBool(overwrite_mountpoint_metadata_key(mountPointPath));
++}
++
+ binder::Status VoldNativeService::getStorageSize(int64_t* storageSize) {
+     ENFORCE_SYSTEM_OR_ROOT;
+     return translate(GetStorageSize(storageSize));
+diff --git a/VoldNativeService.h b/VoldNativeService.h
+index 714bd9c..425fdf3 100644
+--- a/VoldNativeService.h
++++ b/VoldNativeService.h
+@@ -178,6 +178,7 @@ class VoldNativeService : public BinderService<VoldNativeService>, public os::Bn
+     binder::Status checkNonCeStorageKeys(std::vector<std::string>* _aidl_return) override;
+     binder::Status destroyMetadataKey(const std::string& mountPointPath) override;
+     binder::Status destroySystemStorageKey() override;
++    binder::Status overwriteMetadataKey(const std::string& mountPointPath) override;
+ 
+     binder::Status controlAliasingSpace(const std::string& targetFilePath, bool allocate);
+     binder::Status getAliasingState(const std::string& targetFilePath, int32_t* _aidl_return);
+diff --git a/binder/android/os/IVold.aidl b/binder/android/os/IVold.aidl
+index e51a41e..3fcfea5 100644
+--- a/binder/android/os/IVold.aidl
++++ b/binder/android/os/IVold.aidl
+@@ -140,6 +140,7 @@ interface IVold {
+     void destroyDsuMetadataKey(@utf8InCpp String dsuSlot);
+     void destroyMetadataKey(@utf8InCpp String mountPointPath);
+     void destroySystemStorageKey();
++    void overwriteMetadataKey(@utf8InCpp String mountPointPath);
+ 
+     long getStorageSize();
+ 

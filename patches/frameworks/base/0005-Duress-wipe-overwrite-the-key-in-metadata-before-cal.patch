@@ -1,0 +1,126 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Fri, 25 Dec 2026 22:51:19 +0000
+Subject: [PATCH] Duress wipe: overwrite the key in /metadata before calling
+ KeyMint
+
+The wipe started with KeyMint's deleteAllKeys(). It is not known if the
+Keymaster 4.0 of nabu executes, ignores or never returns from it, and the
+storage keys may not even be rollback resistant there. If it hung, the
+key files in /metadata were never deleted and the device stayed on.
+
+Call the new IVold.overwriteMetadataKey() first. All of the original steps
+still run after it, also when it fails or hangs. Once the files are
+overwritten, power off after 60 seconds at the latest.
+---
+ .../server/locksettings/DuressWipe.java       | 19 ++++++++++++
+ .../ExtendedWipeWithoutReboot.java            | 29 +++++++++++++++++++
+ .../recoverysystem/RecoverySystemService.java |  5 ++++
+ 3 files changed, 53 insertions(+)
+
+diff --git a/services/core/java/com/android/server/locksettings/DuressWipe.java b/services/core/java/com/android/server/locksettings/DuressWipe.java
+index cdc63df5..e4699a2e 100644
+--- a/services/core/java/com/android/server/locksettings/DuressWipe.java
++++ b/services/core/java/com/android/server/locksettings/DuressWipe.java
+@@ -13,6 +13,9 @@ import com.android.server.recoverysystem.RecoverySystemService;
+ public class DuressWipe {
+     static final String TAG = DuressWipe.class.getSimpleName();
+ 
++    private static final long OVERWRITE_TIMEOUT_MS = 5_000;
++    private static final long POWEROFF_TIMEOUT_MS = 60_000;
++
+     // used only for testing, guarded by owner credential
+     public static boolean sleep5sBeforePoweroff;
+ 
+@@ -21,6 +24,14 @@ public class DuressWipe {
+ 
+         EuiccWipeThread euiccWipeThread = EuiccWipeThread.start(context);
+ 
++        // Doesn't depend on KeyMint, which might ignore deleteAllKeys() or not return from it.
++        // Everything below still runs if this fails.
++        if (RecoverySystemService.overwriteMetadataKey(OVERWRITE_TIMEOUT_MS)) {
++            // The data can't be decrypted after a reboot anymore, but the keys are still in memory.
++            // Make sure that the device powers off even if KeyMint hangs.
++            startPoweroffTimer();
++        }
++
+         Slog.d(TAG, "calling deleteSecrets");
+         // deleteSecrets() calls AndroidKeyStoreMaintenance.deleteAllKeys(), which deletes all
+         // KeyMint keys, including the storage encryption keys
+@@ -37,6 +48,14 @@ public class DuressWipe {
+         PowerManagerService.lowLevelShutdown(null);
+     }
+ 
++    private static void startPoweroffTimer() {
++        new Thread(() -> {
++            SystemClock.sleep(POWEROFF_TIMEOUT_MS);
++            Slog.e(TAG, "wipe didn't finish in time, powering off");
++            PowerManagerService.lowLevelShutdown(null);
++        }).start();
++    }
++
+     static class EuiccWipeThread extends Thread {
+         private final Context context;
+         @UptimeMillisLong private long startTime;
+diff --git a/services/core/java/com/android/server/recoverysystem/ExtendedWipeWithoutReboot.java b/services/core/java/com/android/server/recoverysystem/ExtendedWipeWithoutReboot.java
+index 8c4e2f92..3360d5bb 100644
+--- a/services/core/java/com/android/server/recoverysystem/ExtendedWipeWithoutReboot.java
++++ b/services/core/java/com/android/server/recoverysystem/ExtendedWipeWithoutReboot.java
+@@ -14,12 +14,41 @@ import com.android.server.LocalServices;
+ import com.android.server.pm.UserManagerInternal;
+ 
+ import java.util.List;
++import java.util.concurrent.atomic.AtomicBoolean;
+ 
+ import static java.util.Collections.emptyList;
+ 
+ class ExtendedWipeWithoutReboot {
+     static final String TAG = "ExtWipeWithoutReboot";
+ 
++    /**
++     * Overwrites the storage encryption key in /metadata without using Keystore. Returns false if
++     * that failed or didn't finish in time. It might still finish later in the latter case.
++     */
++    static boolean overwriteMetadataKey(long timeoutMs) {
++        var done = new AtomicBoolean();
++        // binder calls can't have a timeout
++        var thread = new Thread(() -> {
++            Slog.d(TAG, "calling vold.overwriteMetadataKey(/data)");
++            try {
++                IVold.Stub.asInterface(ServiceManager.getServiceOrThrow("vold"))
++                        .overwriteMetadataKey("/data");
++                done.set(true);
++                Slog.d(TAG, "vold.overwriteMetadataKey returned");
++            } catch (Throwable e) {
++                Slog.e(TAG, "overwriteMetadataKey failed", e);
++            }
++        });
++        thread.start();
++        try {
++            thread.join(timeoutMs);
++        } catch (InterruptedException e) {
++            // should never happen, but don't rethrow it just in case
++            Slog.e(TAG, "", e);
++        }
++        return done.get();
++    }
++
+     static void run() {
+         eraseSecureElement();
+ 
+diff --git a/services/core/java/com/android/server/recoverysystem/RecoverySystemService.java b/services/core/java/com/android/server/recoverysystem/RecoverySystemService.java
+index 4dc63e26..cfd838bb 100644
+--- a/services/core/java/com/android/server/recoverysystem/RecoverySystemService.java
++++ b/services/core/java/com/android/server/recoverysystem/RecoverySystemService.java
+@@ -600,6 +600,11 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
+         }
+     }
+ 
++    /** See {@link ExtendedWipeWithoutReboot#overwriteMetadataKey}. */
++    public static boolean overwriteMetadataKey(long timeoutMs) {
++        return ExtendedWipeWithoutReboot.overwriteMetadataKey(timeoutMs);
++    }
++
+     public static void deleteSecrets() {
+         Slogf.w(TAG, "deleteSecrets");
+         try {

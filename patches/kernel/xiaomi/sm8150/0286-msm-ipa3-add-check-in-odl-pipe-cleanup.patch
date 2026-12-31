@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jagadeesh Ponduru <quic_jponduru@quicinc.com>
+Date: Tue, 5 Jul 2022 12:57:12 +0530
+Subject: [PATCH 286/347] msm: ipa3: add check in odl pipe cleanup
+
+Adding a change to check whether the pipe has been
+setup or not first before going to teardown the pipe.
+
+Change-Id: Ibb408fdf3509facd6c18e3238bdbfd7da0b4a643
+Signed-off-by: Jagadeesh Ponduru <quic_jponduru@quicinc.com>
+
+Origin: https://github.com/LineageOS/android_kernel_xiaomi_sm8250 lineage-24.0 833e1f740898a2c9dea28e79e45bd0162d6aac72
+---
+ drivers/platform/msm/ipa/ipa_v3/ipa_odl.c | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/drivers/platform/msm/ipa/ipa_v3/ipa_odl.c b/drivers/platform/msm/ipa/ipa_v3/ipa_odl.c
+index dbf9ce822..c97658f83 100644
+--- a/drivers/platform/msm/ipa/ipa_v3/ipa_odl.c
++++ b/drivers/platform/msm/ipa/ipa_v3/ipa_odl.c
+@@ -475,6 +475,12 @@ void ipa3_odl_pipe_cleanup(bool is_ssr)
+ 		IPAERR("adpl pipe not configured\n");
+ 		return;
+ 	}
++
++	if (!ipa3_odl_ctx->odl_state.odl_ep_setup) {
++		IPAERR("adpl pipe setup not done\n");
++		return;
++	}
++
+ 	if (ipa3_odl_ctx->odl_state.odl_open)
+ 		ipa_odl_opened = true;
+ 

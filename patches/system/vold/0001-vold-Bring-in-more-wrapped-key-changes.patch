@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Pig <pig.priv@gmail.com>
 Date: Fri, 25 Dec 2026 15:08:23 +0000
-Subject: [PATCH] vold: Bring in more wrapped key changes
+Subject: [PATCH 1/2] vold: Bring in more wrapped key changes
 
 The Keymaster 4 TA of SM8150 needs the vendor tag FBE_ICE to create a key
 for the inline crypto engine.

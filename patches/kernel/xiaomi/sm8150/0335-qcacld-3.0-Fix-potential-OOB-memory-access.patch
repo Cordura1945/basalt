@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Aditya Kodukula <quic_akodukul@quicinc.com>
+Date: Wed, 8 Jan 2025 11:55:23 -0800
+Subject: [PATCH 335/347] qcacld-3.0: Fix potential OOB memory access
+
+Currently in the wma_stats_ext_event_handler(), the buf_ptr
+is not pointing correctly to the event data received from FW.
+This is leading to an OOB memory access during qdf_mem_copy().
+
+So, to avoid this issue correctly point the buf_ptr to the event
+data sent by the FW in the TLV.
+
+Change-Id: Iffa3e96a6a36eff5899a7a9a7febe0ebb9d7878f
+CRs-Fixed: 4011656
+
+Origin: https://git.codelinaro.org/clo/la/platform/vendor/qcom-opensource/wlan/qcacld-3.0 c69a241cd99da17fe666564deaaebe07bf40fefc
+---
+ drivers/staging/qcacld-3.0/core/wma/src/wma_utils.c | 6 ++----
+ 1 file changed, 2 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/staging/qcacld-3.0/core/wma/src/wma_utils.c b/drivers/staging/qcacld-3.0/core/wma/src/wma_utils.c
+index 67ed97826..6462b781c 100644
+--- a/drivers/staging/qcacld-3.0/core/wma/src/wma_utils.c
++++ b/drivers/staging/qcacld-3.0/core/wma/src/wma_utils.c
+@@ -681,7 +681,6 @@ int wma_stats_ext_event_handler(void *handle, uint8_t *event_buf,
+ 	}
+ 
+ 	stats_ext_info = param_buf->fixed_param;
+-	buf_ptr = (uint8_t *)stats_ext_info;
+ 
+ 	alloc_len = sizeof(tSirStatsExtEvent);
+ 	alloc_len += stats_ext_info->data_len;
+@@ -698,7 +697,7 @@ int wma_stats_ext_event_handler(void *handle, uint8_t *event_buf,
+ 	if (!stats_ext_event)
+ 		return -ENOMEM;
+ 
+-	buf_ptr += sizeof(wmi_stats_ext_event_fixed_param) + WMI_TLV_HDR_SIZE;
++	buf_ptr = (uint8_t *)param_buf->data;
+ 
+ 	stats_ext_event->vdev_id = stats_ext_info->vdev_id;
+ 	stats_ext_event->event_data_len = stats_ext_info->data_len;
+@@ -748,7 +747,6 @@ int wma_stats_ext_event_handler(void *handle, uint8_t *event_buf,
+ 	}
+ 
+ 	stats_ext_info = param_buf->fixed_param;
+-	buf_ptr = (uint8_t *)stats_ext_info;
+ 
+ 	alloc_len = sizeof(tSirStatsExtEvent);
+ 	alloc_len += stats_ext_info->data_len;
+@@ -764,7 +762,7 @@ int wma_stats_ext_event_handler(void *handle, uint8_t *event_buf,
+ 	if (!stats_ext_event)
+ 		return -ENOMEM;
+ 
+-	buf_ptr += sizeof(wmi_stats_ext_event_fixed_param) + WMI_TLV_HDR_SIZE;
++	buf_ptr = (uint8_t *)param_buf->data;
+ 
+ 	stats_ext_event->vdev_id = stats_ext_info->vdev_id;
+ 	stats_ext_event->event_data_len = stats_ext_info->data_len;

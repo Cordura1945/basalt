@@ -29,7 +29,8 @@ nicht im Repository), mit dessen Bildern und Ton. Nur was oben und unten über d
 | Änderungen an `tinycompress`, `libhardware`, Recovery | LineageOS, Qualcomm, AOSPA | wie das jeweilige Projekt (BSD, Apache 2.0) | Autor steht in jedem Patch |
 | TinyXML | AOSP, letzter Stand bei github.com/LineageOS | zlib | Nicht mehr gepflegt. Nur für `libdpps.so` von Qualcomm, die damit Display-Einstellungen aus der geprüften Vendor-Partition liest |
 | Kernel 4.14 | LineageOS, Xiaomi, Qualcomm, OpenELA | GPL 2.0 | Wer Images weitergibt, muss den Kernel-Quelltext mitliefern |
-| Kernel-Patches | GrapheneOS (sm8150), AOSP (`dm-user`), eigene | GPL 2.0 | Autor und Herkunft stehen in jedem Patch |
+| Kernel-Patches 0001 bis 0049 | GrapheneOS (sm8150), AOSP (`dm-user`), eigene | GPL 2.0 | Autor und Herkunft stehen in jedem Patch |
+| Kernel-Patches 0050 bis 0347 | kernel.org 4.19 und 5.10, OpenELA 5.4, Qualcomm direkt und über den LineageOS-Kernel für den SM8250 | GPL 2.0 | Zeile `Origin:` mit Commit in jedem Patch, [Liste](kernel-sicherheitskorrekturen.md) |
 | Vendor-Dateien | github.com/TheMuppets | **proprietär**, Xiaomi und Qualcomm | siehe unten |
 | Compiler für den Kernel | AOSP clang-r416183b (Spiegel bei LineageOS) | Apache 2.0 mit LLVM-Ausnahme | Fertige Binärdatei von Google |
 | Schriftarten Hanken Grotesk und Fredoka | github.com/google/fonts | SIL Open Font License 1.1 | Lizenztexte in `device/basalt/look/fonts/OFL.txt` und `OFL-Fredoka.txt` |
