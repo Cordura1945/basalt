@@ -25,17 +25,6 @@ android_app_import {
 }
 
 android_app_import {
-    name: "BasaltSession",
-    apk: "prebuilt/BasaltSession.apk",
-    package_name: "network.loki.messenger.fdroid",
-    preprocessed: true,
-    product_specific: true,
-    dex_preopt: {
-        enabled: false,
-    },
-}
-
-android_app_import {
     name: "BasaltMullvad",
     apk: "prebuilt/BasaltMullvad.apk",
     package_name: "net.mullvad.mullvadvpn",

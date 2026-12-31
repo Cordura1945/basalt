@@ -20,7 +20,7 @@ nicht im Repository), mit dessen Bildern und Ton. Nur was oben und unten über d
 | Android | AOSP `android-17.0.0_r2` | überwiegend Apache 2.0 | |
 | GrapheneOS-Änderungen und Apps | github.com/GrapheneOS | überwiegend MIT oder die Lizenz des Projekts | Im Lizenztext geprüft: hardened_malloc, AppStore, Auditor, Camera, PdfViewer, GmsCompat, SetupWizard2, Info, script |
 | Vanadium | gitlab.com/grapheneos | Patches GPL 2.0, Chromium BSD und andere | Fertiges APK von GrapheneOS, kein eigener Build |
-| F-Droid, Mullvad VPN, Session, Tuta | f-droid.org, dort aus dem Quellcode gebaut und signiert | GPL 3.0 | Fertige APKs, nicht im Repository. `scripts/fetch-apps.sh` lädt sie und prüft die Prüfsummen in `device/basalt/apps/apps.lock` |
+| F-Droid, Mullvad VPN, Tuta | f-droid.org, dort aus dem Quellcode gebaut und signiert | GPL 3.0 | Fertige APKs, nicht im Repository. `scripts/fetch-apps.sh` lädt sie und prüft die Prüfsummen in `device/basalt/apps/apps.lock` |
 | Seedvault | GrapheneOS-Fork | Apache 2.0 | Nicht erneut geprüft |
 | Gerätebaum, Qualcomm-HALs | github.com/LineageOS | Apache 2.0, BSD | |
 | Änderungen an `tinycompress`, `libhardware`, Recovery | LineageOS, Qualcomm, AOSPA | wie das jeweilige Projekt (BSD, Apache 2.0) | Autor steht in jedem Patch |
