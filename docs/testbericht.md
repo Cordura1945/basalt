@@ -13,6 +13,7 @@ und 32 GB RAM gebaut.
 | Produktkonfiguration | wird fehlerfrei ausgewertet |
 | Android selbst (Userspace, Apps, HALs) | baut vollständig als `userdebug` und als `user` |
 | Signieren, Update-Paket, Verified Boot | mit Wegwerf-Schlüsseln durchgespielt, 8 Partitionen geprüft |
+| Notfall-PIN | geänderter Code auf dem Computer geprüft, **auf dem Tablet ungetestet** |
 | Alles auf dem Tablet | **nicht getestet** |
 
 ## Vollständige Builds
@@ -65,6 +66,25 @@ Korrektur.
 | Vollständige BasaltOS-Policy lädt, Enforcing-Modus | bestanden |
 | Verbot von dynamischem Code und von `ptrace` pro App, App kann ihr Verbot nicht aufheben, unbekannte Flags abgelehnt | bestanden |
 
+## Notfall-PIN
+
+**Nichts davon lief auf dem Tablet oder in einem vollständigen Android.** Keymaster und Android-Dienste sind nachgebildet.
+
+| Prüfung | Ergebnis |
+|---|---|
+| `KeyStorage.cpp` und `secdiscard.cpp` aus `vold` auf einem ext4-Abbild: Nach dem Überschreiben sind beide Schlüsseldateien auf dem Blockgerät nicht mehr zu finden (Gegenprobe davor: vorhanden) | bestanden |
+| Schlüssel danach unlesbar, obwohl das nachgebildete Keymaster jeden Löschauftrag ignoriert. Eine der beiden Dateien wiederherzustellen reicht nicht | bestanden |
+| Überschreiben kommt ohne Keymaster aus, auch wenn `secdiscard` ausfällt. Eine fehlende Datei wird als Fehler gemeldet | bestanden |
+| Das ursprüngliche Löschen (`destroyKey`) funktioniert danach unverändert | bestanden |
+| `DuressWipe` und `ExtendedWipeWithoutReboot`, 6 Abläufe: normal, Überschreiben scheitert oder hängt, Keymaster meldet Fehler oder hängt | bestanden |
+| Bekannte Grenze, im Test festgehalten: Eine vorher gezogene Kopie beider Dateien funktioniert mit so einem Keymaster weiter | wie erwartet |
+
+Beim ersten Lauf der Java-Abläufe scheiterten 3 von 6. Ursache war der Test: Alle Abläufe teilten sich einen Prozess, und Abschalt-Timer
+früherer Abläufe störten spätere. Seitdem läuft jeder in einem eigenen Prozess.
+
+Nur gelesen, nicht kompiliert: die Änderungen in `MetadataCrypt.cpp`, `VoldNativeService.cpp`, `IVold.aidl` und
+`RecoverySystemService.java`. Die SELinux-Regeln wurden dafür nicht geändert: `vold` darf diese Dateien und das Blockgerät schon beschreiben.
+
 ## Gefundene und behobene Fehler
 
 | Fehler | Folge | Behebung |
@@ -100,6 +120,7 @@ Korrektur.
 | Der Startton-Thread lief weiter, wenn der Ton während des Wartens abgeschaltet wurde, und ein halb eingerichteter Player blieb stehen | Zugriff auf freigegebenen Speicher, Absturz der Startanimation möglich | Thread wird vor dem Aufräumen immer beendet, nach einem Fehler wird aufgeräumt |
 | Ein `userdebug`-Build konnte als `user` durchgehen, leere Programme und eine fehlende Partitionsliste fielen nicht auf | Build mit offenen Debug-Einstellungen im Alltag, WLAN ohne Funktion | `check_target_files.py` vergleicht die Variante jeder Partition, die Debug-Einstellungen, die Partitionsliste und den Aufbau der vier Programme |
 | Vor dem Hochladen wurde nicht geprüft, ob das Archiv zum Build gehört. Eine schon benutzte Nummer im Speicher wurde überschrieben, eine leere Adresse galt als Erfolg | Vertauschte oder vermischte Dateien im Speicher | Prüfung direkt vor dem Hochladen, eigener Ordner für jeden Build, eine leere Adresse ist ein Fehler |
+| Notfall-PIN rief das Keymaster vor dem Löschen der Schlüsseldateien auf | Bei einem hängenden Keymaster wäre nichts gelöscht worden und das Tablet angeblieben | Patches in `system/vold` und `frameworks/base` |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
 
 ## Sicherheitskorrekturen im Kernel
@@ -175,7 +196,13 @@ In dieser Reihenfolge, zuerst mit dem `userdebug`-Build. Protokolle mit `adb log
 **Sicherheit**
 
 - [ ] USB: „Nur Laden, wenn gesperrt“ einstellen, sperren, Stick anstecken. Er darf nicht erscheinen, und ein Computer darf das Tablet nicht sehen
-- [ ] Notfall-PIN auf einem Tablet **ohne eigene Daten**: Danach darf sich der Speicher mit der alten Passphrase nicht mehr öffnen
+- [ ] Notfall-PIN auf einem Tablet **ohne eigene Daten**, mit `userdebug`-Build:
+  - Vorher `adb logcat -d | grep -i rollback-resistant` nach dem ersten Start. Steht dort „Failed to generate rollback-resistant key“, muss
+    das Keymaster den Schlüssel laut Spezifikation nicht verwerfen
+  - Schlüsselordner `/metadata/vold/metadata_encryption` und `userdata` sichern, dann mit laufendem `adb logcat` auslösen.
+    `overwriteMetadataKey returned` muss vor `deleteAllKeys` erscheinen
+  - Danach darf sich der Speicher mit der alten Passphrase nicht mehr öffnen
+  - Ordner zurückspielen und neu starten: Öffnet sich der Speicher wieder, ignoriert das Keymaster den Löschauftrag
 - [ ] Automatischer Neustart mit kurzer Einstellung
 - [ ] Netzwerk- und Sensorberechtigung, Storage Scopes und Contact Scopes mit einer Test-App
 - [ ] Zufällige MAC-Adresse im Router prüfen

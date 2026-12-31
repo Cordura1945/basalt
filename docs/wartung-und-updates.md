@@ -20,6 +20,8 @@ kleine Schicht darüber. Je seltener sie wächst, desto länger bleibt sie pfleg
    basalt/tests/check_product_config.sh .
    basalt/tests/check_sepolicy.py --checkpolicy out/host/linux-x86/bin/checkpolicy .
    AVB=external/avb python3 basalt/tests/test_verify_release.py
+   sudo basalt/tests/duress/run_vold_test.sh system/vold
+   basalt/tests/duress/run_java_test.sh frameworks/base
    ```
 6. **Bauen.** `build-kernel.sh`, `build.sh`, `release.sh`.
 7. **Testen**, zuerst die kurze Liste im [Testbericht](testbericht.md), dann per Sideload einspielen.
@@ -65,6 +67,7 @@ muss ein A/B-Update auf dem Tablet erfolgreich getestet sein, weil BasaltOS daf�
 ## Nächste sinnvolle Arbeiten
 
 1. Vollständiger Build und erste Tests auf dem Tablet.
-2. Notfall-PIN: Falls das Keymaster `deleteAllKeys` nicht ausführt, zusätzlich den Schlüssel in `/metadata` unwiederbringlich löschen.
+2. Notfall-PIN auf dem Tablet prüfen (siehe [Testbericht](testbericht.md)). Danach entscheiden, ob der UFS-Befehl „Purge“ im Kernel
+   ergänzt wird. Er würde auch alte Kopien im Speicher löschen, lässt sich ohne das Tablet aber nicht sinnvoll testen.
 3. Kernel-Fixes von OpenELA und Qualcomm regelmäßig abgleichen.
 4. Übernommene Einstellungen für den Stift prüfen.

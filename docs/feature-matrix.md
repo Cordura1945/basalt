@@ -6,7 +6,8 @@ Grundlage: [GrapheneOS-Funktionen](https://grapheneos.org/features) und der Quel
 Die Angabe beschreibt, was der Code vorsieht. **Auf dem Tablet ist noch nichts davon getestet.**
 
 **Test:** K = Kernel gebaut und Konfiguration geprüft, Q = Kernelfunktion in QEMU ausgeführt, S = SELinux-Regeln kompiliert,
-P = Produktkonfiguration ausgewertet, C = nur Quellcode gelesen. Einzelheiten im [Testbericht](testbericht.md).
+P = Produktkonfiguration ausgewertet, H = geänderter Code auf dem Computer mit nachgebildeten Android-Diensten ausgeführt,
+C = nur Quellcode gelesen. Einzelheiten im [Testbericht](testbericht.md).
 
 ## Schutz vor Exploits
 
@@ -37,7 +38,7 @@ P = Produktkonfiguration ausgewertet, C = nur Quellcode gelesen. Einzelheiten im
 | Lange Passwörter (bis 128 Zeichen) | nur Software | voll | unverändert | C | Wichtigster Ausgleich für das fehlende Secure Element |
 | Zufällige PIN-Anordnung | nur Software | voll | unverändert | C | – |
 | Fingerabdruck plus PIN | Fingerabdrucksensor | nein | Das Pad 5 hat keinen Sensor | C | – |
-| Notfall-PIN (Duress) | Keymaster muss `deleteAllKeys` wirklich ausführen | **unklar** | Der Code ruft das Xiaomi-Keymaster 4.0 über die Kompatibilitätsschicht auf | C | Falls das Keymaster den Aufruf ignoriert, schaltet das Tablet nur ab, ohne zu löschen. Bis zum Test **nicht darauf verlassen** |
+| Notfall-PIN (Duress) | Speicher, der alte Daten wirklich löscht, oder ein Keymaster, das `deleteAllKeys` ausführt | teilweise | Eigener Patch: Zuerst werden die Schlüsseldateien in `/metadata` überschrieben, ohne das Keymaster zu brauchen. Danach laufen alle Schritte des Originals. Hängt das Keymaster, schaltet das Tablet nach spätestens 60 Sekunden ab | H | Alte Kopien im Flash-Speicher und vorher gezogene Abbilder, siehe [Sicherheitsbewertung](sicherheitsbewertung.md#was-die-notfall-pin-löscht). Bis zum Test auf dem Tablet **nicht darauf verlassen** |
 | StrongBox | Secure Element | nein | Kein Ersatz | C | Apps fallen auf die TrustZone zurück |
 | Zufallszahlen | CPU oder TrustZone | voll | Kernel-CSPRNG, unverändert | K | – |
 | Verified Boot mit eigenem Schlüssel | Bootloader, der eigene Schlüssel bei gesperrtem Zustand annimmt | teilweise | AVB 2.0 mit eigenem RSA-4096-Schlüssel, `dm-verity` für alle Systempartitionen, keine Abschalt-Flags | P | Bootloader bleibt offen. Erkennt Defekte, hält keinen Angreifer mit Zugriff auf das Gerät auf |

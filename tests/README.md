@@ -16,9 +16,11 @@
 | `test_apps.py` | nothing, or the fetched apps in `APPS` | Pins, signers and modules in `device/basalt/apps` |
 | `test_note.py` | JDK 17 | Format of one-time notes in `device/basalt/note`, compared with results that Cryptgeon could read |
 | `test_boot_sound.py` | `g++`, patched `frameworks/base` | Runs the class that plays the boot sound with a simulated audio service |
+| `duress/run_vold_test.sh` | patched `system/vold`, root, Clang | Overwrites a storage key on an ext4 image and searches the block device for it |
+| `duress/run_java_test.sh` | patched `frameworks/base`, JDK | Order of the duress wipe, also when vold or KeyMint fail or hang |
 | `check_source.sh` | ShellCheck, xmllint | Scripts, manifest, patch format, no keys or unknown binaries |
 
-The last nine run on GitHub for every pull request and every push to a `claude/` branch (`.github/workflows/checks.yml`).
+The last eleven run on GitHub for every pull request and every push to a `claude/` branch (`.github/workflows/checks.yml`).
 
 Kernel for `run_qemu.sh`: `cuttlefish_defconfig`, then `basalt-hardening.config` and `qemu.config` appended to
 `.config`, `make olddefconfig`, `make Image`, with the variables of `scripts/build-kernel.sh`.

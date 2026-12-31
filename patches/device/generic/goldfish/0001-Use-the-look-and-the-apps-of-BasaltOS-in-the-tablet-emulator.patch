@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Thu, 31 Dec 2026 22:45:00 +0000
+Subject: [PATCH] Use the look and the apps of BasaltOS in the tablet emulator
+
+So that they can be tested before they are on the tablet.
+---
+ 64bitonly/product/sdk_tablet_x86_64.mk | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/64bitonly/product/sdk_tablet_x86_64.mk b/64bitonly/product/sdk_tablet_x86_64.mk
+index 43b1cac..4df8ded 100644
+--- a/64bitonly/product/sdk_tablet_x86_64.mk
++++ b/64bitonly/product/sdk_tablet_x86_64.mk
+@@ -26,6 +26,11 @@ PRODUCT_SDK_ADDON_SYS_IMG_SOURCE_PROP := \
+ $(call inherit-product, device/generic/goldfish/board/emu64x/details.mk)
+ $(call inherit-product, device/generic/goldfish/product/tablet.mk)
+ 
++# The same look and own apps as on the tablet
++$(call inherit-product, device/basalt/look/look.mk)
++$(call inherit-product, device/basalt/note/note.mk)
++$(call inherit-product, device/basalt/weather/weather.mk)
++
+ PRODUCT_BRAND := Android
+ PRODUCT_NAME := sdk_tablet_x86_64
+ PRODUCT_DEVICE := emu64x
+-- 
+2.43.0
+
