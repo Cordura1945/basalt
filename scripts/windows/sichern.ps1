@@ -1,0 +1,105 @@
+# Speichert die Partitionen des Tablets, bevor BasaltOS installiert wird. Liest nur vom Tablet.
+# Dasselbe wie backup-partitions.sh, aber ohne Ubuntu.
+#
+# Das Tablet muss die Recovery der Testversion (userdebug) zeigen. userdata und super fehlen: userdata ist
+# verschluesselt, super steckt in jedem Systemabbild. Jede Kopie wird mit Groesse und Pruefsumme verglichen.
+# Die Datei COMPLETE gibt es nur, wenn nichts fehlt. Die Kopien enthalten Schluessel und Seriennummern des
+# Tablets und gehoeren nicht ins Internet.
+#
+# Aufruf: powershell -ExecutionPolicy Bypass -File sichern.ps1 [-Ziel <neuer Ordner>] [-Adb <Pfad zu adb.exe>]
+param(
+    [string]$Ziel = (Join-Path $PSScriptRoot 'tablet-sicherung'),
+    [string]$Adb = (Join-Path $PSScriptRoot 'platform-tools\adb.exe')
+)
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version 2
+
+function Stopp([string]$Text) { [Console]::Error.WriteLine("FEHLER: $Text"); exit 1 }
+
+# The bytes go directly into the file. The pipeline of PowerShell would change them.
+function Adb-Datei([string]$Argumente, [string]$Datei) {
+    $info = New-Object System.Diagnostics.ProcessStartInfo
+    $info.FileName = $Adb
+    $info.Arguments = $Argumente
+    $info.UseShellExecute = $false
+    $info.RedirectStandardOutput = $true
+    $prozess = [System.Diagnostics.Process]::Start($info)
+    $strom = [System.IO.File]::Create($Datei)
+    try { $prozess.StandardOutput.BaseStream.CopyTo($strom) } finally { $strom.Dispose() }
+    $prozess.WaitForExit()
+    return $prozess.ExitCode
+}
+function Adb-Text([string]$Argumente) {
+    $datei = [System.IO.Path]::GetTempFileName()
+    try {
+        $code = Adb-Datei $Argumente $datei
+        $text = [System.IO.File]::ReadAllText($datei) -replace "`r", ''
+    } finally { Remove-Item -LiteralPath $datei }
+    return [pscustomobject]@{ Code = $code; Text = $text.Trim() }
+}
+function Zeilen([string]$Text) { return @($Text -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+
+if (-not (Test-Path -LiteralPath $Adb)) { Stopp "$Adb fehlt, zuerst vorbereiten.ps1 starten" }
+if (Test-Path -LiteralPath $Ziel) { Stopp "$Ziel gibt es schon, bitte zuerst umbenennen" }
+$Ziel = (New-Item -ItemType Directory -Path $Ziel).FullName
+
+[void](Adb-Text 'root')
+Write-Host 'Warte auf das Tablet in der Recovery ...'
+[void](Adb-Text 'wait-for-recovery')
+if ((Adb-Text 'shell "id -u"').Text -ne '0') { Stopp 'Kein Root-Zugriff. Zeigt das Tablet die Recovery der Testversion?' }
+
+$fehlt = New-Object System.Collections.Generic.List[string]
+$summen = New-Object System.Collections.Generic.List[string]
+function Sichern([string]$Name, [string]$Groesse, [string]$Befehl) {
+    $datei = Join-Path $Ziel "$Name.partial"
+    [void](Adb-Datei "exec-out `"$Befehl`"" $datei)
+    $ist = (Get-Item -LiteralPath $datei).Length
+    $summe = (Get-FileHash -LiteralPath $datei -Algorithm SHA256).Hash.ToLower()
+    $soll = ((Adb-Text "shell `"$Befehl | sha256sum`"").Text -split ' ')[0]
+    # The same read error happens twice, so equal checksums alone prove nothing.
+    if ($Groesse -notmatch '^[1-9][0-9]*$' -or "$ist" -ne $Groesse -or $summe -ne $soll) {
+        [Console]::Error.WriteLine("FEHLER: $Name wurde nicht richtig kopiert ($ist von $Groesse Bytes)")
+        $fehlt.Add($Name)
+        return
+    }
+    Move-Item -LiteralPath $datei -Destination (Join-Path $Ziel $Name)
+    $summen.Add("$summe  $Name")
+    Write-Host "gesichert: $Name ($ist Bytes)"
+}
+
+$liste = Adb-Text 'shell "ls -l /dev/block/by-name/"'
+[System.IO.File]::WriteAllText((Join-Path $Ziel 'partitions.txt'), $liste.Text + "`n")
+[System.IO.File]::WriteAllText((Join-Path $Ziel 'proc-partitions.txt'), (Adb-Text 'shell "cat /proc/partitions"').Text + "`n")
+$platten = @(Zeilen (Adb-Text 'shell "ls /sys/block"').Text | Where-Object { $_ -cmatch '^sd[a-z]$' })
+if ($platten.Count -eq 0) { Stopp 'Die Liste der Speicher ist leer' }
+$antwort = Adb-Text 'shell "ls /dev/block/by-name/"'
+$namen = @(Zeilen $antwort.Text)
+if ($antwort.Code -ne 0 -or $namen.Count -eq 0) { Stopp 'Die Liste der Partitionen ist leer' }
+# Both lists come from the same directory, a difference means that one of them was cut off.
+$andere = @(Zeilen $liste.Text | ForEach-Object { if ($_ -match '(^|.* )([^ ]+) -> ') { $Matches[2] } })
+if ((($namen | Sort-Object) -join ' ') -cne (($andere | Sort-Object) -join ' ')) {
+    Stopp 'Zwei Listen der Partitionen sind verschieden, bitte neu starten'
+}
+# Contains the calibration of this tablet and exists nowhere else.
+if ($namen -cnotcontains 'persist') { Stopp 'Die Partition persist fehlt in der Liste' }
+
+# Partition tables: the first 6 and the last 5 blocks of 4096 bytes of every disk
+foreach ($platte in $platten) {
+    $sektoren = (Adb-Text "shell `"cat /sys/block/$platte/size`"").Text
+    if ($sektoren -notmatch '^[1-9][0-9]*$' -or [long]$sektoren -lt 88) { Stopp "Unbekannte Groesse von $platte" }
+    $ende = [long][Math]::Floor([long]$sektoren / 8) - 5
+    Sichern "gpt-main-$platte.img" '24576' "dd if=/dev/block/$platte bs=4096 count=6 2>/dev/null"
+    Sichern "gpt-backup-$platte.img" '20480' "dd if=/dev/block/$platte bs=4096 skip=$ende count=5 2>/dev/null"
+}
+foreach ($name in $namen) {
+    if ($name -cmatch '^(userdata|super|sd[a-z]|mmcblk.*|loop.*|dm-.*|zram.*)$') { continue }
+    $groesse = (Adb-Text "shell `"blockdev --getsize64 /dev/block/by-name/$name`"").Text
+    Sichern "$name.img" $groesse "dd if=/dev/block/by-name/$name bs=1048576 2>/dev/null"
+}
+[System.IO.File]::WriteAllText((Join-Path $Ziel 'SHA256SUMS'), ($summen -join "`n") + "`n")
+if ($fehlt.Count -gt 0) {
+    Stopp "DIE SICHERUNG IST UNVOLLSTAENDIG, nicht mit der Installation weitermachen. Es fehlen: $($fehlt -join ', ')"
+}
+[System.IO.File]::WriteAllText((Join-Path $Ziel 'COMPLETE'), '')
+Write-Host "Fertig: $Ziel"
+Write-Host 'Kopiere den Ordner auf einen zweiten, eigenen Datentraeger.'
