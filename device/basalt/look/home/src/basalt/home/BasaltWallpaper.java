@@ -15,7 +15,7 @@ import android.view.SurfaceHolder;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Still picture of basalt that follows the light and the dark theme. */
+/** Calm gradient that follows the light and the dark theme. */
 public final class BasaltWallpaper extends WallpaperService {
     /** Centre of the part that stays visible when the sides are cut off. */
     static final float FOCUS_X = 0.62f;

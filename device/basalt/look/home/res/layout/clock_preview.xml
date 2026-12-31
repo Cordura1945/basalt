@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In the list of the widgets, and until ClockWidget has built the clock -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <TextClock
+        style="@style/Clock"
+        android:format12Hour="hh"
+        android:format24Hour="HH"
+        android:paddingEnd="20dp"
+        android:textColor="@color/clock"
+        android:textSize="96dp"
+        android:textStyle="italic" />
+
+    <TextClock
+        style="@style/Clock"
+        android:layout_marginStart="19dp"
+        android:layout_marginTop="63dp"
+        android:format12Hour="mm"
+        android:format24Hour="mm"
+        android:paddingEnd="20dp"
+        android:textColor="@color/accent"
+        android:textSize="96dp"
+        android:textStyle="italic" />
+</FrameLayout>

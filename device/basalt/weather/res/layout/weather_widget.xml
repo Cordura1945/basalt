@@ -21,15 +21,15 @@
 
         <ImageView
             android:id="@+id/icon"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
             android:contentDescription="@null"
             android:src="@drawable/place" />
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
+            android:layout_marginStart="18dp"
             android:orientation="vertical">
 
             <TextView
@@ -39,7 +39,7 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:textFontWeight="700"
-                android:textSize="28dp"
+                android:textSize="30dp"
                 android:visibility="gone" />
 
             <TextView
@@ -60,8 +60,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/enter_place"
-                android:textColor="@color/text_muted"
-                android:textSize="15dp" />
+                android:textSize="16dp" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

@@ -1,122 +1,69 @@
 #!/usr/bin/env python3
-"""Draw the wallpaper of BasaltOS: layers of basalt with turquoise light between them.
+"""Draw the wallpaper of BasaltOS: a calm gradient for the dark and one for the light theme.
 
-Everything is calculated from noise with fixed seeds, no picture is loaded. Needs NumPy, SciPy and
-Pillow. Writes the dark and the light picture into device/basalt/look/home/res.
+The colours below are interpolated, no picture is loaded. Fine noise keeps the 8 bits per colour from
+showing as bands. Needs NumPy, SciPy and Pillow. Writes both pictures into
+device/basalt/look/home/res.
 
 Usage: wallpaper.py
 """
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import map_coordinates
+from scipy.interpolate import RectBivariateSpline
+from scipy.ndimage import gaussian_filter
 
 RES = Path(__file__).resolve().parents[2] / "device/basalt/look/home/res"
 WIDTH, HEIGHT = 2560, 1600
-Y, X = np.mgrid[0:HEIGHT, 0:WIDTH].astype(np.float32)
-COLUMN = np.arange(WIDTH)
+# The gradient is so smooth that a small picture is enough for the calculation.
+SCALE = 8
 
-# Upper edge at the left side, slope, height of the bumps, and the places with light behind the
-# edge: centre, width, strength
-LAYERS = [
-    (-560, .50, 70, [(2150, 420, .9)]),
-    (-120, .47, 75, [(1130, 300, 1.0), (1900, 230, .55)]),
-    (330, .43, 80, [(2230, 330, 1.1), (1480, 200, .35)]),
-    (760, .40, 70, [(1290, 260, .75)]),
-    (1130, .36, 62, [(2120, 300, .55), (380, 240, .22)]),
-]
-
-
-def linear(color):
-    return np.array([int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]) ** 2.2
-
-
-def noise(seed, u, v):
-    grid = np.random.default_rng(seed).uniform(-1, 1, (256, 256)).astype(np.float32)
-    return map_coordinates(grid, [v % 256, u % 256], order=3, mode="grid-wrap", prefilter=False) * 1.6
-
-
-def rock_height(seed, angle, scale_x, scale_y, octaves=7):
-    """Ridged noise. The coarse octaves get round ridges, sharp ones look like a cut."""
-    angle = np.radians(angle)
-    u = X * np.cos(angle) + Y * np.sin(angle)
-    v = -X * np.sin(angle) + Y * np.cos(angle)
-    u = u + noise(seed + 77, u / 420, v / 260) * 60  # no straight stripes
-    v = v + noise(seed + 78, u / 380, v / 210) * 46
-    height, amplitude, weight = 0, 1, 1
-    for octave in range(octaves):
-        value = noise(seed + octave, u / scale_x * 2 ** octave, v / scale_y * 2 ** octave)
-        ridge = (1 - np.sqrt(value ** 2 + .05 / 4 ** octave)) ** 2 * weight
-        weight = np.clip(ridge * 1.8, 0, 1)
-        height = height + ridge * amplitude
-        amplitude *= .5
-    return height
+# Places of the colours, as part of the width and of the height
+X = (0, .06, .20, .36, .50, .64, .82, 1)
+Y = (0, .25, .42, .56, .70, .83, 1)
+# Graphite with a soft grey light at the left and a turquoise one at the right
+DARK = """
+    181b20 1c1f24 22252a 1d2228 172025 152427 102a2b 0a1d21
+    1c1f24 212429 2a2e34 23282e 1c272b 192d31 133234 0c2627
+    191c21 1d2025 22282e 20252b 1c272b 182d30 143335 0d2728
+    16191e 181b20 1b2026 1a1f25 172226 14272b 102c2f 0b2224
+    11151a 13161d 151a1e 131a20 131c21 122124 0f2427 091c20
+    0e1317 0f1419 13181e 10171d 0f181d 0e1c1f 0b1d21 09181d
+    0c1117 0d1216 10151b 0b1519 0a1418 0b161a 081a1e 06151a
+"""
+# From nearly white to a light turquoise
+LIGHT = """
+    f3f3f3 f3f3f3 f1f1f1 eaedee e5e9ea dde5e7 d0e0e0 c5d9d8
+    f3f3f3 f1f1f1 eeefef e7ebee e1e7e9 d8e3e3 cbdedd bfd9d8
+    eff1f0 eeeff1 e5e9ea e3e9e9 dbe5e6 d3e1e1 c7dbda b9d7d7
+    ecedef eaedee e5eaec dee7e6 d7e2e3 cedede c1d9d9 b6d6d5
+    e7ebec e6eaeb e0e8e9 d9e3e4 d1dfe0 c9dbdb bed8d7 b1d4d3
+    e4eaea e2e8ea dee7e7 d5e1e1 cddddd c6dbdc b9d7d6 add4d3
+    dfe7e7 dee7e8 d9e4e5 d1dfe0 c9dbdc c1d9d9 b6d6d5 acd4d3
+"""
 
 
-def edge_line(seed, scale, octaves=8):
-    random = np.random.default_rng(seed)
-    line, amplitude = np.zeros(WIDTH), 1
-    for octave in range(octaves):
-        count = int(WIDTH / scale * 2 ** octave) + 3
-        line += amplitude * np.interp(COLUMN / WIDTH * (count - 1), np.arange(count),
-                                      random.uniform(-1, 1, count))
-        amplitude *= .52
-    return line
+def gradient(colors):
+    points = np.array([[int(color[i:i + 2], 16) for i in (0, 2, 4)] for color in colors.split()],
+                      np.float64).reshape(len(Y), len(X), 3)
+    width, height = WIDTH // SCALE, HEIGHT // SCALE
+    small = np.stack([gaussian_filter(
+        RectBivariateSpline(Y, X, points[..., i], kx=1, ky=1)(
+            np.linspace(0, 1, height), np.linspace(0, 1, width)), height / 14, mode="nearest")
+        for i in range(3)], -1)
+    return np.stack([RectBivariateSpline(np.linspace(0, 1, height), np.linspace(0, 1, width),
+                                         small[..., i])(
+        np.linspace(0, 1, HEIGHT), np.linspace(0, 1, WIDTH)) for i in range(3)], -1)
 
 
-def draw(light):
-    glow_color = linear("#2bc7b8" if light else "#35e6cd")
-    stone = linear("#eef3f5" if light else "#48555c")
-    image = np.ones((HEIGHT, WIDTH, 3)) * linear("#f3f8f9" if light else "#04090b")
-    for i, (start, slope, bumps, lights) in enumerate(LAYERS):
-        edge = start + slope * COLUMN + bumps * edge_line(40 + i, 900)
-        depth = Y - edge[None]
-        inside = np.clip(depth, 0, None)
-        height = rock_height(1000 + 50 * i, 24 + 2 * i, 620, 210) * 92
-        smooth = np.convolve(np.pad(edge, 60, "edge"), np.ones(121) / 121, "valid")
-        height -= 55 * np.exp(-np.clip(Y - smooth[None] + 10, 0, None) / 26)
-        dy, dx = np.gradient(height)
-        nz = 1 / np.sqrt((dx * 1.25) ** 2 + (dy * 1.25) ** 2 + 1)
-        nx, ny = -dx * 1.25 * nz, -dy * 1.25 * nz
-
-        def lit(direction):
-            return np.clip((nx * direction[0] + ny * direction[1] + nz * direction[2])
-                           / np.linalg.norm(direction), 0, 1)
-
-        key, fill = lit((-.55, -.75, .38)), lit((.7, .1, .6))
-        glow = sum(s * np.exp(-((COLUMN - c) / w) ** 2) for c, w, s in lights)[None]
-        if light:
-            rock = (stone * (.50 + .42 * key + .14 * fill)[..., None]
-                    * (1 - .10 * (1 - np.exp(-inside / 500)))[..., None])
-        else:
-            rock = (stone * (key * (.10 + .42 * np.exp(-inside / 260)) + .055 * fill + .006)[..., None]
-                    * (1 - .12 * i))
-        # The light falls on the layer behind, whose structure stays visible.
-        above = np.clip(-depth, 0, None)
-        variation = np.clip(noise(3000 + i, X / 520 + Y / 900, Y / 330) * .35 + 1, .3, 1.8)
-        halo = (np.exp(-above / 34) * 1.25 + np.exp(-above / 150) * .55) * glow * variation
-        if light:
-            alpha = np.clip(halo, 0, 1)[..., None] * .8
-            image = (image * (1 - .30 * np.exp(-above / 34)[..., None] * (1 - alpha)) * (1 - alpha)
-                     + glow_color * alpha)
-        else:
-            luminance = image.mean(2, keepdims=True)
-            image = (image * (1 - .55 * np.exp(-above / 60)[..., None])
-                     + glow_color * halo[..., None] * (.40 + np.clip(luminance * 26, 0, 2.4)))
-        rock += glow_color * (np.exp(-inside / 3) * glow * (.1 if light else .4))[..., None]
-        mask = np.clip(depth + .5, 0, 1)[..., None]
-        image = image * (1 - mask) + rock * mask
-    if not light:
-        image = image / (1 + .25 * image)
-    image += np.random.default_rng(1).normal(0, .0008, image.shape)  # no visible steps in gradients
-    file = RES / ("drawable-nodpi" if light else "drawable-night-nodpi") / "wallpaper.jpg"
-    Image.fromarray((np.clip(image, 0, 1) ** (1 / 2.2) * 255).astype("uint8")).save(file, quality=92)
-    return file
+def main():
+    noise = np.random.default_rng(1).normal(0, 1, (HEIGHT, WIDTH, 3))
+    for directory, colors in (("drawable-nodpi", LIGHT), ("drawable-night-nodpi", DARK)):
+        picture = np.clip(np.rint(gradient(colors) + noise), 0, 255).astype(np.uint8)
+        Image.fromarray(picture).save(RES / directory / "wallpaper.jpg", quality=95, subsampling=0,
+                                      optimize=True)
 
 
 if __name__ == "__main__":
-    with ProcessPoolExecutor(2) as pool:
-        for path in pool.map(draw, (False, True)):
-            print(path)
+    main()

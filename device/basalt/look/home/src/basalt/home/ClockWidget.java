@@ -14,10 +14,15 @@ import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Date, time and the next alarm. The time itself is kept by the TextClock in the launcher. */
+/**
+ * Time, date and the next alarm in the style that the user has chosen. The time itself is kept by
+ * the TextClock in the launcher.
+ */
 public final class ClockWidget extends AppWidgetProvider {
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -32,47 +37,87 @@ public final class ClockWidget extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-        if (ids.length > 0) {
-            AlarmManager.AlarmClockInfo alarm =
-                    context.getSystemService(AlarmManager.class).getNextAlarmClock();
-            manager.updateAppWidget(ids,
-                    build(context, alarm == null ? -1 : alarm.getTriggerTime()));
+        long alarm = nextAlarm(context);
+        for (int id : ids) {
+            manager.updateAppWidget(id, build(context, ClockStyle.load(context, id), alarm));
         }
     }
 
-    /** Sizes of the digits in dp, each with the smallest widget that has room for it. */
-    static RemoteViews build(Context context, long alarm) {
-        return new RemoteViews(Map.of(
-                new SizeF(150, 100), build(context, alarm, 48),
-                new SizeF(180, 230), build(context, alarm, 96),
-                new SizeF(240, 300), build(context, alarm, 130),
-                new SizeF(300, 384), build(context, alarm, 184)));
+    @Override
+    public void onDeleted(Context context, int[] ids) {
+        ClockStyle.delete(context, ids);
     }
 
-    private static RemoteViews build(Context context, long alarm, float digits) {
+    /** -1 without an alarm. */
+    static long nextAlarm(Context context) {
+        AlarmManager.AlarmClockInfo alarm =
+                context.getSystemService(AlarmManager.class).getNextAlarmClock();
+        return alarm == null ? -1 : alarm.getTriggerTime();
+    }
+
+    /** Text size of the digits in dp, with the smallest widget that has room for it. */
+    private record Room(float width, float height, float digits) {}
+
+    private static final List<Room> TWO_LINES = List.of(new Room(150, 100, 48),
+            new Room(180, 230, 96), new Room(240, 300, 130), new Room(300, 384, 184));
+    private static final List<Room> ONE_LINE = List.of(new Room(150, 100, 48),
+            new Room(240, 140, 78), new Room(330, 180, 110), new Room(480, 220, 160));
+
+    static RemoteViews build(Context context, ClockStyle style, long alarm) {
+        Map<SizeF, RemoteViews> sizes = new HashMap<>();
+        for (Room room : style.oneLine() ? ONE_LINE : TWO_LINES) {
+            sizes.put(new SizeF(room.width, room.height),
+                    build(context, style, alarm, room.digits));
+        }
+        return new RemoteViews(sizes);
+    }
+
+    /** The one of the sizes above that a widget with this width and height in dp shows. */
+    static RemoteViews build(Context context, ClockStyle style, long alarm, float width,
+            float height) {
+        List<Room> rooms = style.oneLine() ? ONE_LINE : TWO_LINES;
+        Room best = rooms.get(0);
+        for (Room room : rooms) {
+            if (room.width <= width && room.height <= height) {
+                best = room;
+            }
+        }
+        return build(context, style, alarm, best.digits);
+    }
+
+    private static RemoteViews build(Context context, ClockStyle style, long alarm, float room) {
         Locale locale = context.getResources().getConfiguration().getLocales().get(0);
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.clock_widget);
+        RemoteViews views = new RemoteViews(context.getPackageName(),
+                style.oneLine() ? R.layout.clock_widget_line : R.layout.clock_widget);
 
-        // The minutes overlap the hours a little and are further to the right.
-        for (int id : new int[] {R.id.hours, R.id.minutes}) {
-            views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP, digits);
-            // Room for the slant, the view would cut it off.
-            views.setViewPadding(id, 0, 0, Math.round(TypedValue.applyDimension(
-                    TypedValue.COMPLEX_UNIT_DIP, digits * 0.2f,
-                    context.getResources().getDisplayMetrics())), 0);
+        float size = room * style.digits().scale * style.size().scale;
+        float slant = style.slanted() ? size * 0.2f : 0;
+        digits(context, views, R.id.hours, style, style.hours(), size, slant, "hh", "HH");
+        if (style.oneLine()) {
+            digits(context, views, R.id.minutes, style, style.minutes(), size, slant, ":mm", ":mm");
+            // The room for the slant of the hours is not a gap.
+            margin(views, R.id.minutes, RemoteViews.MARGIN_START, -slant);
+            margin(views, R.id.hours, RemoteViews.MARGIN_START, 8);
+            margin(views, R.id.below, RemoteViews.MARGIN_START, 12);
+            margin(views, R.id.below, RemoteViews.MARGIN_TOP, 14 - size * 0.2f);
+        } else {
+            digits(context, views, R.id.minutes, style, style.minutes(), size, slant, "mm", "mm");
+            margin(views, R.id.hours, RemoteViews.MARGIN_START, size * 0.17f);
+            // Slanted minutes are further to the right than the hours.
+            margin(views, R.id.minutes, RemoteViews.MARGIN_START, size * 0.17f + slant);
+            margin(views, R.id.minutes, RemoteViews.MARGIN_TOP, size * style.digits().line);
+            margin(views, R.id.below, RemoteViews.MARGIN_START, size * 0.23f + slant);
+            margin(views, R.id.below, RemoteViews.MARGIN_TOP,
+                    size * (style.digits().line + 1.02f) + 14);
         }
-        margin(views, R.id.hours, RemoteViews.MARGIN_START, digits * 0.17f);
-        margin(views, R.id.minutes, RemoteViews.MARGIN_START, digits * 0.37f);
-        margin(views, R.id.minutes, RemoteViews.MARGIN_TOP, digits * 0.66f);
-        margin(views, R.id.below, RemoteViews.MARGIN_START, digits * 0.43f);
-        margin(views, R.id.below, RemoteViews.MARGIN_TOP, digits * 1.68f + 14);
 
+        views.setViewVisibility(R.id.date, style.date() ? View.VISIBLE : View.GONE);
         String date = DateFormat.getBestDateTimePattern(locale, "EEEdMMMM");
         views.setCharSequence(R.id.date, "setFormat12Hour", date);
         views.setCharSequence(R.id.date, "setFormat24Hour", date);
 
-        if (alarm < 0) {
-            views.setViewVisibility(R.id.alarm, View.INVISIBLE);
+        if (alarm < 0 || !style.alarm()) {
+            views.setViewVisibility(R.id.alarm, View.GONE);
         } else {
             String pattern = DateFormat.getBestDateTimePattern(locale,
                     DateFormat.is24HourFormat(context) ? "EEEHm" : "EEEhm");
@@ -85,6 +130,22 @@ public final class ClockWidget extends AppWidgetProvider {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         return views;
+    }
+
+    private static void digits(Context context, RemoteViews views, int place, ClockStyle style,
+            ClockStyle.Tint tint, float size, float slant, String format12, String format24) {
+        RemoteViews digits = new RemoteViews(context.getPackageName(),
+                style.slanted() ? style.digits().slanted : style.digits().upright);
+        digits.setCharSequence(R.id.digits, "setFormat12Hour", format12);
+        digits.setCharSequence(R.id.digits, "setFormat24Hour", format24);
+        digits.setTextViewTextSize(R.id.digits, TypedValue.COMPLEX_UNIT_DIP, size);
+        digits.setColor(R.id.digits, "setTextColor", tint.color);
+        // Room for the slant, the view would cut it off.
+        digits.setViewPadding(R.id.digits, 0, 0, Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, slant,
+                context.getResources().getDisplayMetrics())), 0);
+        views.removeAllViews(place);
+        views.addView(place, digits);
     }
 
     private static void margin(RemoteViews views, int id, int side, float dp) {

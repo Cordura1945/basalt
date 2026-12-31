@@ -71,6 +71,16 @@ class Look(unittest.TestCase):
             if package.startswith("basalt."):
                 self.assertIn(item.get(LAUNCHER + "className"), declared[package])
 
+    def test_widget_settings(self):
+        """An activity that is missing here would make the widget impossible to add."""
+        for package, directory in OWN_APPS.items():
+            activities = {package + element.get(ANDROID + "name") for element in
+                          ET.parse(directory / "AndroidManifest.xml").iter("activity")}
+            for file in directory.glob("res/xml/*widget.xml"):
+                name = ET.parse(file).getroot().get(ANDROID + "configure")
+                if name:
+                    self.assertIn(name, activities)
+
     def test_permissions(self):
         """Only the weather and the notes reach the network, and nothing asks for the location."""
         network = {"android.permission.INTERNET"}
@@ -90,7 +100,7 @@ class Look(unittest.TestCase):
         families = ET.parse(LOOK / "fonts/fonts_customization.xml").getroot()
         for font in families.iter("font"):
             self.assertIn(f'filename: "{font.text.strip()}"', (LOOK / "fonts/Android.bp").read_text())
-        names = {element.get("name") for element in families}
+        names = {element.get("name") for element in families} | {"serif"}  # The last is in AOSP
         for directory in OWN_APPS.values():
             for file in directory.glob("res/values/styles.xml"):
                 for item in ET.parse(file).iter("item"):

@@ -4,6 +4,7 @@
     <string name="server" translatable="false">https://cryptgeon.org</string>
 
     <string name="app_name">One-time note</string>
+    <string name="service">Write with Cryptgeon</string>
     <string name="hint">Write a message</string>
     <string name="explanation">Deleted after it is read once</string>
     <string name="create">Create link</string>

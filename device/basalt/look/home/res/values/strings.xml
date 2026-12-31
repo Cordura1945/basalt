@@ -15,4 +15,34 @@
     <string name="search">Search</string>
     <string name="search_hint">Search with DuckDuckGo</string>
     <string name="ask_ai">Ask AI</string>
+
+    <!-- Settings of the clock -->
+    <string name="clock_settings">Clock style</string>
+    <string name="font">Font</string>
+    <string name="font_round">Round</string>
+    <string name="font_bold">Bold</string>
+    <string name="font_thin">Thin</string>
+    <string name="font_serif">Classic</string>
+    <string name="color_hours">Colour of the hours</string>
+    <string name="color_minutes">Colour of the minutes</string>
+    <string name="tint_neutral">Black or white, like the theme</string>
+    <string name="tint_turquoise">Turquoise</string>
+    <string name="tint_blue">Blue</string>
+    <string name="tint_violet">Violet</string>
+    <string name="tint_pink">Pink</string>
+    <string name="tint_orange">Orange</string>
+    <string name="tint_yellow">Yellow</string>
+    <string name="tint_green">Green</string>
+    <string name="tint_white">White</string>
+    <string name="tint_black">Black</string>
+    <string name="size">Size</string>
+    <string name="size_small">Small</string>
+    <string name="size_medium">Medium</string>
+    <string name="size_large">Large</string>
+    <string name="slanted">Slanted digits</string>
+    <string name="one_line">Hours and minutes in one line</string>
+    <string name="show_date">Show the date</string>
+    <string name="show_alarm">Show the next alarm</string>
+    <string name="reset">Reset</string>
+    <string name="done">Done</string>
 </resources>

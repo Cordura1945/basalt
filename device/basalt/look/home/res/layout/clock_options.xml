@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/panel"
+    android:clipToOutline="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/Text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:accessibilityHeading="true"
+                android:text="@string/clock_settings"
+                android:textFontWeight="700"
+                android:textSize="21sp" />
+
+            <Button
+                android:id="@+id/reset"
+                style="@style/Button"
+                android:background="?android:attr/selectableItemBackground"
+                android:text="@string/reset"
+                android:textColor="@color/accent" />
+
+            <Button
+                android:id="@+id/done"
+                style="@style/Button"
+                android:layout_marginStart="10dp"
+                android:text="@string/done" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Heading"
+            android:accessibilityHeading="true"
+            android:text="@string/font" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <RadioGroup
+                android:id="@+id/fonts"
+                style="@style/Choices" />
+        </HorizontalScrollView>
+
+        <TextView
+            style="@style/Heading"
+            android:accessibilityHeading="true"
+            android:text="@string/color_hours" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <RadioGroup
+                android:id="@+id/hour_tints"
+                style="@style/Choices" />
+        </HorizontalScrollView>
+
+        <TextView
+            style="@style/Heading"
+            android:accessibilityHeading="true"
+            android:text="@string/color_minutes" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <RadioGroup
+                android:id="@+id/minute_tints"
+                style="@style/Choices" />
+        </HorizontalScrollView>
+
+        <TextView
+            style="@style/Heading"
+            android:accessibilityHeading="true"
+            android:text="@string/size" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <RadioGroup
+                android:id="@+id/sizes"
+                style="@style/Choices" />
+        </HorizontalScrollView>
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="12dp" />
+
+        <Switch
+            android:id="@+id/slanted"
+            style="@style/Switch"
+            android:text="@string/slanted" />
+
+        <Switch
+            android:id="@+id/one_line"
+            style="@style/Switch"
+            android:text="@string/one_line" />
+
+        <Switch
+            android:id="@+id/show_date"
+            style="@style/Switch"
+            android:text="@string/show_date" />
+
+        <Switch
+            android:id="@+id/show_alarm"
+            style="@style/Switch"
+            android:text="@string/show_alarm" />
+    </LinearLayout>
+</ScrollView>

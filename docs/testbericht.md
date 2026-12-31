@@ -112,7 +112,7 @@ Der Test-Kernel hat denselben Quellcode und dieselben Härtungsoptionen, aber an
   `tests/test_look.py` prüft, ob die Teile zusammenpassen. Die Patches für Launcher, Kalender, Einstellungen und SystemUI passen auf den Tag, sind aber
   **nicht übersetzt**. Ortssuche und Auswertung des Wetters sind auf dem PC mit echten Antworten von Open-Meteo geprüft, der stündliche
   Abruf auf dem Gerät nicht. Open-Meteo zählt Abfragen je IP-Adresse: Über eine geteilte Adresse, etwa ein VPN, kann das Tageslimit schon
-  verbraucht sein (Status 429). Dann steht im Widget nach drei Stunden „Keine aktuellen Daten“. Ob DuckDuckGo die Frage unter `ia=chat` direkt an die KI gibt, ist ungeprüft. In einem Build oder auf dem Tablet war das Aussehen noch nie.
+  verbraucht sein (Status 429). Dann steht im Widget nach drei Stunden „Keine aktuellen Daten“. Ob DuckDuckGo die Frage unter `ia=chat` direkt an die KI gibt, ist ungeprüft. Die Einstellung der Uhr (Schrift, Farben, Größe, Anordnung, Datum, Wecker) ist mit Android-17-Code auf dem PC bedient und gezeichnet; der Weg dorthin über den Launcher und die Uhr des Sperrbildschirms sind es nicht. In einem Build oder auf dem Tablet war das Aussehen noch nie.
 - **SELinux:** GrapheneOS-, Qualcomm-, Xiaomi- und BasaltOS-Regeln zusammen kompiliert, mit allen `neverallow`-Regeln. Gegenprobe: Eine absichtlich
   falsche Regel wurde abgelehnt. Nicht abgedeckt: die Aufteilung in System- und Vendor-Policy und die Dateizuordnung.
 - **Produktkonfiguration:** Mit dem echten Auswerter (`ckati`) für beide Varianten. Android 17, Sicherheitspatch 2026-12-05, Verified Boot an.
@@ -155,6 +155,8 @@ In dieser Reihenfolge, zuerst mit dem `userdebug`-Build. Protokolle mit `adb log
 **Aussehen**
 
 - [ ] Hintergrund hell und dunkel, auch nach dem Umschalten und nach einem Neustart; Sperrbildschirm lesbar
+- [ ] Uhr gestalten: lange auf die Uhr tippen, Stift antippen; Auswahl bleibt nach Neustart erhalten
+- [ ] Uhr des Sperrbildschirms unter „Hintergrund und Stil“: Schräge und Farbe lassen sich ändern
 - [ ] Startbildschirm nach der Einrichtung vollständig, auch im Hochformat; Uhr, Kalender und Datumswechsel um Mitternacht stimmen
 - [ ] Leiste unten: Form, Abstand, „Alle Apps“; ob das Symbol in der Leiste innerhalb von Apps doppelt erscheint
 - [ ] Schriftart in Einstellungen und Benachrichtigungen, auch fett und kursiv

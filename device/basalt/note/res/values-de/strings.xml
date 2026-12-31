@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Einmal-Nachricht</string>
+    <string name="service">Mit Cryptgeon schreiben</string>
     <string name="hint">Nachricht schreiben</string>
     <string name="explanation">Wird nach dem ersten Lesen gelöscht</string>
     <string name="create">Link erstellen</string>

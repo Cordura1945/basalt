@@ -4,16 +4,19 @@ Date: Thu, 31 Dec 2026 14:15:29 +0000
 Subject: [PATCH] Lock screen clock: minutes in the accent colour
 
 The digits lean to the right, the minutes are in the accent colour and a
-bit further to the right than the hours. The font comes from the alias
-google-sans-flex-clock in fonts_customization.xml of the product.
+bit further to the right than the hours. Both are only the defaults: the
+slant follows the setting of the clock, and a colour that the user has
+chosen for the clock is used for all digits. The font comes from the
+alias google-sans-flex-clock in fonts_customization.xml of the product.
 ---
- .../clocks/controller/FlexClockController.kt  |  2 +-
- .../shared/clocks/view/FlexClockTextView.kt   |  6 ++++
- .../shared/clocks/view/FlexClockViewGroup.kt  | 30 +++++++++++++++----
- 3 files changed, 31 insertions(+), 7 deletions(-)
+ .../clocks/controller/FlexClockController.kt  |  6 ++--
+ .../FlexClockViewGroupController.kt           |  1 +
+ .../shared/clocks/view/FlexClockTextView.kt   |  7 ++++
+ .../shared/clocks/view/FlexClockViewGroup.kt  | 33 +++++++++++++++----
+ 4 files changed, 38 insertions(+), 9 deletions(-)
 
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt
-index 44b9139..3cf378e 100644
+index 44b9139..3ba4f25 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt
 +++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockController.kt
 @@ -146,7 +146,7 @@ class FlexClockController(
@@ -25,22 +28,53 @@ index 44b9139..3cf378e 100644
                      name = "Weight",
                      description = "Glyph Weight",
                  ),
+@@ -164,7 +164,7 @@ class FlexClockController(
+                 ),
+                 GSFAxes.SLANT.toClockAxis(
+                     type = AxisType.Boolean,
+-                    currentValue = 0f,
++                    currentValue = -10f,
+                     name = "Slant",
+                     description = "Glyph Slant",
+                 ),
+@@ -174,7 +174,7 @@ class FlexClockController(
+             put(GSFAxes.WEIGHT, 600f)
+             put(GSFAxes.WIDTH, 100f)
+             put(GSFAxes.ROUND, 100f)
+-            put(GSFAxes.SLANT, 0f)
++            put(GSFAxes.SLANT, -10f)
+         }
+ 
+         val BASE_PRESETS: List<ClockAxisStyle> =
+diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockViewGroupController.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockViewGroupController.kt
+index 9e91bb3..75bbd04 100644
+--- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockViewGroupController.kt
++++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/controller/FlexClockViewGroupController.kt
+@@ -173,6 +173,7 @@ class FlexClockViewGroupController(
+             }
+ 
+             override fun onThemeChanged(theme: ThemeConfig) {
++                view.minutesInAccentColor = theme.seedColor == null
+                 view.updateColor(
+                     lockscreenColor = theme.getDefaultColor(clockCtx.context),
+                     aodColor = theme.getAodColor(clockCtx.context),
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt
-index 864e84d..dca76c6 100644
+index 864e84d..dd3229a 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt
 +++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockTextView.kt
-@@ -48,6 +48,10 @@ class FlexClockTextView(clockCtx: FlexClockContext, private val isLargeClock: Bo
-             else fromAxes(FLEX_LS_WEIGHT_AXIS, FLEX_LS_WIDTH_AXIS, FLEX_ROUND_AXIS, SLANT_AXIS)
-         val aodAxes = fixedAodAxes.copyWith(fromAxes(roundAxis, SLANT_AXIS))
-         fontVariations = buildFontVariations(lsFontAxes, aodAxes)
-+
-+        // The font of the clock has no slant of its own
-+        lockscreenPaint.textSkewX = TEXT_SKEW
-+        paint.textSkewX = TEXT_SKEW
+@@ -51,6 +51,11 @@ class FlexClockTextView(clockCtx: FlexClockContext, private val isLargeClock: Bo
      }
  
      override fun updateFontVariations(lsAxes: ClockAxisStyle): FontVariations {
-@@ -69,6 +73,8 @@ class FlexClockTextView(clockCtx: FlexClockContext, private val isLargeClock: Bo
++        // The font of the clock has no slant of its own
++        val slant = (lsAxes[GSFAxes.SLANT.tag] ?: 0f) / GSFAxes.SLANT.maxValue
++        lockscreenPaint.textSkewX = slant * TEXT_SKEW
++        paint.textSkewX = slant * TEXT_SKEW
++
+         val aodAxes = lsAxes.copyWith(fixedAodAxes)
+         return buildFontVariations(lsAxes, aodAxes)
+     }
+@@ -69,6 +74,8 @@ class FlexClockTextView(clockCtx: FlexClockContext, private val isLargeClock: Bo
      }
  
      companion object {
@@ -50,7 +84,7 @@ index 864e84d..dca76c6 100644
          private val AOD_WEIGHT_AXIS = GSFAxes.WEIGHT to 200f
          private val WIDTH_AXIS = GSFAxes.WIDTH to 85f
 diff --git a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockViewGroup.kt b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockViewGroup.kt
-index cd3f169..78ee462 100644
+index cd3f169..99d05a7 100644
 --- a/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockViewGroup.kt
 +++ b/packages/SystemUI/customization/src/com/android/systemui/shared/clocks/view/FlexClockViewGroup.kt
 @@ -18,6 +18,7 @@ package com.android.systemui.shared.clocks.view
@@ -61,10 +95,13 @@ index cd3f169..78ee462 100644
  import android.icu.text.NumberFormat
  import android.util.MathUtils.constrainedMap
  import android.view.View
-@@ -60,10 +61,14 @@ class FlexClockViewGroup(clockCtx: FlexClockContext) :
+@@ -60,10 +61,17 @@ class FlexClockViewGroup(clockCtx: FlexClockContext) :
          updateLocale(Locale.getDefault())
      }
  
++    /** Not if the user has chosen a colour for the clock. */
++    var minutesInAccentColor = true
++
 +    /** The minutes are a bit further to the right than the hours. */
 +    private val minuteShift: Float
 +        get() = maxChildSize.x * 0.35f
@@ -77,7 +114,7 @@ index cd3f169..78ee462 100644
      }
  
      override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-@@ -82,9 +87,9 @@ class FlexClockViewGroup(clockCtx: FlexClockContext) :
+@@ -82,9 +90,9 @@ class FlexClockViewGroup(clockCtx: FlexClockContext) :
                      ClockViewIds.HOUR_FIRST_DIGIT -> VPointF.ZERO
                      ClockViewIds.HOUR_SECOND_DIGIT -> VPointF(x, 0f)
                      // Add a small vertical buffer for second line views
@@ -90,7 +127,7 @@ index cd3f169..78ee462 100644
                      else -> VPointF.ZERO
                  }
              }
-@@ -93,7 +98,8 @@ class FlexClockViewGroup(clockCtx: FlexClockContext) :
+@@ -93,7 +101,8 @@ class FlexClockViewGroup(clockCtx: FlexClockContext) :
          // Center the digit based on the actual size of the digit.
          val midY = (maxChildSize.y - childSize.y) / 2f
  
@@ -100,12 +137,12 @@ index cd3f169..78ee462 100644
          offset += VPointF(midX - childSize.x / 2f, midY)
  
          return VRectF.fromTopLeft(offset, childSize)
-@@ -121,7 +127,19 @@ class FlexClockViewGroup(clockCtx: FlexClockContext) :
+@@ -121,7 +130,19 @@ class FlexClockViewGroup(clockCtx: FlexClockContext) :
      }
  
      override fun updateColor(lockscreenColor: Int, aodColor: Int) {
 -        children.forEach { view -> view.updateColor(lockscreenColor, aodColor) }
-+        // The minutes have the accent colour, in the shade that fits the brightness of the hours
++        // Accent colour for the minutes, in the shade that fits the brightness of the hours
 +        val accent =
 +            context.getColor(
 +                if (Color.luminance(lockscreenColor) > 0.4f) android.R.color.system_accent1_200
@@ -116,7 +153,7 @@ index cd3f169..78ee462 100644
 +                view.id == ClockViewIds.MINUTE_FIRST_DIGIT ||
 +                    view.id == ClockViewIds.MINUTE_SECOND_DIGIT ||
 +                    view.id == ClockViewIds.MINUTE_DIGIT_PAIR
-+            view.updateColor(if (isMinute) accent else lockscreenColor, aodColor)
++            view.updateColor(if (isMinute && minutesInAccentColor) accent else lockscreenColor, aodColor)
 +        }
          invalidate()
      }

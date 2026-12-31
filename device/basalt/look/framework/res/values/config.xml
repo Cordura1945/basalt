@@ -3,7 +3,7 @@
     <!-- Follows the light and the dark theme, see BasaltWallpaper -->
     <string name="default_wallpaper_component" translatable="false">basalt.home/basalt.home.BasaltWallpaper</string>
 
-    <!-- Turquoise of the light in the wallpaper instead of a colour taken from the wallpaper. The user can still
+    <!-- Turquoise of the look instead of a colour taken from the wallpaper. The user can still
          choose another one in the settings. -->
     <string-array name="theming_defaults" translatable="false">
         <item>*|VIBRANT|#3FE0CB</item>
