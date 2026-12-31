@@ -78,6 +78,10 @@ as_root() {
     timeout 60 "$adb" wait-for-device
 }
 # Tap on the first button with one of these texts, in this order.
+is_set() { # <namespace> <name> <value>
+    [[ $(shell settings get "$1" "$2" | tr -d '\r') == "$3" ]]
+}
+
 press() { # <text>...
     shell uiautomator dump /data/local/tmp/window.xml > /dev/null 2>&1 || return 1
     shell cat /data/local/tmp/window.xml > "$results/window.xml" || return 1
@@ -119,6 +123,8 @@ shell pm disable-user --user 0 com.android.sdksetup >> "$results/details.txt" 2>
 shell pm enable --user 0 app.grapheneos.setupwizard >> "$results/details.txt" 2>&1 || true
 shell settings put secure user_setup_complete 0 || true
 shell settings put global device_provisioned 0 || true
+# "adb reboot" doesn't tell the services, and the package manager saves its state after 10 seconds.
+sleep 20
 shell sync
 "$adb" reboot
 sleep 20
@@ -138,10 +144,12 @@ check "boot animation of BasaltOS" bash -c \
 check "setup assistant is shown" bash -c \
     '"$0" shell dumpsys activity activities | grep -m 1 -i "ResumedActivity.*setupwizard"' "$adb"
 for ((i = 1; i <= 15; i++)); do
-    press Start "Get started" Next Skip Continue Done Finish >> "$results/details.txt" 2>&1 || break
+    press "Set up without Wi-Fi" Next Skip Start Continue Done Finish >> "$results/details.txt" 2>&1 || true
     sleep 4
+    ! is_set global device_provisioned 1 || break
     picture "setup-$(printf %02d "$i")"
 done
+check "setup assistant finishes" is_set global device_provisioned 1
 grep -iE 'bootanim|audioserver' "$results/start-logcat.txt" > "$results/boot-sound.txt" || true
 
 # Skip the setup and look at the system behind it.
