@@ -15,6 +15,13 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2
 
 function Stopp([string]$Text) { [Console]::Error.WriteLine("FEHLER: $Text"); exit 1 }
+# Get-FileHash is missing when PowerShell 7 starts Windows PowerShell 5.1.
+function Hash([string]$Datei) {
+    $rechner = [System.Security.Cryptography.SHA256]::Create()
+    $strom = [System.IO.File]::OpenRead($Datei)
+    try { return [BitConverter]::ToString($rechner.ComputeHash($strom)).Replace('-', '').ToLower() }
+    finally { $strom.Dispose(); $rechner.Dispose() }
+}
 
 # The bytes go directly into the file. The pipeline of PowerShell would change them.
 function Adb-Datei([string]$Argumente, [string]$Datei) {
@@ -54,7 +61,7 @@ function Sichern([string]$Name, [string]$Groesse, [string]$Befehl) {
     $datei = Join-Path $Ziel "$Name.partial"
     [void](Adb-Datei "exec-out `"$Befehl`"" $datei)
     $ist = (Get-Item -LiteralPath $datei).Length
-    $summe = (Get-FileHash -LiteralPath $datei -Algorithm SHA256).Hash.ToLower()
+    $summe = Hash $datei
     $soll = ((Adb-Text "shell `"$Befehl | sha256sum`"").Text -split ' ')[0]
     # The same read error happens twice, so equal checksums alone prove nothing.
     if ($Groesse -notmatch '^[1-9][0-9]*$' -or "$ist" -ne $Groesse -or $summe -ne $soll) {

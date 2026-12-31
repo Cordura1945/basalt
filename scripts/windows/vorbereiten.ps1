@@ -12,6 +12,13 @@ Set-StrictMode -Version 2
 $paket = 'nabu_eea_global_images_OS1.0.6.0.TKXEUXM_20240914.0000.00_13.0_eea_dd27c36677.tgz'
 
 function Stopp([string]$Text) { [Console]::Error.WriteLine("FEHLER: $Text"); exit 1 }
+# Get-FileHash is missing when PowerShell 7 starts Windows PowerShell 5.1.
+function Hash([string]$Datei, [string]$Art) {
+    $rechner = if ($Art -eq 'MD5') { [System.Security.Cryptography.MD5]::Create() } else { [System.Security.Cryptography.SHA256]::Create() }
+    $strom = [System.IO.File]::OpenRead($Datei)
+    try { return [BitConverter]::ToString($rechner.ComputeHash($strom)).Replace('-', '').ToLower() }
+    finally { $strom.Dispose(); $rechner.Dispose() }
+}
 function Laden([string]$Adresse, [string]$Datei) {
     & $Curl --fail --location --retry 5 --continue-at - --output "$Datei.partial" $Adresse
     if ($LASTEXITCODE -ne 0) { Stopp "$Adresse konnte nicht geladen werden, bitte noch einmal starten" }
@@ -31,7 +38,7 @@ $frei = [Math]::Floor((New-Object System.IO.DriveInfo ([System.IO.Path]::GetPath
 if ($frei -lt $FreiGB -and -not (Test-Path 'xiaomi')) { Stopp "Nur $frei GB frei, es braucht $FreiGB GB" }
 
 function Pruefen([string]$Datei, [string]$Summe) {
-    return (Test-Path -LiteralPath $Datei) -and (Get-FileHash -LiteralPath $Datei -Algorithm SHA256).Hash -eq $Summe
+    return (Test-Path -LiteralPath $Datei) -and (Hash $Datei 'SHA256') -eq $Summe
 }
 $testversion = Test-Path 'testversion'
 if ($testversion) {
@@ -102,7 +109,7 @@ function Ist-Xiaomi-Gut {
 }
 if (-not (Ist-Xiaomi-Gut)) {
     if (-not (Test-Path $paket)) { Laden "https://bn.d.miui.com/OS1.0.6.0.TKXEUXM/$paket" (Join-Path $Ordner $paket) }
-    if ((Get-FileHash $paket -Algorithm MD5).Hash -ne $PaketMd5) {
+    if ((Hash (Join-Path $Ordner $paket) 'MD5') -ne $PaketMd5) {
         Remove-Item $paket
         Stopp 'Das Xiaomi-Paket ist beschaedigt, bitte noch einmal starten'
     }
@@ -114,7 +121,7 @@ if (-not (Ist-Xiaomi-Gut)) {
     foreach ($alt in 'xiaomi.sha256', 'xiaomi') { if (Test-Path $alt) { Remove-Item -Recurse -Force $alt } }
     Move-Item $neu 'xiaomi'
     $summen = @(Get-ChildItem -Recurse 'xiaomi' | Where-Object { -not $_.PSIsContainer } | ForEach-Object {
-        (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash + '  ' + $_.FullName.Substring($Ordner.TrimEnd('\', '/').Length + 1)
+        (Hash $_.FullName 'SHA256') + '  ' + $_.FullName.Substring($Ordner.TrimEnd('\', '/').Length + 1)
     })
     [System.IO.File]::WriteAllLines((Join-Path $Ordner 'xiaomi.sha256.partial'), [string[]]$summen)
     Move-Item 'xiaomi.sha256.partial' 'xiaomi.sha256'
