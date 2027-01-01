@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -470,6 +471,52 @@ class JoinTest(unittest.TestCase):
         self.assertEqual((self.version / "boot.img").read_bytes(), self.files["boot.img"])
         self.sums("".join(lines[1:4]))
         self.run_script(False, "boot.img fehlt", "-NurStartdateien")
+
+
+class LastBoot(PowerShell):
+    """startprotokoll.ps1 with a recorded kind of bug report."""
+
+    def report(self, lines, name="bugreport-nabu.txt"):
+        path = self.dir / "fixture.zip"
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr(name, "\n".join(
+                ["------ SYSTEM LOG (logcat) ------", "secret 1234567", *lines, "------ UPTIME ------", "later"]))
+        return path
+
+    def run_script(self, lines, state="device"):
+        adb = self.program("adb", f"""import shutil, sys
+a = sys.argv[1:]
+if a == ['get-state']: print({state!r})
+elif a == ['get-serialno']: print('abc123ef')
+elif a[0] == 'bugreport': shutil.copy({str(self.report(lines))!r}, a[1]); print('x', file=sys.stderr)
+else: sys.exit(1)
+""")
+        return self.script("startprotokoll.ps1", "-Ordner", self.dir / "log-folder", "-Adb", adb)
+
+    def test_extracts_and_redacts(self):
+        result = self.run_script([
+            "------ LAST KMSG (/sys/fs/pstore/console-ramoops-0: 2026-01-01) ------",
+            "[    0.000000] Linux version 4.14.357 (basalt@basalt)",
+            "[    0.000000] Kernel command line: androidboot.slot_suffix=_a androidboot.serialno=abc123ef "
+            "androidboot.cpuid=0x77aa55 androidboot.secret=zzz99 loop.max_part=7",
+            "[    1.000000] usb: abc123ef SerialNumber: abc123ef", "[    1.100000] wlan 0a:1b:2c:3d:4e:5f",
+            "[    2.000000] last line"])
+        self.assertWorked(result)
+        self.assertIn("vom BasaltOS-Kernel ist gespeichert", result.stdout)
+        text = (self.dir / "log-folder/letzter-start.txt").read_text()
+        for secret in ("abc123ef", "77aa55", "zzz99", "0a:1b", "1234567", "later"):
+            self.assertNotIn(secret, text + result.stdout)
+        for wanted in ("androidboot.slot_suffix=_a", "loop.max_part=7", "last line"):
+            self.assertIn(wanted, text)
+
+    def test_other_kernel(self):
+        result = self.run_script(["------ LAST KMSG (x) ------", *["[ 0.0] Linux version 4.14.180 (builder)"] * 6])
+        self.assertWorked(result)
+        self.assertIn("nicht vom BasaltOS-Kernel", result.stdout)
+
+    def test_errors(self):
+        self.assertFailed(self.run_script([]), "kein Protokoll")
+        self.assertFailed(self.run_script([], state="unauthorized"), "meldet sich nicht")
 
 
 if __name__ == "__main__":
