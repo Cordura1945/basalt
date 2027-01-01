@@ -3,7 +3,7 @@
 | Test | Needs | Checks |
 |---|---|---|
 | `check_kernel_config.py` | kernel `.config` | Android requirements for 4.14 and the hardening options. `build-kernel.sh` runs it |
-| `kernel/run_qemu.sh` | QEMU, aarch64 GCC, a kernel built with `kernel/qemu.config`, compiled policy | Boots the kernel and runs 36 checks of the ported functions |
+| `kernel/run_qemu.sh` | QEMU, aarch64 GCC, a kernel built with `kernel/qemu.config`, compiled policy | Boots the kernel and runs 45 checks of the ported functions |
 | `check_sepolicy.py` | source tree, `checkpolicy` of the same release | Compiles the complete policy with all neverallow rules |
 | `check_product_config.sh` | source tree | Evaluates product and board configuration with ckati |
 | `verify_release.py` | signed images | Keys, flags, rollback index and hashes. `release.sh` runs it |

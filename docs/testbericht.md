@@ -8,7 +8,7 @@ und 32 GB RAM gebaut.
 | Bereich | Ergebnis |
 |---|---|
 | Kernel für das Tablet | baut vollständig mit dem ausgelieferten Skript |
-| Kernel in der virtuellen Maschine | startet, 28 von 28 Prüfungen bestanden. 8 neue Prüfungen vom 1. Januar 2027 sind mit dem Kernel der ROM ebenfalls bestanden |
+| Kernel in der virtuellen Maschine | startet, 28 von 28 Prüfungen bestanden. 17 neue Prüfungen vom 1. Januar 2027 sind mit dem Kernel der ROM ebenfalls bestanden |
 | SELinux-Regeln | kompilieren für `user` und `userdebug` ohne verletztes Verbot |
 | Produktkonfiguration | wird fehlerfrei ausgewertet |
 | Android selbst (Userspace, Apps, HALs) | baut vollständig als `userdebug` und als `user` |
@@ -133,6 +133,7 @@ Im Build 2026123100 übersetzt, aber nie ausgeführt: die Änderungen in `Metada
 | Kernel und Ramdisk waren zusammen 1,7 MB zu groß für den Bereich, den Xiaomis Bootloader dafür hat. Er vergleicht `image_size` des Kernels mit dem Platz bis zur Gerätebeschreibung (gelesen im Programmcode von `abl.elf` 1.0.6.0) | **Auf dem Tablet erschien nur FASTBOOT**, Recovery und System starteten nicht | Ramdisk mit `gzip` statt LZ4. `tools/check_boot_space.py` rechnet die Grenze nach, am Ende des Builds und nach dem Signieren |
 | `libprocessgroup` in Android 17 QPR2 hängt cgroup2 mit der Option `memory_recursiveprot` (Linux 5.7) ein, ohne Ersatzweg. Linux 4.14 lehnte sie ab, damit fehlte `/sys/fs/cgroup/system`, und `init` konnte `ueventd` nicht starten | **Recovery und System blieben auf dem Tablet beim Logo hängen.** Kernel, Anzeige, Akku und USB-C hatten laut Protokoll schon gestartet | Der Kernel nimmt die Option an und übergeht sie (Patch 0348), Test hinzugefügt |
 | Die Netzwerkfilter von Android 17 QPR2 verlangen Kernel 5.15, gemeldet war 5.10. Mit 5.15 fehlten dem Kernel `bpf_get_netns_cookie` in zwei Programmarten und der Rückgabewert 3 beim Binden von Ports | **Das System wäre beim Start immer wieder neu gestartet** (in der virtuellen Maschine gefunden) | Funktionen aus Linux 5.12 und 5.15 übernommen (Patches 0349 und 0350), gemeldete Version 5.15.196, Tests hinzugefügt, `check_target_files.py` prüft die Version |
+| Der Kameradienst von Android 17 QPR2 meldet sich bei Binder für Einfrier-Meldungen an (`BINDER_FREEZE_NOTIFICATION`, Linux 6.12), und `system_server` bricht ab, wenn das fehlschlägt | **Das System wäre beim Start immer wieder abgestürzt** (in der virtuellen Maschine gefunden). Der Sensordienst hätte Apps abgewiesen | Funktion aus Linux 6.12 übernommen (Patch 0351), 9 Prüfungen hinzugefügt |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
 
 ## Sicherheitskorrekturen im Kernel
@@ -155,6 +156,17 @@ ARM-Bibliotheken auch nicht. Der Lauf sagt also etwas über das System und das A
   sind Datum und einzelne Texte gekürzt. Die Anzeige des Tablets ist breiter (1138 statt 960 dp im Querformat).
 - Eine Meldung bleibt: `bootanimation` bricht beim Beenden nach der Animation ab, ohne sichtbare Folge.
 - Nicht geprüft: der Sperrbildschirm (die Bilder zeigen den Startbildschirm) und der Ton beim Start.
+
+## Ganzes System in der virtuellen Maschine
+
+Am 1. Januar 2027 lief das System der Testversion 2026122901 mit dem korrigierten Kernel in QEMU (aarch64, ohne Tablet).
+Der Android-Emulator hatte die drei Startfehler nicht zeigen können, weil er einen neueren Kernel benutzt.
+
+- Ergebnis: `boot_completed` nach rund 8 Minuten, danach liefen Oberfläche, Startbildschirm und Einstellungen.
+- Der Kernel enthielt zusätzlich die Treiber für QEMU. Für das Bild war der Schutz `TSEC_FLAG_DENY_EXECMEM` in einem eigenen Test-Kernel abgeschaltet, weil die Software-Grafik dort Code im Speicher erzeugt. Der Kernel der ROM enthält diesen Schutz unverändert.
+- Die Dienste für Grafik, Ton, Schlüssel und Sensoren kamen aus dem Image `redroid/redroid:16.0.0-latest`. Diese Dateien gibt es nur in der virtuellen Maschine, nicht in der ROM.
+- SELinux stand auf `permissive`. Gemeldet wurden nur Zugriffe der Ersatzdienste und der virtuellen Geräte, keine des Systems selbst. Die Prüfung auf Mapper 4 war für die Ersatzgrafik abgeschaltet.
+- Nicht geprüft sind damit alle Treiber und Dienste des Tablets: Anzeige, Berührung, Grafik, WLAN, Ton, Kamera, Keymaster und die SELinux-Regeln im Betrieb.
 
 ## Weitere Prüfungen
 
