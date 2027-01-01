@@ -306,6 +306,25 @@ prepare_disk() {
     finish "second disk: FAILED, none was attached" 0
 }
 
+# The first disk has no room for many builds. All but the last one go to the second disk, if there is one.
+move_earlier_builds() {
+    local last release place=$EMULATOR/releases
+    mkdir -p "$EMULATOR"
+    mountpoint --quiet "$EMULATOR" || mount LABEL=basalt-emulator "$EMULATOR" 2> /dev/null || return 0
+    last=$(cat "$BASE/src/releases/last-build" 2> /dev/null) || return 0
+    mkdir -p "$place" && chown builder: "$place"
+    for release in "$BASE"/src/releases/20*; do
+        [[ -d $release && ${release##*/} != "$last" && ! -e $place/${release##*/} ]] || continue
+        status "moving the build ${release##*/} to the second disk"
+        if ! { as_builder cp -a "$release" "$place/new" && as_builder mv "$place/new" "$place/${release##*/}"; } >> "$BASE/log" 2>&1; then
+            rm -rf "$place/new"
+            status "moving: FAILED, the build stays where it is"
+            return 0
+        fi
+        as_builder rm -rf "$release"
+    done
+}
+
 emulator() {
     local place result
     # Only test the finished build again, with the test of this commit.
@@ -383,6 +402,7 @@ if [[ $task == emulator ]]; then
     [[ -s $EMULATOR/build/last-emulator ]] && space=30 || space=150
     step check-host 1 10m env BASALT_NEEDED_GB=$space "$BASE/basalt/scripts/check-host.sh" "$EMULATOR"
 else
+    move_earlier_builds
     step check-host 1 10m "$BASE/basalt/scripts/check-host.sh" "$BASE/src"
 fi
 step sync 4 12h "$BASE/basalt/scripts/sync.sh" "$BASE/src" -j8
