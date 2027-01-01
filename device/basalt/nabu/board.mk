@@ -11,6 +11,10 @@ BASALT_KERNEL_PATH := device/basalt/nabu-kernel
 BOARD_PREBUILT_DTBIMAGE_DIR := $(BASALT_KERNEL_PATH)/dtb
 BOARD_PREBUILT_DTBOIMAGE := $(BASALT_KERNEL_PATH)/dtbo.img
 
+# Xiaomi's bootloader has one area for kernel, ramdisk and device tree. With LZ4 the ramdisk doesn't fit
+# next to this kernel, see tools/check_boot_space.py.
+BOARD_RAMDISK_USE_LZ4 := false
+
 # SELinux
 BOARD_VENDOR_SEPOLICY_DIRS += $(BASALT_PATH)/sepolicy/vendor
 

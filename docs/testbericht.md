@@ -14,7 +14,7 @@ und 32 GB RAM gebaut.
 | Android selbst (Userspace, Apps, HALs) | baut vollständig als `userdebug` und als `user` |
 | Signieren, Update-Paket, Verified Boot | mit Wegwerf-Schlüsseln durchgespielt, 8 Partitionen geprüft |
 | Notfall-PIN | geänderter Code auf dem Computer geprüft, **auf dem Tablet ungetestet** |
-| Alles auf dem Tablet | **nicht getestet** |
+| Alles auf dem Tablet | **noch nicht gelaufen**, der erste Startversuch am 1. Januar 2027 endete in FASTBOOT, siehe [unten](#gefundene-und-behobene-fehler) |
 
 ## Vollständige Builds
 
@@ -28,6 +28,9 @@ und 32 GB RAM gebaut.
 Die Builds 2026123100 und 2027010100 liefen ohne Fehler durch. Signiert mit Einmal-Schlüsseln, die danach gelöscht wurden: 8 Partitionen mit `verify_release.py` und getrennt
 mit `avbtool` geprüft, die Images stimmen byteweise mit dem Update-Paket überein, und dessen Signatur passt zum Zertifikat in der Recovery. Die Apps aus
 F-Droid behalten ihre ursprüngliche Signatur und sind byteweise gleich mit `apps.lock`. Auch 2026122901 ist so signiert.
+
+Alle vier Builds passen so, wie sie gebaut wurden, **nicht in den Speicher von Xiaomis Bootloader** und starten nicht. 2026122901 und 2027010100
+werden deshalb mit `gzip` statt LZ4 für die Ramdisk neu signiert, der übrige Inhalt bleibt gleich. Neue Builds verwenden es von selbst.
 
 Die ersten beiden Builds haben außerdem die folgenden Prüfungen bestanden. Der Build 2026122900 davor hat noch Fehler und darf **nicht installiert
 werden**: Ihm fehlen Programme für WLAN und Sensoren, siehe [unten](#gefundene-und-behobene-fehler). Geprüft an den fertigen Dateien:
@@ -127,6 +130,7 @@ Im Build 2026123100 übersetzt, aber nie ausgeführt: die Änderungen in `Metada
 | Ein `userdebug`-Build konnte als `user` durchgehen, leere Programme und eine fehlende Partitionsliste fielen nicht auf | Build mit offenen Debug-Einstellungen im Alltag, WLAN ohne Funktion | `check_target_files.py` vergleicht die Variante jeder Partition, die Debug-Einstellungen, die Partitionsliste und den Aufbau der vier Programme |
 | Vor dem Hochladen wurde nicht geprüft, ob das Archiv zum Build gehört. Eine schon benutzte Nummer im Speicher wurde überschrieben, eine leere Adresse galt als Erfolg | Vertauschte oder vermischte Dateien im Speicher | Prüfung direkt vor dem Hochladen, eigener Ordner für jeden Build, eine leere Adresse ist ein Fehler |
 | Notfall-PIN rief das Keymaster vor dem Löschen der Schlüsseldateien auf | Bei einem hängenden Keymaster wäre nichts gelöscht worden und das Tablet angeblieben | Patches in `system/vold` und `frameworks/base` |
+| Kernel und Ramdisk waren zusammen 1,7 MB zu groß für den Bereich, den Xiaomis Bootloader dafür hat. Er vergleicht `image_size` des Kernels mit dem Platz bis zur Gerätebeschreibung (gelesen im Programmcode von `abl.elf` 1.0.6.0) | **Auf dem Tablet erschien nur FASTBOOT**, Recovery und System starteten nicht | Ramdisk mit `gzip` statt LZ4. `tools/check_boot_space.py` rechnet die Grenze nach, am Ende des Builds und nach dem Signieren |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
 
 ## Sicherheitskorrekturen im Kernel
@@ -171,7 +175,7 @@ ARM-Bibliotheken auch nicht. Der Lauf sagt also etwas über das System und das A
   hier erreichbar waren. Rund 90 Namen aus reinen AOSP-Projekten sind nur nach der Projektliste geprüft.
 - **Hardware-Dienste (VINTF):** Alle Dienste des Tablets stehen in den Listen, die Android zulässt. Eigene Prüfung, nicht das Werkzeug von AOSP.
 - **Vendor-Dateien:** Nach dem Entfernen von 304 Dateien fehlt keiner der rund 500 übrigen Bibliotheken eine Abhängigkeit.
-- **Prüfer für signierte Images:** 6 von 6 Fällen richtig. Er lehnt Testschlüssel, abgeschaltete Prüfung, fehlende oder veränderte Partitionen und einen
+- **Prüfer für signierte Images:** 7 von 7 Fällen richtig. Er lehnt Testschlüssel, abgeschaltete Prüfung, fehlende oder veränderte Partitionen und einen
   fehlenden Rollback-Index ab. Verwendet wurden selbst erzeugte kleine Images.
 - **Sicherung, Buildnummer, Veröffentlichung, Hochladen und Azure-Steuerung:** `tests/test_scripts.py` mit nachgebildeten Programmen, auch mit
   leeren, abgeschnittenen und beschädigten Dateien. Mit echter Recovery und echtem Azure ungetestet. Die Fehler dieser Skripte in der Tabelle oben fand

@@ -9,6 +9,7 @@ Usage: check_target_files.py <releases/build number> [user|userdebug]
 - A user build has its debug settings turned off.
 - The programs that talk to the coprocessors are there and are started. WLAN and the sensors don't
   work without them, see trim-vendor-keep.txt.
+- Kernel and ramdisk fit into the memory of the bootloader, see check_boot_space.py.
 
 Not proven: that the programs work on the tablet.
 """
@@ -17,6 +18,8 @@ import struct
 import sys
 import zipfile
 from pathlib import Path
+
+from check_boot_space import check as check_boot_space
 
 # The partitions with files of this tablet. ab_partitions.txt in the target files has to list the same.
 PARTITIONS = ("system", "system_ext", "product", "vendor", "odm")
@@ -94,6 +97,16 @@ def check_programs(archive, read, names):
     return errors + [f"no start file runs {p}" for p in PROGRAMS if p not in started]
 
 
+def check_boot(archive, names):
+    images = []
+    for name in ("IMAGES/boot.img", "IMAGES/vendor_boot.img"):
+        if name not in names:
+            return [f"{name} is missing"]
+        with archive.open(name) as image:
+            images.append(image.read(8192))
+    return check_boot_space(*images)
+
+
 def main():
     if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
@@ -113,6 +126,7 @@ def main():
                 return archive.read(name).decode()
 
             errors = check_versions(read, names, number, variant) + check_programs(archive, read, names)
+            errors += check_boot(archive, names)
     except (OSError, ValueError, zipfile.BadZipFile) as error:
         sys.exit(f"error: can't read {path}: {error}")
     if errors:

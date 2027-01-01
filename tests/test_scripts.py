@@ -132,6 +132,11 @@ with zipfile.ZipFile(target, "w") as z:
         z.writestr(f"VENDOR/bin/{name}", bad_programs.get(case, program) if name == "tftp_server" else program)
     for name in ("rmt_storage", "tftp"):
         z.writestr(f"VENDOR/etc/init/vendor.qti.{name}.rc", "")
+    kernel = bytes(16) + struct.pack("<Q", 0x5000000 if case == "big kernel" else 0x3000000) + bytes(32) + b"ARMd"
+    boot = struct.pack("<8sIIII16xI", b"ANDROID!", 1, 1 << 20, 0, 1580, 3).ljust(4096, b"\0") + kernel.ljust(4096, b"\0")
+    z.writestr("IMAGES/boot.img", boot)
+    if case != "no vendor_boot":
+        z.writestr("IMAGES/vendor_boot.img", struct.pack("<8sIIIII", b"VNDRBOOT", 3, 4096, 0, 0, 1 << 24).ljust(8192, b"\0"))
     services = [p for p in programs if case != "not started " + p]
     z.writestr("VENDOR/etc/init/hw/init.qcom.rc", "".join(f"service {p} /vendor/bin/{p} -f\n" for p in services))
 if case == "damaged":
@@ -324,6 +329,7 @@ class Build(Tree):
             **{case: "VENDOR/bin/tftp_server is not a complete program" for case in ("empty", "cut off", "text", "wrong machine")},
             # Missing in the first complete build, WLAN could not have worked.
             **{p: f"VENDOR/bin/{p} is missing" for p in ("qrtr-ns", "pd-mapper", "rmt_storage", "tftp_server")},
+            "big kernel": "bytes too big for the bootloader", "no vendor_boot": "IMAGES/vendor_boot.img is missing",
             **{f"not started {p}": f"no start file runs {p}" for p in ("qrtr-ns", "tftp_server")},
         }.items():
             with self.subTest(case):
@@ -533,7 +539,8 @@ class Release(Tree):
         for name in ("release.sh", "lib.sh"):
             self.write(f"copy/scripts/{name}", (ROOT / "scripts" / name).read_text(), True)
         self.write("copy/tests/verify_release.py", "#!/bin/bash\nexit 0\n", True)
-        self.write("copy/tools/check_target_files.py", (ROOT / "tools/check_target_files.py").read_text(), True)
+        for name in ("check_target_files.py", "check_boot_space.py"):
+            self.write(f"copy/tools/{name}", (ROOT / "tools" / name).read_text(), True)
         return subprocess.run([self.dir / "copy/scripts/release.sh", self.NUMBER, self.tree],
                               env=self.env, capture_output=True, text=True)
 

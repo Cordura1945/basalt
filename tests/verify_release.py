@@ -6,6 +6,7 @@ Fails when
 - verification is disabled in vbmeta (flags other than 0)
 - the rollback index doesn't match a security patch level
 - a partition isn't covered by vbmeta or its content was changed
+- kernel and ramdisk don't fit into the memory of the bootloader
 
 Usage: verify_release.py --avbtool <avbtool.py> --avb-key <avb_pkmd.bin> <nabu-img.zip>
 """
@@ -18,6 +19,9 @@ import tempfile
 import time
 import zipfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+from check_boot_space import check as check_boot_space  # noqa: E402
 
 PARTITIONS = {"boot", "dtbo", "odm", "product", "system", "system_ext", "vendor", "vendor_boot"}
 # SHA-1 of external/avb/test/data/testkey_rsa{2048,4096,8192}.pem as printed by avbtool
@@ -74,6 +78,12 @@ def main():
                                 capture_output=True, text=True)
         if verify.returncode:
             errors.append("verify_image failed: " + (verify.stderr or verify.stdout).strip())
+
+        images = []
+        for name in ("boot.img", "vendor_boot.img"):
+            with open(Path(tmp) / name, "rb") as image:
+                images.append(image.read(8192))
+        errors += check_boot_space(*images)
 
     print("\n".join(f"error: {e}" for e in errors))
     if errors:
