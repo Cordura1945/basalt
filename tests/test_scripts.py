@@ -122,6 +122,8 @@ with zipfile.ZipFile(target, "w") as z:
         if name == "system":
             props += f"ro.build.type={variant}\nro.debuggable={1 if case == 'debuggable' else debug}\n"
             props += "ro.secure=1\nro.force.debuggable=0\n" + "ro.adb.secure=1\n" * (case != "adb" and not debug)
+        if name == "product" and case != "no kernel version":
+            props += f"ro.bpf.kver_override={'5.10.239' if case == 'kernel version' else '5.15.196'}\n"
         if bad != "no number":
             props += f"ro.{name}.build.version.incremental={old if bad in ('number', 'no newline') else number}\n"
         if case == "no newline":
@@ -329,6 +331,7 @@ class Build(Tree):
             **{case: "VENDOR/bin/tftp_server is not a complete program" for case in ("empty", "cut off", "text", "wrong machine")},
             # Missing in the first complete build, WLAN could not have worked.
             **{p: f"VENDOR/bin/{p} is missing" for p in ("qrtr-ns", "pd-mapper", "rmt_storage", "tftp_server")},
+            "kernel version": "ro.bpf.kver_override is 5.10.239", "no kernel version": "ro.bpf.kver_override is not set",
             "big kernel": "bytes too big for the bootloader", "no vendor_boot": "IMAGES/vendor_boot.img is missing",
             **{f"not started {p}": f"no start file runs {p}" for p in ("qrtr-ns", "tftp_server")},
         }.items():

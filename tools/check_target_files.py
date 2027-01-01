@@ -72,6 +72,16 @@ def check_versions(read, names, number, variant):
     return errors
 
 
+def check_kernel_version(read, names):
+    """NetBpfLoad of Android 17 QPR2 stops below 5.15, and the system restarts. It reads this property."""
+    texts = [read(n) for n in sorted(names) if re.fullmatch(r"PRODUCT/(etc/)?build\.prop", n)]
+    version = read_props("\n".join(texts)).get("ro.bpf.kver_override", "")
+    found = re.match(r"(\d+)\.(\d+)\.\d+$", version)
+    if found and (int(found[1]), int(found[2])) >= (5, 15):
+        return []
+    return [f"ro.bpf.kver_override is {version or 'not set'}, the network programs need at least 5.15"]
+
+
 def is_program(data):
     """Whether this is a complete 64-bit ARM program."""
     if len(data) < 64 or data[:6] != b"\x7fELF\x02\x01" or struct.unpack_from("<H", data, 18)[0] != 183:
@@ -126,7 +136,7 @@ def main():
                 return archive.read(name).decode()
 
             errors = check_versions(read, names, number, variant) + check_programs(archive, read, names)
-            errors += check_boot(archive, names)
+            errors += check_kernel_version(read, names) + check_boot(archive, names)
     except (OSError, ValueError, zipfile.BadZipFile) as error:
         sys.exit(f"error: can't read {path}: {error}")
     if errors:

@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Fri, 1 Jan 2027 21:38:36 +0000
+Subject: [PATCH] Report kernel 5.15 to the BPF loaders
+
+The network programs of Android 17 QPR2 refuse kernels before 5.15, and the
+system restarts without them. The kernel stays 4.14, its BPF subsystem has
+the functions that the programs for 5.15 use. Checked with the complete
+system in QEMU.
+---
+ product.prop | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/product.prop b/product.prop
+index 27003be..c3d6f16 100644
+--- a/product.prop
++++ b/product.prop
+@@ -3,4 +3,4 @@ ro.config.media_vol_steps=25
+ ro.config.vc_call_vol_steps=7
+ 
+ # eBPF
+-ro.bpf.kver_override=5.10.239
++ro.bpf.kver_override=5.15.196

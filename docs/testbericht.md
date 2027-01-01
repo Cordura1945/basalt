@@ -8,7 +8,7 @@ und 32 GB RAM gebaut.
 | Bereich | Ergebnis |
 |---|---|
 | Kernel für das Tablet | baut vollständig mit dem ausgelieferten Skript |
-| Kernel in der virtuellen Maschine | startet, 28 von 28 Prüfungen bestanden |
+| Kernel in der virtuellen Maschine | startet, 28 von 28 Prüfungen bestanden. 8 neue Prüfungen vom 1. Januar 2027 sind mit dem Kernel der ROM ebenfalls bestanden |
 | SELinux-Regeln | kompilieren für `user` und `userdebug` ohne verletztes Verbot |
 | Produktkonfiguration | wird fehlerfrei ausgewertet |
 | Android selbst (Userspace, Apps, HALs) | baut vollständig als `userdebug` und als `user` |
@@ -131,6 +131,8 @@ Im Build 2026123100 übersetzt, aber nie ausgeführt: die Änderungen in `Metada
 | Vor dem Hochladen wurde nicht geprüft, ob das Archiv zum Build gehört. Eine schon benutzte Nummer im Speicher wurde überschrieben, eine leere Adresse galt als Erfolg | Vertauschte oder vermischte Dateien im Speicher | Prüfung direkt vor dem Hochladen, eigener Ordner für jeden Build, eine leere Adresse ist ein Fehler |
 | Notfall-PIN rief das Keymaster vor dem Löschen der Schlüsseldateien auf | Bei einem hängenden Keymaster wäre nichts gelöscht worden und das Tablet angeblieben | Patches in `system/vold` und `frameworks/base` |
 | Kernel und Ramdisk waren zusammen 1,7 MB zu groß für den Bereich, den Xiaomis Bootloader dafür hat. Er vergleicht `image_size` des Kernels mit dem Platz bis zur Gerätebeschreibung (gelesen im Programmcode von `abl.elf` 1.0.6.0) | **Auf dem Tablet erschien nur FASTBOOT**, Recovery und System starteten nicht | Ramdisk mit `gzip` statt LZ4. `tools/check_boot_space.py` rechnet die Grenze nach, am Ende des Builds und nach dem Signieren |
+| `libprocessgroup` in Android 17 QPR2 hängt cgroup2 mit der Option `memory_recursiveprot` (Linux 5.7) ein, ohne Ersatzweg. Linux 4.14 lehnte sie ab, damit fehlte `/sys/fs/cgroup/system`, und `init` konnte `ueventd` nicht starten | **Recovery und System blieben auf dem Tablet beim Logo hängen.** Kernel, Anzeige, Akku und USB-C hatten laut Protokoll schon gestartet | Der Kernel nimmt die Option an und übergeht sie (Patch 0348), Test hinzugefügt |
+| Die Netzwerkfilter von Android 17 QPR2 verlangen Kernel 5.15, gemeldet war 5.10. Mit 5.15 fehlten dem Kernel `bpf_get_netns_cookie` in zwei Programmarten und der Rückgabewert 3 beim Binden von Ports | **Das System wäre beim Start immer wieder neu gestartet** (in der virtuellen Maschine gefunden) | Funktionen aus Linux 5.12 und 5.15 übernommen (Patches 0349 und 0350), gemeldete Version 5.15.196, Tests hinzugefügt, `check_target_files.py` prüft die Version |
 | `git am` scheitert an Dateien mit Windows-Zeilenenden | Patches nicht anwendbar | `--keep-cr` |
 
 ## Sicherheitskorrekturen im Kernel

@@ -7,7 +7,11 @@
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
+#include <linux/bpf.h>
+#include <linux/capability.h>
 #include <linux/dm-ioctl.h>
+#include <net/if.h>
+#include <netinet/in.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,8 +20,11 @@
 #include <sys/mman.h>
 #include <sys/mount.h>
 #include <sys/ptrace.h>
+#include <sys/prctl.h>
 #include <sys/reboot.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
 #include <sys/utsname.h>
 #include <sys/wait.h>
 #include <sys/xattr.h>
@@ -382,6 +389,118 @@ static void check_selinux(void)
 	}
 }
 
+static int bpf_load(int type, int attach, const struct bpf_insn *insns, int count)
+{
+	static char log[65536];
+	union bpf_attr attr = {
+		.prog_type = type,
+		.expected_attach_type = attach,
+		.insns = (uintptr_t)insns,
+		.insn_cnt = count,
+		.license = (uintptr_t)"GPL",
+		.log_buf = (uintptr_t)log,
+		.log_size = sizeof(log),
+		.log_level = 1,
+	};
+	int fd = syscall(__NR_bpf, BPF_PROG_LOAD, &attr, sizeof(attr));
+
+	if (fd < 0)
+		fprintf(out, "program type %d: %s, %s\n", type, strerror(errno), log);
+	return fd;
+}
+
+/* Binds port 80 without capabilities, returns 0 or the error. */
+static int bind_port_80(int family)
+{
+	int status, pid = fork();
+
+	if (!pid) {
+		struct sockaddr_in6 a6 = { .sin6_family = AF_INET6, .sin6_port = htons(80) };
+		struct sockaddr_in a4 = { .sin_family = AF_INET, .sin_port = htons(80) };
+		int fd = socket(family, SOCK_STREAM, 0), on = 1;
+
+		setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on));
+		if (setuid(10000))
+			_exit(255);
+		if (family == AF_INET ? bind(fd, (void *)&a4, sizeof(a4)) : bind(fd, (void *)&a6, sizeof(a6)))
+			_exit(errno);
+		_exit(0);
+	}
+	waitpid(pid, &status, 0);
+	return WIFEXITED(status) ? WEXITSTATUS(status) : 255;
+}
+
+/* What Android 17 needs to start and Linux 4.14 doesn't have. */
+static void check_android17(void)
+{
+	static const struct {
+		int prog, attach, family;
+		const char *name;
+	} cookie[] = {
+		{ BPF_PROG_TYPE_SOCK_OPS, 0, 0, "sock_ops" },
+		{ BPF_PROG_TYPE_CGROUP_SOCKOPT, BPF_CGROUP_SETSOCKOPT, 0, "setsockopt" },
+		{ BPF_PROG_TYPE_CGROUP_SOCKOPT, BPF_CGROUP_GETSOCKOPT, 0, "getsockopt" },
+	}, bind[] = {
+		{ BPF_PROG_TYPE_CGROUP_SOCK_ADDR, BPF_CGROUP_INET4_BIND, AF_INET, "IPv4" },
+		{ BPF_PROG_TYPE_CGROUP_SOCK_ADDR, BPF_CGROUP_INET6_BIND, AF_INET6, "IPv6" },
+	};
+	/* r1 is the context; call bpf_get_netns_cookie; return 1 */
+	static const struct bpf_insn get_cookie[] = {
+		{ .code = BPF_JMP | BPF_CALL, .imm = 122 },
+		{ .code = BPF_ALU64 | BPF_MOV | BPF_K, .dst_reg = 0, .imm = 1 },
+		{ .code = BPF_JMP | BPF_EXIT },
+	};
+	struct bpf_insn ret[] = {
+		{ .code = BPF_ALU64 | BPF_MOV | BPF_K, .dst_reg = 0 },
+		{ .code = BPF_JMP | BPF_EXIT },
+	};
+	char name[128], flags[] = "nsdelegate,memory_recursiveprot";
+	int cgroup;
+
+	mkdir("/cgroup2", 0755);
+	check("cgroup2 mounts with memory_recursiveprot",
+	      !mount("cgroup2", "/cgroup2", "cgroup2", MS_NODEV | MS_NOEXEC | MS_NOSUID, flags));
+	check("cgroup2 still refuses unknown options",
+	      mount("cgroup2", "/tmp", "cgroup2", 0, "no_such_option") && errno == EINVAL);
+
+	for (size_t i = 0; i < sizeof(cookie) / sizeof(cookie[0]); i++) {
+		snprintf(name, sizeof(name), "BPF: %s program can use bpf_get_netns_cookie", cookie[i].name);
+		check(name, bpf_load(cookie[i].prog, cookie[i].attach, get_cookie, 3) >= 0);
+	}
+
+	cgroup = open("/cgroup2", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+	for (size_t i = 0; i < sizeof(bind) / sizeof(bind[0]); i++) {
+		/* return value of the program, expected result of bind */
+		static const int want[][2] = { { 1, EACCES }, { 3, 0 }, { 0, EPERM }, { 2, EPERM } };
+		int ok = bind_port_80(bind[i].family) == EACCES;
+
+		for (size_t j = 0; j < sizeof(want) / sizeof(want[0]); j++) {
+			union bpf_attr attr = { .target_fd = cgroup, .attach_type = bind[i].attach };
+			int got;
+
+			ret[0].imm = want[j][0];
+			attr.attach_bpf_fd = bpf_load(bind[i].prog, bind[i].attach, ret, 2);
+			if (syscall(__NR_bpf, BPF_PROG_ATTACH, &attr, sizeof(attr))) {
+				fprintf(out, "attach: %s\n", strerror(errno));
+				ok = 0;
+				break;
+			}
+			got = bind_port_80(bind[i].family);
+			if (got != want[j][1]) {
+				fprintf(out, "%s, program returns %d: bind gives %d\n", bind[i].name, want[j][0], got);
+				ok = 0;
+			}
+			syscall(__NR_bpf, BPF_PROG_DETACH, &attr, sizeof(attr));
+		}
+		snprintf(name, sizeof(name), "BPF: %s bind program allows ports below 1024 only with 3", bind[i].name);
+		check(name, ok && bind_port_80(bind[i].family) == EACCES);
+	}
+	ret[0].imm = 4;
+	fprintf(out, "The next program must be refused:\n");
+	check("BPF: bind program can't return 4",
+	      bpf_load(BPF_PROG_TYPE_CGROUP_SOCK_ADDR, BPF_CGROUP_INET4_BIND, ret, 2) < 0);
+}
+
 int main(void)
 {
 	struct utsname u;
@@ -400,13 +519,17 @@ int main(void)
 	uname(&u);
 	fprintf(out, "Kernel %s %s\n", u.release, u.machine);
 
-	check_config();
-	check_address_space();
-	check_madvise();
-	check_hardened_malloc();
-	check_dm_user();
-	check_usb();
-	check_selinux();
+	check_android17();
+	/* "only=android17" on the kernel command line skips what needs more files */
+	if (!getenv("only")) {
+		check_config();
+		check_address_space();
+		check_madvise();
+		check_hardened_malloc();
+		check_dm_user();
+		check_usb();
+		check_selinux();
+	}
 
 	fprintf(out, "RESULT %d failed\n", failures);
 	fflush(out);

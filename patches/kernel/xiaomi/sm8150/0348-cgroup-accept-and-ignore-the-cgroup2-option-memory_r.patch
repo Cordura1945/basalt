@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Basalt <basalt@invalid>
+Date: Fri, 1 Jan 2027 20:00:33 +0000
+Subject: [PATCH] cgroup: accept and ignore the cgroup2 option
+ memory_recursiveprot
+
+libprocessgroup in Android 17 mounts cgroup2 with this option of Linux 5.7
+without a fallback. Linux 4.14 rejected it, so that /sys/fs/cgroup/system
+was missing, init couldn't start ueventd, and neither the recovery nor the
+system started on the tablet.
+
+The option only changes how memory.low and memory.min of the cgroup2 memory
+controller are distributed.
+---
+ kernel/cgroup/cgroup.c | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/kernel/cgroup/cgroup.c b/kernel/cgroup/cgroup.c
+index c145ed002..fd1ce0ae0 100644
+--- a/kernel/cgroup/cgroup.c
++++ b/kernel/cgroup/cgroup.c
+@@ -1817,6 +1817,15 @@ static int parse_cgroup_root_flags(char *data, unsigned int *root_flags)
+ 		} else if(!strcmp(token, "memory_localevents")) {
+ 			*root_flags |= CGRP_ROOT_MEMORY_LOCAL_EVENTS;
+ 			continue;
++		} else if (!strcmp(token, "memory_recursiveprot")) {
++			/*
++			 * Android 17 always mounts cgroup2 with this option of
++			 * Linux 5.7 and can't start without cgroup2. This tree
++			 * has no recursive memory.low/min protection, and it
++			 * isn't listed in /sys/kernel/cgroup/features either.
++			 */
++			pr_info_once("cgroup2: ignoring memory_recursiveprot, not supported\n");
++			continue;
+ 		}
+ 
+ 		pr_err("cgroup2: unknown option \"%s\"\n", token);
