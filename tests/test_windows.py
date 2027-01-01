@@ -432,9 +432,9 @@ class JoinTest(unittest.TestCase):
     def sums(self, text):
         (self.version / "SHA256SUMS").write_bytes(text.encode())
 
-    def run_script(self, success, message):
+    def run_script(self, success, message, *args):
         result = subprocess.run([POWERSHELL, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
-                                 str(ROOT / "scripts/windows/zusammensetzen.ps1"), str(self.version)],
+                                 str(ROOT / "scripts/windows/zusammensetzen.ps1"), str(self.version), *args],
                                 capture_output=True, timeout=120)
         output = (result.stdout + result.stderr).decode(errors="replace")
         self.assertEqual(result.returncode == 0, success, output)
@@ -461,6 +461,15 @@ class JoinTest(unittest.TestCase):
     def test_list_cut_off(self):
         self.sums((self.version / "SHA256SUMS").read_text().splitlines()[0] + "\n")
         self.run_script(False, "SHA256SUMS ist unvollstaendig")
+
+    def test_start_files(self):
+        lines = (self.version / "SHA256SUMS").read_text().splitlines(True)
+        self.sums("".join(lines[:4]))
+        self.run_script(False, "nabu-ota_update-*.zip fehlt")
+        self.run_script(True, "die Startdateien sind vollstaendig", "-NurStartdateien")
+        self.assertEqual((self.version / "boot.img").read_bytes(), self.files["boot.img"])
+        self.sums("".join(lines[1:4]))
+        self.run_script(False, "boot.img fehlt", "-NurStartdateien")
 
 
 if __name__ == "__main__":

@@ -1,8 +1,9 @@
 # Setzt die Teile einer signierten Version (*.part-*) zusammen und vergleicht alles mit SHA256SUMS in ihrem
 # Ordner. Aendert nichts am Tablet und nichts in anderen Ordnern. Kann jederzeit noch einmal gestartet werden.
 #
-# Aufruf: powershell -ExecutionPolicy Bypass -File zusammensetzen.ps1 [Ordner der Version]
-param([string]$Version = (Join-Path $PSScriptRoot 'neue-version'))
+# Aufruf: powershell -ExecutionPolicy Bypass -File zusammensetzen.ps1 [Ordner der Version] [-NurStartdateien]
+# Mit -NurStartdateien darf die Update-Datei fehlen. Fuer Recovery und Sicherung reichen die vier Images.
+param([string]$Version = (Join-Path $PSScriptRoot 'neue-version'), [switch]$NurStartdateien)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2
 
@@ -24,7 +25,9 @@ $dateien = @(foreach ($zeile in Get-Content -LiteralPath $liste) {
     [pscustomobject]@{ Summe = $Matches[1]; Name = $Matches[2] }
 })
 # A list that was cut off would hide missing files.
-foreach ($noetig in 'dtbo.img', 'boot.img', 'vendor_boot.img', 'vbmeta.img', 'nabu-ota_update-*.zip') {
+$pflicht = @('dtbo.img', 'boot.img', 'vendor_boot.img', 'vbmeta.img')
+if (-not $NurStartdateien) { $pflicht += 'nabu-ota_update-*.zip' }
+foreach ($noetig in $pflicht) {
     if (@($dateien | Where-Object { $_.Name -like $noetig }).Count -ne 1) { Stopp "SHA256SUMS ist unvollstaendig, $noetig fehlt" }
 }
 foreach ($eintrag in $dateien) {
@@ -52,4 +55,4 @@ foreach ($eintrag in $dateien) {
     Write-Host "in Ordnung: $name"
 }
 Write-Host ''
-Write-Host 'Fertig, die Version ist vollstaendig. Am Tablet wurde nichts geaendert.'
+Write-Host "Fertig, $(if ($NurStartdateien) { 'die Startdateien sind' } else { 'die Version ist' }) vollstaendig. Am Tablet wurde nichts geaendert."
