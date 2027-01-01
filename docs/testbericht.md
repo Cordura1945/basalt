@@ -21,10 +21,11 @@ und 32 GB RAM gebaut.
 | Build | Commit | Variante | Zweck |
 |---|---|---|---|
 | 2026122901 | `2ea6c0d` | `userdebug` | Sicherung der Partitionen und erster Start |
-| 2026122902 | `ebe5285` | `user` | abgelöst von 2026123100 |
-| 2026123100 | `3a69091` | `user` | Alltag, mit neuem Aussehen, Apps, 298 Kernel-Korrekturen und korrigierter Notfall-PIN |
+| 2026122902 | `ebe5285` | `user` | abgelöst von 2027010100 |
+| 2026123100 | `3a69091` | `user` | abgelöst von 2027010100, mit neuem Aussehen, Apps, 298 Kernel-Korrekturen und korrigierter Notfall-PIN |
+| 2027010100 | `ddb24f4` | `user` | Alltag, wie 2026123100, dazu Korrekturen am Aussehen aus dem Emulator-Test |
 
-Der Build 2026123100 lief ohne Fehler durch. Signiert mit Einmal-Schlüsseln, die danach gelöscht wurden: 8 Partitionen mit `verify_release.py` und getrennt
+Die Builds 2026123100 und 2027010100 liefen ohne Fehler durch. Signiert mit Einmal-Schlüsseln, die danach gelöscht wurden: 8 Partitionen mit `verify_release.py` und getrennt
 mit `avbtool` geprüft, die Images stimmen byteweise mit dem Update-Paket überein, und dessen Signatur passt zum Zertifikat in der Recovery. Die Apps aus
 F-Droid behalten ihre ursprüngliche Signatur und sind byteweise gleich mit `apps.lock`. Auch 2026122901 ist so signiert.
 
