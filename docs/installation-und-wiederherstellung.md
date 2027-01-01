@@ -143,7 +143,13 @@ Damit ist die Firmware aktuell, und der Rettungsweg ist einmal erprobt, bevor er
    ```
 6. Erster Start. Die [Tests auf dem Tablet](testbericht.md#noch-offen-tests-auf-dem-tablet) mit dem
    userdebug-Build durchgehen. Er ist weniger geschützt, also keine persönlichen Daten darauf ablegen.
-7. Danach denselben Weg mit dem **user**-Build, wieder mit „Factory reset“.
+7. Danach denselben Weg mit dem **user**-Build, mit eigener Freigabe:
+
+   - Den ersten Build nach dem ersten Start mindestens 15 Minuten laufen lassen. Erst dann ist das Virtual-A/B-Update
+     abgeschlossen. In Fastboot muss `fastboot getvar snapshot-update-status` danach `none` melden.
+   - `pruefen.ps1 -ErwarteterSlot b` starten, denn die Installation hat auf b gewechselt. Dann Schritt 2, 3 und 5 mit den
+     Dateien des user-Builds, wieder mit „Factory reset“.
+   - Kam der user-Build in Teilen auf den Laptop, setzt `scripts/windows/zusammensetzen.ps1` sie zusammen und prüft sie.
 
 Beim Einrichten erscheint die Seite „Bootloader is unlocked“. Im Original fordert GrapheneOS dort zum Sperren auf
 und bietet den Neustart in den Bootloader an. Beides ist in BasaltOS entfernt.
@@ -158,7 +164,8 @@ Updates auf dem Tablet nicht erprobt sind.
 
 | Lage | Weg |
 |---|---|
-| Startet nicht, Recovery geht | Recovery, „Factory reset“. Hilft das nicht, OTA erneut per Sideload einspielen. |
+| Startet nach der Installation nie, Recovery geht | Erst die Ursache klären. „Factory reset“ verwirft hier das Update und stellt den anderen Slot als aktiv ein (`HandleImminentDataWipe` in libsnapshot); danach muss die Installation wiederholt werden. |
+| Startete schon einmal, jetzt nicht mehr, Recovery geht | Recovery, „Factory reset“. Hilft das nicht, OTA erneut per Sideload einspielen. |
 | Nach einem Update kein Start | Nach mehreren Fehlversuchen sollte das Tablet selbst auf den alten Slot wechseln. Von Hand: `fastboot getvar current-slot`, dann `fastboot set_active a` oder `b`. |
 | Recovery geht nicht, Fastboot geht | Phase 2 wiederholen (originales 1.0.6.0, `flash_all`, nicht `_lock`). |
 | Partitionstabelle beschädigt | Das Fastboot-Paket enthält `gpt_both0.bin`; `fastboot flash partition:0 images/gpt_both0.bin` stellt die originale Tabelle her ([Beispiel](https://pocketblue.github.io/devices/xiaomi-nabu)). Löscht Android-Daten und ein installiertes Windows. |

@@ -1,6 +1,6 @@
 # Testbericht
 
-Stand 29. Dezember 2026. Kernel, Regeln und Skripte sind in einem Cloud-Container geprüft, die ganze ROM hat ein Mietserver mit 4 Kernen
+Stand 1. Januar 2027. Kernel, Regeln und Skripte sind in einem Cloud-Container geprüft, die ganze ROM hat ein Mietserver mit 4 Kernen
 und 32 GB RAM gebaut.
 
 ## Zusammenfassung
@@ -21,9 +21,14 @@ und 32 GB RAM gebaut.
 | Build | Commit | Variante | Zweck |
 |---|---|---|---|
 | 2026122901 | `2ea6c0d` | `userdebug` | Sicherung der Partitionen und erster Start |
-| 2026122902 | `ebe5285` | `user` | Alltag |
+| 2026122902 | `ebe5285` | `user` | abgelöst von 2026123100 |
+| 2026123100 | `3a69091` | `user` | Alltag, mit neuem Aussehen, Apps, 298 Kernel-Korrekturen und korrigierter Notfall-PIN |
 
-Beide sind unsigniert und haben die folgenden Prüfungen bestanden. Der Build 2026122900 davor hat noch Fehler und darf **nicht installiert
+Der Build 2026123100 lief ohne Fehler durch. Signiert mit Einmal-Schlüsseln, die danach gelöscht wurden: 8 Partitionen mit `verify_release.py` und getrennt
+mit `avbtool` geprüft, die Images stimmen byteweise mit dem Update-Paket überein, und dessen Signatur passt zum Zertifikat in der Recovery. Die Apps aus
+F-Droid behalten ihre ursprüngliche Signatur und sind byteweise gleich mit `apps.lock`. Auch 2026122901 ist so signiert.
+
+Die ersten beiden Builds haben außerdem die folgenden Prüfungen bestanden. Der Build 2026122900 davor hat noch Fehler und darf **nicht installiert
 werden**: Ihm fehlen Programme für WLAN und Sensoren, siehe [unten](#gefundene-und-behobene-fehler). Geprüft an den fertigen Dateien:
 
 | Prüfung | Ergebnis |
@@ -82,7 +87,7 @@ Korrektur.
 Beim ersten Lauf der Java-Abläufe scheiterten 3 von 6. Ursache war der Test: Alle Abläufe teilten sich einen Prozess, und Abschalt-Timer
 früherer Abläufe störten spätere. Seitdem läuft jeder in einem eigenen Prozess.
 
-Nur gelesen, nicht kompiliert: die Änderungen in `MetadataCrypt.cpp`, `VoldNativeService.cpp`, `IVold.aidl` und
+Im Build 2026123100 übersetzt, aber nie ausgeführt: die Änderungen in `MetadataCrypt.cpp`, `VoldNativeService.cpp`, `IVold.aidl` und
 `RecoverySystemService.java`. Die SELinux-Regeln wurden dafür nicht geändert: `vold` darf diese Dateien und das Blockgerät schon beschreiben.
 
 ## Gefundene und behobene Fehler
@@ -141,10 +146,10 @@ Nur gelesen, nicht kompiliert: die Änderungen in `MetadataCrypt.cpp`, `VoldNati
 - **Aussehen (`device/basalt/look`), Suche und Wetter:** Alle Overlays und die Apps `BasaltHome`, `BasaltNote` und `BasaltWeather` sind mit `aapt2` gegen
   Android 17 übersetzt, der Java-Code mit `javac`. Hintergrund, Widgets, Symbole, Leiste und Fenster sind mit dem Zeichencode von Android 17 auf dem PC
   gezeichnet (Robolectric), hell und dunkel, und angesehen. Die Positionen darin sind aus dem Launcher-Code berechnet, der Launcher selbst lief nicht.
-  `tests/test_look.py` prüft, ob die Teile zusammenpassen. Die Patches für Launcher, Kalender, Einstellungen und SystemUI passen auf den Tag, sind aber
-  **nicht übersetzt**. Ortssuche und Auswertung des Wetters sind auf dem PC mit echten Antworten von Open-Meteo geprüft, der stündliche
+  `tests/test_look.py` prüft, ob die Teile zusammenpassen. Die Patches für Launcher, Kalender, Einstellungen und SystemUI passen auf den Tag, sind im
+  Build 2026123100 übersetzt. Ortssuche und Auswertung des Wetters sind auf dem PC mit echten Antworten von Open-Meteo geprüft, der stündliche
   Abruf auf dem Gerät nicht. Open-Meteo zählt Abfragen je IP-Adresse: Über eine geteilte Adresse, etwa ein VPN, kann das Tageslimit schon
-  verbraucht sein (Status 429). Dann steht im Widget nach drei Stunden „Keine aktuellen Daten“. Ob DuckDuckGo die Frage unter `ia=chat` direkt an die KI gibt, ist ungeprüft. Die Einstellung der Uhr (Schrift, Farben, Größe, Anordnung, Datum, Wecker) ist mit Android-17-Code auf dem PC bedient und gezeichnet; der Weg dorthin über den Launcher und die Uhr des Sperrbildschirms sind es nicht. In einem Build oder auf dem Tablet war das Aussehen noch nie.
+  verbraucht sein (Status 429). Dann steht im Widget nach drei Stunden „Keine aktuellen Daten“. Ob DuckDuckGo die Frage unter `ia=chat` direkt an die KI gibt, ist ungeprüft. Die Einstellung der Uhr (Schrift, Farben, Größe, Anordnung, Datum, Wecker) ist mit Android-17-Code auf dem PC bedient und gezeichnet; der Weg dorthin über den Launcher und die Uhr des Sperrbildschirms sind es nicht. Auf dem Tablet war das Aussehen noch nie.
 - **SELinux:** GrapheneOS-, Qualcomm-, Xiaomi- und BasaltOS-Regeln zusammen kompiliert, mit allen `neverallow`-Regeln. Gegenprobe: Eine absichtlich
   falsche Regel wurde abgelehnt. Nicht abgedeckt: die Aufteilung in System- und Vendor-Policy und die Dateizuordnung.
 - **Produktkonfiguration:** Mit dem echten Auswerter (`ckati`) für beide Varianten. Android 17, Sicherheitspatch 2026-12-05, Verified Boot an.
@@ -158,7 +163,7 @@ Nur gelesen, nicht kompiliert: die Änderungen in `MetadataCrypt.cpp`, `VoldNati
 - **Sicherung, Buildnummer, Veröffentlichung, Hochladen und Azure-Steuerung:** `tests/test_scripts.py` mit nachgebildeten Programmen, auch mit
   leeren, abgeschnittenen und beschädigten Dateien. Mit echter Recovery und echtem Azure ungetestet. Die Fehler dieser Skripte in der Tabelle oben fand
   eine Prüfung durch ChatGPT.
-- **Einrichtungsassistent:** In beiden Builds übersetzt. Das neue Symbol ist einzeln mit `aapt2` übersetzt.
+- **Einrichtungsassistent:** In allen Builds übersetzt. Das neue Symbol ist einzeln mit `aapt2` übersetzt.
 - **Schlüsselerzeugung:** Alle zehn Schlüssel lassen sich nur mit der eingegebenen Passphrase öffnen. Getestet mit den Skripten von
   GrapheneOS, aber mit nachgebildetem `make_key` und dem OpenSSL des Computers.
 - `sync.sh`, `build.sh` und `release.sh` wurden noch nicht vollständig ausgeführt, weil sie den ganzen Quellbaum brauchen.
