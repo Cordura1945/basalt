@@ -8,9 +8,8 @@ The network programs of Android 17 QPR2 for kernel 5.15 use the helper in
 a sock_ops program. Without it none of them load and the system doesn't
 start.
 
-Adapted from Linux 5.15, commits 6cf1770d63dd ("bpf: Allow
-bpf_get_netns_cookie in BPF_PROG_TYPE_SOCK_OPS") and fb87ec382fc6
-("bpf: Allow bpf_get_netns_cookie in BPF_PROG_TYPE_CGROUP_SOCKOPT").
+Adapted from net/core/filter.c of Linux 5.15, where the helper is also
+allowed in these two types of programs.
 [Basalt: net_cookie is an atomic64_t in this tree]
 ---
  kernel/bpf/cgroup.c | 18 ++++++++++++++++++

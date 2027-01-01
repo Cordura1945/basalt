@@ -32,6 +32,7 @@
 #include <dirent.h>
 #include <unistd.h>
 
+#include "binder.h"
 #include "dm-user.h"
 
 #define APP "u:r:untrusted_app:s0:c12,c256,c512,c768"
@@ -430,6 +431,182 @@ static int bind_port_80(int family)
 	return WIFEXITED(status) ? WEXITSTATUS(status) : 255;
 }
 
+struct binder {
+	int fd;
+	size_t size;
+	char out[256], in[256];
+};
+
+static void binder_put(struct binder *b, uint32_t cmd, const void *data, size_t size)
+{
+	memcpy(b->out + b->size, &cmd, sizeof(cmd));
+	if (size)
+		memcpy(b->out + b->size + sizeof(cmd), data, size);
+	b->size += sizeof(cmd) + size;
+}
+
+/* Sends the collected commands. Returns the data of the next answer of type cmd, waits at most 2 s. */
+static void *binder_wait(struct binder *b, uint32_t cmd)
+{
+	for (int i = 0; i < 40; i++) {
+		struct binder_write_read bwr = {
+			.write_size = b->size, .write_buffer = (uintptr_t)b->out,
+			.read_size = cmd ? sizeof(b->in) : 0, .read_buffer = (uintptr_t)b->in,
+		};
+		uint32_t got;
+
+		if (ioctl(b->fd, BINDER_WRITE_READ, &bwr) && errno != EAGAIN) {
+			int saved = errno;
+
+			fprintf(out, "binder: %s\n", strerror(saved));
+			errno = saved;
+			return NULL;
+		}
+		b->size = 0;
+		for (size_t at = 0; at + sizeof(got) <= bwr.read_consumed; at += sizeof(got) + _IOC_SIZE(got)) {
+			memcpy(&got, b->in + at, sizeof(got));
+			if (got == cmd)
+				return b->in + at + sizeof(got);
+		}
+		if (!cmd)
+			return b->in;
+		usleep(50000);
+	}
+	return NULL;
+}
+
+static int binder_open(struct binder *b)
+{
+	memset(b, 0, sizeof(*b));
+	b->fd = open("/binder/binder", O_RDWR | O_CLOEXEC | O_NONBLOCK);
+	binder_put(b, BC_ENTER_LOOPER, NULL, 0);
+	return b->fd < 0 || mmap(NULL, 65536, PROT_READ, MAP_PRIVATE, b->fd, 0) == MAP_FAILED;
+}
+
+/* Process with the service, exits when it is killed */
+static int start_service(void)
+{
+	struct binder b;
+	int ready[2], pid;
+	char c = 1;
+
+	if (pipe(ready))
+		return -1;
+	pid = fork();
+	if (!pid) {
+		close(ready[0]);
+		if (!binder_open(&b) && !ioctl(b.fd, BINDER_SET_CONTEXT_MGR, 0))
+			c = 0;
+		if (write(ready[1], &c, 1) != 1)
+			_exit(1);
+		for (;;)
+			pause();
+	}
+	close(ready[1]);
+	if (read(ready[0], &c, 1) != 1 || c)
+		pid = -1;
+	close(ready[0]);
+	return pid;
+}
+
+static int set_frozen(int fd, int pid, int enable)
+{
+	struct binder_freeze_info info = { .pid = pid, .enable = enable, .timeout_ms = 100 };
+
+	return ioctl(fd, BINDER_FREEZE, &info);
+}
+
+/* Whether the next notification reports this state. Confirms it. */
+static int next_state(struct binder *b, uint64_t cookie, uint32_t want)
+{
+	struct binder_frozen_state_info info, *got = binder_wait(b, BR_FROZEN_BINDER);
+
+	if (!got)
+		return 0;
+	memcpy(&info, got, sizeof(info));
+	binder_put(b, BC_FREEZE_NOTIFICATION_DONE, &info.cookie, sizeof(info.cookie));
+	binder_wait(b, 0);
+	return info.cookie == cookie && info.is_frozen == want;
+}
+
+static void check_binder_freeze(void)
+{
+	struct binder_handle_cookie request = { .handle = 0, .cookie = 0x1234 };
+	struct binder b, admin;
+	uint32_t handle = 0;
+	uint64_t cookie = 0;
+	char buf[8];
+	void *p;
+	int pid, ok;
+
+	mkdir("/binder", 0755);
+	mount("binder", "/binder", "binder", 0, "stats=global");
+	read_file("/binder/features/freeze_notification", buf, sizeof(buf));
+	check("binder reports the feature freeze_notification", !strcmp(buf, "1"));
+
+	pid = start_service();
+	if (pid < 0 || binder_open(&b) || binder_open(&admin)) {
+		check("binder opens", 0);
+		return;
+	}
+	binder_put(&b, BC_ACQUIRE, &handle, sizeof(handle));
+	binder_put(&b, BC_REQUEST_FREEZE_NOTIFICATION, &request, sizeof(request));
+	check("binder: first freeze notification reports a running process", next_state(&b, 0x1234, 0));
+	ok = !set_frozen(admin.fd, pid, 1) && next_state(&b, 0x1234, 1);
+	check("binder: notification when the process is frozen", ok);
+	ok = !set_frozen(admin.fd, pid, 0) && next_state(&b, 0x1234, 0);
+	check("binder: notification when the process continues", ok);
+
+	binder_put(&b, BC_REQUEST_FREEZE_NOTIFICATION, &request, sizeof(request));
+	fprintf(out, "The next request must be refused:\n");
+	check("binder refuses a second request", !binder_wait(&b, 0) && errno == EINVAL);
+	b.size = 0;
+
+	binder_put(&b, BC_CLEAR_FREEZE_NOTIFICATION, &request, sizeof(request));
+	p = binder_wait(&b, BR_CLEAR_FREEZE_NOTIFICATION_DONE);
+	if (p)
+		memcpy(&cookie, p, sizeof(cookie));
+	check("binder: notification can be cancelled", cookie == 0x1234);
+	set_frozen(admin.fd, pid, 1);
+	set_frozen(admin.fd, pid, 0);
+	check("binder: no notification after that", !binder_wait(&b, BR_FROZEN_BINDER));
+
+	/* Everything that can be open when a process ends */
+	ok = 1;
+	for (int i = 0; i < 300; i++) {
+		struct binder c;
+		int status, child;
+
+		child = fork();
+		if (!child) {
+			ok = !binder_open(&c);
+			binder_put(&c, BC_ACQUIRE, &handle, sizeof(handle));
+			binder_put(&c, BC_REQUEST_FREEZE_NOTIFICATION, &request, sizeof(request));
+			binder_wait(&c, i % 3 ? BR_FROZEN_BINDER : 0);
+			if (i % 3 == 2) {
+				/* not confirmed, so that cancelling has to wait */
+				binder_put(&c, BC_CLEAR_FREEZE_NOTIFICATION, &request, sizeof(request));
+				binder_wait(&c, 0);
+			}
+			_exit(!ok);
+		}
+		set_frozen(admin.fd, pid, i & 1);
+		waitpid(child, &status, 0);
+		ok &= WIFEXITED(status) && !WEXITSTATUS(status);
+	}
+	set_frozen(admin.fd, pid, 0);
+	check("binder: 300 processes end with open notifications", ok);
+	binder_put(&b, BC_REQUEST_FREEZE_NOTIFICATION, &request, sizeof(request));
+	ok = next_state(&b, 0x1234, 0);
+	kill(pid, SIGKILL);
+	waitpid(pid, NULL, 0);
+	close(admin.fd);
+	binder_put(&b, BC_CLEAR_FREEZE_NOTIFICATION, &request, sizeof(request));
+	check("binder: notification can be cancelled after the service has died",
+	      ok && binder_wait(&b, BR_CLEAR_FREEZE_NOTIFICATION_DONE));
+	close(b.fd);
+}
+
 /* What Android 17 needs to start and Linux 4.14 doesn't have. */
 static void check_android17(void)
 {
@@ -520,6 +697,7 @@ int main(void)
 	fprintf(out, "Kernel %s %s\n", u.release, u.machine);
 
 	check_android17();
+	check_binder_freeze();
 	/* "only=android17" on the kernel command line skips what needs more files */
 	if (!getenv("only")) {
 		check_config();

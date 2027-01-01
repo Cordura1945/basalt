@@ -28,8 +28,8 @@ make -s -C "$work/malloc" CC=${cross}gcc CXX=${cross}g++ CONFIG_NATIVE=false CON
     CONFIG_CXX_ALLOCATOR=false CONFIG_N_ARENA=1 CONFIG_STATS=true
 cp "$work/malloc/out/libhardened_malloc.so" "$root/lib/"
 ${cross}gcc -O1 -fno-builtin -w -o "$root/malloc_test" "$here/malloc_test.c"
-cp "$kernel_source/include/uapi/linux/dm-user.h" "$work/"
-${cross}gcc -O2 -Wall -static -I"$work" -o "$root/init" "$here/init.c"
+cp "$kernel_source/include/uapi/linux/dm-user.h" "$kernel_source/include/uapi/linux/android/binder.h" "$work/"
+${cross}gcc -O2 -Wall -static -D'__packed=__attribute__((packed))' -I"$work" -o "$root/init" "$here/init.c"
 libc=$(${cross}gcc -print-file-name=libc.so.6)
 cp -L "$(dirname "$(realpath "$libc")")"/{libc.so.6,ld-linux-aarch64.so.1} "$root/lib/"
 cp "$policy" "$root/sepolicy"
