@@ -379,7 +379,9 @@ task=$(cat "$BASE/basalt/scripts/server-task" 2> /dev/null)
 [[ $task != emulator* ]] || prepare_disk
 [[ $task != emulator-test ]] || emulator
 if [[ $task == emulator ]]; then
-    step check-host 1 10m env BASALT_NEEDED_GB=150 "$BASE/basalt/scripts/check-host.sh" "$EMULATOR"
+    # An earlier build is mostly replaced.
+    [[ -s $EMULATOR/build/last-emulator ]] && space=30 || space=150
+    step check-host 1 10m env BASALT_NEEDED_GB=$space "$BASE/basalt/scripts/check-host.sh" "$EMULATOR"
 else
     step check-host 1 10m "$BASE/basalt/scripts/check-host.sh" "$BASE/src"
 fi
