@@ -20,10 +20,11 @@ BUILD_DATETIME=${BUILD_DATETIME:-$(date -u +%s)}
 export BUILD_NUMBER BUILD_DATETIME BUILD_USERNAME=basalt BUILD_HOSTNAME=basalt
 unset OFFICIAL_BUILD
 
-# These are only for the tablet and read settings that the emulator doesn't have. The build system skips
+# These are only for the tablet and read settings that the emulator doesn't have, or contain programs
+# for its processor, like the apps of F-Droid. The build system skips
 # directories with this file.
 readonly TABLET_ONLY=(device/xiaomi vendor/xiaomi vendor/qcom hardware/qcom hardware/qcom-caf hardware/xiaomi
-    hardware/lineage hardware/google/pixel)
+    hardware/lineage hardware/google/pixel device/basalt/apps)
 show_all() {
     local dir
     for dir in "${TABLET_ONLY[@]}"; do rm -f "$dir/.find-ignore"; done
