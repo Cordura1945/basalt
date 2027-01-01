@@ -351,5 +351,58 @@ class Prepare(PowerShell):
         self.assertFailed(self.prepare(), "sperren")
 
 
+@unittest.skipUnless(POWERSHELL, "needs PowerShell")
+class JoinTest(unittest.TestCase):
+    """zusammensetzen.ps1 joins the parts of a signed version"""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory(prefix="basalt join ")
+        self.addCleanup(directory.cleanup)
+        self.version = Path(directory.name) / "neue-version"
+        self.version.mkdir()
+        names = ["boot.img", "dtbo.img", "vendor_boot.img", "vbmeta.img", "nabu-ota_update-2027010100.zip"]
+        self.files = {name: (bytes(range(256)) + b"\r\n\x1a" + name.encode()) * 40 for name in names}
+        self.parts()
+        self.sums("".join(f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in self.files.items()))
+
+    def parts(self):
+        for name, data in self.files.items():
+            for number in range(0, len(data), 1000):
+                (self.version / f"{name}.part-{number // 1000:03}").write_bytes(data[number:number + 1000])
+
+    def sums(self, text):
+        (self.version / "SHA256SUMS").write_bytes(text.encode())
+
+    def run_script(self, success, message):
+        result = subprocess.run([POWERSHELL, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                                 str(ROOT / "scripts/windows/zusammensetzen.ps1"), str(self.version)],
+                                capture_output=True, timeout=120)
+        output = (result.stdout + result.stderr).decode(errors="replace")
+        self.assertEqual(result.returncode == 0, success, output)
+        self.assertIn(message, output)
+
+    def test_join_and_repeat(self):
+        for _ in range(2):
+            self.run_script(True, "Fertig")
+            self.assertEqual({p.name: p.read_bytes() for p in self.version.iterdir() if p.name != "SHA256SUMS"}, self.files)
+
+    def test_missing_part(self):
+        (self.version / "boot.img.part-003").unlink()
+        self.run_script(False, "Die Teile von boot.img sind unvollstaendig")
+        self.assertFalse((self.version / "boot.img").exists())
+        # The rest can be copied again
+        self.parts()
+        self.run_script(True, "Fertig")
+
+    def test_damaged_file(self):
+        self.run_script(True, "Fertig")
+        (self.version / "vbmeta.img").write_bytes(b"other")
+        self.run_script(False, "vbmeta.img ist beschaedigt")
+
+    def test_list_cut_off(self):
+        self.sums((self.version / "SHA256SUMS").read_text().splitlines()[0] + "\n")
+        self.run_script(False, "SHA256SUMS ist unvollstaendig")
+
+
 if __name__ == "__main__":
     unittest.main()
