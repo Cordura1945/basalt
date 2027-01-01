@@ -138,6 +138,18 @@ Im Build 2026123100 übersetzt, aber nie ausgeführt: die Änderungen in `Metada
   stehen in [Sicherheitskorrekturen](kernel-sicherheitskorrekturen.md).
 - **Nicht auf Hardware getestet.** Betroffen sind auch GPU, DSP, Kamera, USB, Ton und die Schnittstelle zur TrustZone. Diese Teile zuerst prüfen.
 
+## Im Android-Emulator
+
+Eine Fassung für den Emulator (`sdk_tablet_x86_64`) aus demselben Quellcode wie 2027010100, am 1. Januar 2027 gebaut und mit
+`scripts/test-emulator.sh` ausgeführt. Kernel, Treiber, Recovery und Installation des Tablets sind nicht dabei, die Apps mit reinen
+ARM-Bibliotheken auch nicht. Der Lauf sagt also etwas über das System und das Aussehen, nichts über die Hardware.
+
+- Start, SELinux, Verschlüsselung, Startanimation, Einrichtungsassistent, Neustart und erhaltene Daten: in Ordnung.
+- Startbildschirm mit Uhr, Wetter, Einmal-Nachricht und Suche, App-Übersicht und Schnelleinstellungen: hell und dunkel angesehen. Im Hochformat
+  sind Datum und einzelne Texte gekürzt. Die Anzeige des Tablets ist breiter (1138 statt 960 dp im Querformat).
+- Eine Meldung bleibt: `bootanimation` bricht beim Beenden nach der Animation ab, ohne sichtbare Folge.
+- Nicht geprüft: der Sperrbildschirm (die Bilder zeigen den Startbildschirm) und der Ton beim Start.
+
 ## Weitere Prüfungen
 
 - **Startanimation:** Alle Bilder wie im Programm `bootanimation` aus der Datei gelesen und in Stichproben angesehen. Das Warten auf den
