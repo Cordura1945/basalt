@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="app.vanadium.browser.overlay.basalt.icon">
 
+    <!-- This app lists what overlays may replace, and its icon is not in the list. Android only skips
+         the list for preinstalled overlays for a version before 10. There is no code in here. -->
+    <uses-sdk android:targetSdkVersion="28" />
+
     <overlay
         android:isStatic="true"
         android:priority="310"

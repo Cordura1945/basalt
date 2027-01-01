@@ -167,8 +167,8 @@ look() { # <suffix for the pictures>
     shell input keyevent KEYCODE_HOME
     sleep 8
     picture "home$1"
-    shell input swipe 800 1000 800 200 250
-    sleep 4
+    shell am start -W -n basalt.home/.AllAppsActivity >> "$results/details.txt" 2>&1 || true
+    sleep 5
     picture "app-list$1"
     shell input keyevent KEYCODE_HOME
     shell cmd statusbar expand-settings || true
@@ -176,22 +176,27 @@ look() { # <suffix for the pictures>
     picture "quick-settings$1"
     shell cmd statusbar collapse || true
     local window
-    for window in basalt.home/.SearchActivity basalt.home/.ClockSettingsActivity basalt.weather/.PlaceActivity \
-        basalt.note/.NoteActivity; do
-        shell am start -W -n "$window" >> "$results/details.txt" 2>&1 || true
+    for window in basalt.home/.SearchActivity basalt.home/.ClockSettingsActivity \
+        basalt.weather/.PlaceActivity basalt.note/.NoteActivity; do
+        # NoteActivity doesn't allow pictures of its window, it is black.
+        shell am start -W -n "$window" --ei appWidgetId "${clock:-0}" >> "$results/details.txt" 2>&1 || true
         sleep 4
         picture "window-${window##*.}$1"
         shell input keyevent KEYCODE_HOME
         sleep 2
     done
     shell input keyevent KEYCODE_SLEEP
-    sleep 3
+    # The lock comes 5 seconds after the display is off.
+    sleep 10
     shell input keyevent KEYCODE_WAKEUP
     sleep 4
     picture "lock-screen$1"
     shell wm dismiss-keyguard || true
     sleep 2
 }
+# The settings of the clock belong to one clock on the home screen.
+clock=$(shell dumpsys appwidget | tr -d '\r' | sed -n '/^Widgets:/,/^Hosts:/p' |
+    awk '/^ *\[[0-9]+\] id=/ { sub(".*id=", ""); id = $0 } /provider=.*ClockWidget/ { print id; exit }')
 look ""
 shell cmd uimode night yes > /dev/null
 sleep 5
@@ -209,7 +214,9 @@ check "widgets of BasaltOS are on the home screen" bash -c \
     'for name in basalt.home basalt.weather basalt.note; do sed -n "/^Widgets:/,/^Hosts:/p" "$0" | grep -q "$name" || { echo "$name is missing"; exit 1; }; done' \
     "$results/widgets.txt"
 collect look
-check "no crash in the look" empty "$results/look-crashes.txt"
+# Only what is new since the start
+grep -vxFf "$results/start-crashes.txt" "$results/look-crashes.txt" > "$results/look-new.txt" || true
+check "no crash in the look" empty "$results/look-new.txt"
 
 timeout 120 "$adb" logcat -b all -c || true
 shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER |

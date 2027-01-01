@@ -8,8 +8,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.icu.util.LocaleData;
 import android.icu.util.ULocale;
+import android.util.SizeF;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
+
+import java.util.Map;
 
 /** Temperature and sky at the chosen place, or a request to choose one. */
 public final class WeatherWidget extends AppWidgetProvider {
@@ -49,7 +53,22 @@ public final class WeatherWidget extends AppWidgetProvider {
 
     static RemoteViews build(Context context, OpenMeteo.Place place, OpenMeteo.Weather weather,
             boolean hadWeather) {
+        // Two columns of the home screen are narrow in portrait
+        RemoteViews narrow = build(context, place, weather, hadWeather, 48, 10, 14);
+        RemoteViews wide = build(context, place, weather, hadWeather, 76, 18, 16);
+        return new RemoteViews(Map.of(new SizeF(100, 80), narrow, new SizeF(230, 100), wide));
+    }
+
+    /** All sizes in dp. */
+    private static RemoteViews build(Context context, OpenMeteo.Place place,
+            OpenMeteo.Weather weather, boolean hadWeather, float icon, float gap, float text) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.weather_widget);
+        views.setViewLayoutWidth(R.id.icon, icon, TypedValue.COMPLEX_UNIT_DIP);
+        views.setViewLayoutHeight(R.id.icon, icon, TypedValue.COMPLEX_UNIT_DIP);
+        views.setViewLayoutMargin(R.id.texts, RemoteViews.MARGIN_START, gap,
+                TypedValue.COMPLEX_UNIT_DIP);
+        views.setTextViewTextSize(R.id.line, TypedValue.COMPLEX_UNIT_DIP, text);
+        views.setTextViewTextSize(R.id.place, TypedValue.COMPLEX_UNIT_DIP, text);
         views.setViewVisibility(R.id.temperature, weather == null ? View.GONE : View.VISIBLE);
         if (place == null) {
             views.setImageViewResource(R.id.icon, R.drawable.place);
