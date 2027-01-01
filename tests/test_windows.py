@@ -239,6 +239,65 @@ class Backup(PowerShell):
         self.assertFailed(self.backup("empty"), "gibt es schon")
         self.assertEqual((self.dir / "backup/persist.img").read_bytes(), before)
 
+    def check(self, *args):
+        before = {p: p.read_bytes() for p in self.dir.rglob("*") if p.is_file()}
+        result = self.script("sicherung-pruefen.ps1", "-Ordner", self.dir / "backup", *args)
+        self.assertEqual({p: p.read_bytes() for p in self.dir.rglob("*") if p.is_file()}, before)
+        return result
+
+    def test_check(self):
+        self.assertWorked(self.backup())
+        result = self.check()
+        self.assertWorked(result)
+        self.assertIn("Sicherung: 7 von 7 Dateien stimmen", result.stdout)
+        self.assertIn("Die zweite Kopie fehlt noch", result.stdout)
+        self.assertFailed(self.check("-Kopie", self.dir / "backup"), "derselbe Ordner")
+        self.assertFailed(self.check("-Kopie", self.dir / "missing"), "missing fehlt")
+        copy = self.dir / "second copy"
+        shutil.copytree(self.dir / "backup", copy)
+        result = self.check("-Kopie", copy)
+        self.assertIn("Zweite Kopie: 7 von 7 Dateien stimmen", result.stdout)
+        if WINDOWS:
+            # The test has only one drive.
+            self.assertFailed(result, "auf demselben Datentraeger")
+            self.assertEqual(result.stderr.count("FEHLER"), 2)
+        else:
+            self.assertWorked(result)
+        (copy / "modemst1.img").write_bytes(b"x" * 4096)
+        self.assertFailed(self.check("-Kopie", copy), "Zweite Kopie: modemst1.img hat eine andere Pruefsumme")
+        (copy / "modemst1.img").unlink()
+        self.assertFailed(self.check("-Kopie", copy), "Zweite Kopie: modemst1.img fehlt")
+
+    def test_check_finds_errors(self):
+        self.assertWorked(self.backup())
+        backup = self.dir / "backup"
+        good = {p.name: p.read_bytes() for p in backup.iterdir()}
+        digest = lambda data: hashlib.sha256(data).hexdigest().encode()
+        sums = good["SHA256SUMS"]
+        persist = digest(good["persist.img"])
+        zeros, short = bytes(4096), good["persist.img"][:1024]
+        for message, changes in {
+                "COMPLETE fehlt": {"COMPLETE": None},
+                "persist.img fehlt": {"persist.img": None},
+                "andere Pruefsumme": {"sda6.img": b"y" * 4096},
+                # Here the checksum fits, only the lists of the tablet show the error.
+                "1024 statt 4096": {"persist.img": short, "SHA256SUMS": sums.replace(persist, digest(short))},
+                "nur Nullen": {"persist.img": zeros, "SHA256SUMS": sums.replace(persist, digest(zeros))},
+                "fehlt in SHA256SUMS": {"SHA256SUMS": b"".join(sums.splitlines(True)[:-1])},
+                "SHA256SUMS ist unlesbar": {"SHA256SUMS": sums + b"x\n"},
+                "unfertig": {"boot.img.partial": b""}}.items():
+            with self.subTest(message):
+                for name, data in changes.items():
+                    if data is None:
+                        (backup / name).unlink()
+                    else:
+                        (backup / name).write_bytes(data)
+                self.assertFailed(self.check(), message)
+                for name in changes:
+                    (backup / name).unlink(missing_ok=True)
+                for name, data in good.items():
+                    (backup / name).write_bytes(data)
+
     def test_relative_path_of_adb(self):
         self.assertWorked(self.backup(adb="platform tools/adb" + (".cmd" if WINDOWS else "")))
 
