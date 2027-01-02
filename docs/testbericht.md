@@ -159,10 +159,13 @@ ARM-Bibliotheken auch nicht. Der Lauf sagt also etwas über das System und das A
 
 ## Ganzes System in der virtuellen Maschine
 
-Am 1. Januar 2027 lief das System der Testversion 2026122901 mit dem korrigierten Kernel in QEMU (aarch64, ohne Tablet).
+Am 1. Januar 2027 lief zuerst das System der Testversion 2026122901 mit dem korrigierten Kernel in QEMU (aarch64, ohne Tablet).
 Der Android-Emulator hatte die drei Startfehler nicht zeigen können, weil er einen neueren Kernel benutzt.
 
-- Ergebnis: `boot_completed` nach rund 8 Minuten, danach liefen Oberfläche, Startbildschirm und Einstellungen.
+- Ergebnis: `boot_completed` nach rund 8 Minuten, danach liefen Einrichtungsassistent, Startbildschirm und Einstellungen.
+- Die Version 2027010100 (`user`) startete am selben Tag ebenso bis zum Startbildschirm mit Uhr, Wetter, Suche und Dock. Für diesen Lauf war in `init` das Erzwingen von SELinux abgeschaltet, weil `user` kein `permissive` zulässt. Beim ersten Start übersetzt Android 30 Pakete, das dauert auch auf dem Tablet einige Minuten.
+- Vanadium brach nach einer Zeitüberschreitung der Grafik ab (`Timed out waiting for GPU channel`). Ursache ist vermutlich die langsame Software-Grafik, auf dem Tablet ist es zu prüfen.
+- Die Recovery aus den signierten Startdateien startete mit `SELinux enforcing` bis zum Menü und zu `adbd`.
 - Der Kernel enthielt zusätzlich die Treiber für QEMU. Für das Bild war der Schutz `TSEC_FLAG_DENY_EXECMEM` in einem eigenen Test-Kernel abgeschaltet, weil die Software-Grafik dort Code im Speicher erzeugt. Der Kernel der ROM enthält diesen Schutz unverändert.
 - Die Dienste für Grafik, Ton, Schlüssel und Sensoren kamen aus dem Image `redroid/redroid:16.0.0-latest`. Diese Dateien gibt es nur in der virtuellen Maschine, nicht in der ROM.
 - SELinux stand auf `permissive`. Gemeldet wurden nur Zugriffe der Ersatzdienste und der virtuellen Geräte, keine des Systems selbst. Die Prüfung auf Mapper 4 war für die Ersatzgrafik abgeschaltet.
